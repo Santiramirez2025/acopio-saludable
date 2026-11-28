@@ -17,7 +17,7 @@ import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, type Turno } from "./vendedor";
 import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
-import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, tieneDireccion, soloDireccion, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
+import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { clienteNombraFueraDeZona, envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
@@ -41,7 +41,7 @@ const transferenciaAlCien = (precio: number, pct: number) => (pct > 0 ? Math.rou
 import { urlSitio } from "./sitio";
 import { canalDe, enviarMeta, marcarVistoMeta } from "./meta-mensajes";
 import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida } from "./whatsapp-memoria";
-import { bajaDePromos, leerPromo, pideNoPromos, promoVigente } from "./promo-semanal";
+import { bajaDePromos, esMensajeDeOferta, leerPromo, pideNoPromos, promoVigente } from "./promo-semanal";
 import { contextoProspecto, darDeBaja, datosProspecto, enviarProspecto, esBaja } from "./whatsapp-prospectos";
 import { derivacion } from "./derivacion";
 import { AVISO_SUPLEMENTOS } from "./sitio";
@@ -247,7 +247,7 @@ async function cerrarVenta(
   const subA = Number(pedido.subtotal);
   const baseA = baseTransferencia(pedido.items.map((i) => ({ comboSlug: i.comboSlug, importe: Number(i.precioUnitario) * i.cantidad })));
   const antes = medio === "AL_RECIBIR" && baseA > 0 ? subA - baseA + (precioTransferencia(baseA, cfg.descuentoTransferenciaPct) ?? baseA) : null;
-  const ahorroAntes = antes && antes < subA ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(antes + Number(pedido.envioCobrado))}: decime y te paso el alias` : "";
+  const ahorroAntes = antes && antes < subA ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(Math.round((antes + Number(pedido.envioCobrado)) / 100) * 100)}: decime y te paso el alias` : "";
   // Ya pasó la dirección: no se le vuelve a pedir nada. Se confirma y listo.
   if (direccion) await completarEntrega(pedido.id, { direccion });
   const partes = direccion
@@ -348,6 +348,14 @@ export async function atender(e: Entrada): Promise<void> {
     await bajaDePromos(e.clave);
     await responder(e.clave, "Listo, no te mandamos más promos. Si algún día necesitás algo, escribinos por acá 🙌");
     return;
+  }
+  // 28/11 (Olga): «Ahora no» a la promo semanal o a la recompra se agradece en una frase, sin hablar del pedido ni del cadete.
+  if (!prospecto.prospecto && e.texto !== null && noPorAhora(texto)) {
+    const ultimoNuestro = [...(await historialDe(e.clave, 4))].reverse().find((h) => h.de === "acopio")?.texto;
+    if (esMensajeDeOferta(ultimoNuestro)) {
+      await responder(e.clave, CIERRE_NO_POR_AHORA);
+      return;
+    }
   }
   if (prospecto.prospecto && e.texto !== null && esBaja(texto)) {
     await darDeBaja(e.clave);
@@ -534,13 +542,14 @@ export async function atender(e: Entrada): Promise<void> {
     aceptamosAlRecibir([...histRecibir].reverse().find((h) => h.de === "acopio")?.texto ?? "") && (!lugarCharla || recibeEnZonaPropia(lugarCharla)) && !clienteNombraFueraDeZona(histRecibir, texto);
   if (PAGO_AL_RECIBIR && guardado?.startsWith("/carrito?p=") && pagaAlRecibir(texto) && (ultimoEnvio ? recibeEnZonaPropia(ultimoEnvio) : ofrecimosRecibir)) {
     const crudo = tieneDireccion(texto)
-      ? texto.replace(/\b(pago|abono)[^.]*\.?/gi, "")
+      ? sinFrasePago(texto)
       : [...histRecibir].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
     const direccion = crudo ? soloDireccion(crudo) : undefined;
     console.log("chat: paga al recibir, se cierra sin preguntar zona", cola(e.clave));
     const lugarPR = ultimoEnvio ?? lugarCharla ?? "Villa Carlos Paz";
     // Sin lugar dicho, vale el envío que ya le cotizamos en la charla (Bialet, Tanti…): no se le promete «sin cargo» después de cotizarle $3.000.
-    const cargoPR = Math.max(cargoVecinaPorLugar(`${lugarPR} ${direccion ?? ""}`), ultimoEnvio || lugarCharla ? 0 : (envioCotizadoEnCharla(histRecibir) ?? 0));
+    // 28/11 (Carlos, AS-193): sin lugar dicho, «Villa Carlos Paz» por defecto tapaba el «Cabalango» de la dirección ($3.000 en vez de $4.000).
+    const cargoPR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarCharla ? `${lugarPR} ${direccion ?? ""}` : (direccion ?? lugarPR)), ultimoEnvio || lugarCharla ? 0 : (envioCotizadoEnCharla(histRecibir) ?? 0));
     return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoPR, lugar: lugarPR }, direccion || undefined);
   }
 
@@ -569,7 +578,7 @@ export async function atender(e: Entrada): Promise<void> {
       console.log("chat: confirma el pedido al recibir, se cierra", cola(e.clave));
       // 19/11: a las vecinas con cargo (Tanti, Bialet…) el envío se cobra también al recibir.
       const lugarAR = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";
-      const cargoAR = Math.max(cargoVecinaPorLugar(lugarAR), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0));
+      const cargoAR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarHist ? lugarAR : (direccion ?? lugarAR)), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0));
       return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoAR, lugar: lugarAR }, direccion || undefined);
     }
   }
