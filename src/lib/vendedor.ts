@@ -28,6 +28,7 @@ import { textosPorDefecto } from "./recompra-reglas";
 import { NICHOS } from "./taxonomia";
 import { cortada, fichasNombradas, presentacionDe, separarOpciones, listaDeProductos, listaDeVerdad } from "./whatsapp-interactivo";
 import { pctTransferenciaCombo } from "./precio-fijo";
+import { comboConFaltante, separarFaltantes, textoFaltaHoy } from "./faltante-web";
 import { totalTransferencia, argumentoCombo, COMBOS_ENTRADA, temaDe } from "./combos-tema";
 import { RECETAS } from "./recetas";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock } from "./trio-sin-stock";
@@ -320,8 +321,10 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const soloSinTacc = entrada.solo_sin_tacc === true;
     const partes = await Promise.all(
       consultas.map(async (c) => {
-        const todos = await hallarProductos(c, soloSinTacc);
+        // 28/11: lo que falta hoy (stock-dia.ts: dátiles) no sale con precio aunque el producto siga activo.
+        const { hay: todos, faltan } = separarFaltantes(await hallarProductos(c, soloSinTacc));
         const ps = todos.slice(0, 3);
+        if (!ps.length && faltan.length) return textoFaltaHoy(c, faltan);
         if (!ps.length) return `«${c}»: NO LO TENEMOS (decilo así, y si hay algo parecido en otra línea, ofrecelo).`;
         // 21/11 (Móni): pidió «especias» y le dijimos «solo tenemos el comino» con 100 especias en la web: se mostraban 3.
         const hayMas = todos.length > 3 ? `\n(Hay ${todos.length} en total de «${c}»: estos son solo 3. NUNCA digas «solo tenemos» esto; decí que hay muchos más y preguntá cuál busca, o pasá https://www.acopiosaludable.com/catalogo.)` : "";
@@ -337,10 +340,16 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
   if (nombre === "buscar_productos") {
     const consulta = String(entrada.consulta ?? (Array.isArray(entrada.consultas) ? entrada.consultas[0] : "") ?? "");
     const soloSinTacc = entrada.solo_sin_tacc === true;
-    const [productos, combos] = await Promise.all([
-      hallarProductos(consulta, soloSinTacc).then((x) => x.slice(0, 6)),
-      soloSinTacc ? Promise.resolve([]) : hallarCombos(consulta).then((x) => x.slice(0, 2)),
+    // 28/11 (C.F.G.G.): preguntó si los dátiles eran frescos y el bot le cotizó «$14.000 el kilo» sin stock. Lo que falta
+    // hoy (stock-dia.ts) no sale con precio, ni suelto ni en un combo que lo traiga.
+    const [encontrados, combosTodos] = await Promise.all([
+      hallarProductos(consulta, soloSinTacc),
+      soloSinTacc ? Promise.resolve([]) : hallarCombos(consulta),
     ]);
+    const { hay, faltan } = separarFaltantes(encontrados);
+    const productos = hay.slice(0, 6);
+    const combos = combosTodos.filter((c) => !comboConFaltante(c)).slice(0, 2);
+    if (faltan.length && !productos.length && !combos.length) return { texto: textoFaltaHoy(consulta, faltan) };
     // 7/11 (Santiago): antes esto decía «ofrecé lo más parecido» y el vendedor respondía a «¿tenés semillas de
     // zapallo?» con «no, pero tengo girasol a $6.700, ¿me pasás tu dirección?». Pedir una cosa y que te
     // empujen otra con el precio por delante espanta. Primero se dice que no, y se pregunta.
