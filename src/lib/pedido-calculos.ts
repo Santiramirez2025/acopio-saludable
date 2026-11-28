@@ -157,6 +157,21 @@ export function compraReportable(estado: EstadoPedido, medioPago: "MERCADOPAGO" 
   return medioPago !== "MERCADOPAGO" || estado !== "PENDIENTE_PAGO";
 }
 
+/**
+ * 28/11 (Experimento B, política del 21/11): en el checkout web, «pagás cuando te llega» solo vale con el
+ * reparto propio (Carlos Paz, la zona y el viaje a Córdoba). Por correo, siempre pago anticipado.
+ * Lo decide el servidor con la opción de envío que él mismo cotizó, no lo que mande el navegador.
+ */
+export function medioPagoWeb(medio: unknown, modalidadEnvio: string | null | undefined, mpDisponible: boolean): "MERCADOPAGO" | "TRANSFERENCIA" | "AL_RECIBIR" {
+  if (medio !== "MERCADOPAGO" && medio !== "TRANSFERENCIA" && medio !== "AL_RECIBIR") throw new ErrorPedido("Elegí cómo querés pagar");
+  if (medio === "MERCADOPAGO" && !mpDisponible) throw new ErrorPedido("Mercado Pago no está disponible en este momento. Elegí transferencia.");
+  if (medio === "AL_RECIBIR" && modalidadEnvio !== "propia") throw new ErrorPedido("Pagar cuando te llega es solo para el reparto propio. Para envíos por correo elegí Mercado Pago o transferencia.");
+  return medio;
+}
+
+/** Tope de pedidos web «al recibir» abiertos por teléfono (3 días): frena que un script llene el reparto de pedidos falsos. */
+export const AL_RECIBIR_MAX_ABIERTOS_POR_TEL = 2;
+
 export const NOMBRE_MEDIO: Record<"MERCADOPAGO" | "TRANSFERENCIA" | "AL_RECIBIR", string> = {
   MERCADOPAGO: "Mercado Pago",
   TRANSFERENCIA: "Transferencia",

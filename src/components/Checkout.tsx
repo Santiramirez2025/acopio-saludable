@@ -89,6 +89,17 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
     return () => clearTimeout(t);
   }, [listo, lineas, provincia, cp, cpValido]);
 
+  const modalidadElegida = envio?.opciones.find((o) => o.id === opcionId)?.modalidad;
+  const elegidoAMano = useRef(false);
+  useEffect(() => {
+    if (modalidadElegida === "propia" && !elegidoAMano.current) setMedio("AL_RECIBIR");
+    if (modalidadElegida && modalidadElegida !== "propia") setMedio((m) => (m === "AL_RECIBIR" ? (mpDisponible ? "MERCADOPAGO" : "TRANSFERENCIA") : m));
+  }, [modalidadElegida, mpDisponible]);
+  const elegirMedio = (m: string) => {
+    elegidoAMano.current = true;
+    setMedio(m);
+  };
+
   if (!listo || (lineas.length > 0 && !cotizacion)) return <p className="text-stone-600">Cargando…</p>;
   // Antes de saber el código postal se frena solo si no llega ni al mínimo de Carlos Paz; con el CP, el servidor decide.
   if (!cotizacion?.puedePagarEnZona) {
@@ -101,11 +112,15 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
   }
 
   const opcion = envio?.opciones.find((o) => o.id === opcionId);
+  // Experimento B (28/11): con reparto propio se ofrece pagar al recibir, y va preseleccionado (política del 21/11).
+  const propia = opcion?.modalidad === "propia";
+  // Si cambió a correo, «al recibir» no corre: el pedido sale con el medio de antes.
+  const medioFinal = medio === "AL_RECIBIR" && !propia ? (mpDisponible ? "MERCADOPAGO" : "TRANSFERENCIA") : medio;
   const subtotal = cotizacion.subtotal;
-  const descuento = medio === "TRANSFERENCIA" ? Math.round((cotizacion.subtotalTransferible ?? subtotal) * descuentoTransferenciaPct) / 100 : 0;
+  const descuento = medioFinal === "TRANSFERENCIA" ? Math.round((cotizacion.subtotalTransferible ?? subtotal) * descuentoTransferenciaPct) / 100 : 0;
   const descuentoAmigo = beneficio.pct > 0 ? Math.round(subtotal * beneficio.pct) / 100 : 0;
   // Mismo cálculo que el servidor: con tarjeta el envío lleva la comisión adentro.
-  const precioEnvio = (p: number, fijo = false) => envioQueSeCobra(p, medio === "MERCADOPAGO" ? "MERCADOPAGO" : "TRANSFERENCIA", comisionPagoPct, fijo);
+  const precioEnvio = (p: number, fijo = false) => envioQueSeCobra(p, medioFinal === "MERCADOPAGO" ? "MERCADOPAGO" : "TRANSFERENCIA", comisionPagoPct, fijo);
   const envioCobrado = precioEnvio(opcion?.precio ?? 0, opcion?.modalidad === "propia");
   // Igual que el servidor: total redondo a $100 para abajo (la diferencia es descuento).
   const totalExacto = subtotal - descuento - descuentoAmigo + envioCobrado;
@@ -121,11 +136,11 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
     const f = new FormData(e.currentTarget);
     const cliente = Object.fromEntries(["nombre", "email", "telefono", "calle", "ciudad", "notas"].map((k) => [k, f.get(k)]));
     try {
-      const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lineas, cliente: { ...cliente, provincia, cp }, envioOpcionId: opcion.id, medioPago: medio, origen: leerOrigen() }) });
+      const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lineas, cliente: { ...cliente, provincia, cp }, envioOpcionId: opcion.id, medioPago: medioFinal, origen: leerOrigen() }) });
       const datos = await r.json();
       if (!r.ok) throw new Error(datos.error);
       paso("checkout_pedido");
-      paso(medio === "MERCADOPAGO" ? "checkout_a_mp" : "checkout_transferencia");
+      paso(medioFinal === "MERCADOPAGO" ? "checkout_a_mp" : medioFinal === "AL_RECIBIR" ? "checkout_al_recibir" : "checkout_transferencia");
       window.location.href = datos.url;
     } catch (err) {
       registrar("checkout_error_pedido");
@@ -208,14 +223,20 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
         <fieldset className="rounded-xl border border-tierra-200 bg-white p-4">
           <legend className="px-1 font-display text-lg font-semibold">3. Pago</legend>
           <div className="space-y-2">
+            {propia && (
+              <label className={radio(medioFinal === "AL_RECIBIR")}>
+                <input type="radio" name="medio" className="mt-1" checked={medioFinal === "AL_RECIBIR"} onChange={() => elegirMedio("AL_RECIBIR")} />
+                <span><span className="block text-sm font-medium">Pagás cuando te llega</span><span className="block text-xs text-stone-600">En efectivo o por transferencia, cuando te lo entregamos. Te escribimos por WhatsApp para coordinar.</span></span>
+              </label>
+            )}
             {mpDisponible && (
-              <label className={radio(medio === "MERCADOPAGO")}>
-                <input type="radio" name="medio" className="mt-1" checked={medio === "MERCADOPAGO"} onChange={() => setMedio("MERCADOPAGO")} />
+              <label className={radio(medioFinal === "MERCADOPAGO")}>
+                <input type="radio" name="medio" className="mt-1" checked={medioFinal === "MERCADOPAGO"} onChange={() => elegirMedio("MERCADOPAGO")} />
                 <span><span className="block text-sm font-medium">Mercado Pago</span><span className="block text-xs text-stone-600">Tarjeta, débito o dinero en cuenta. Te llevamos a Mercado Pago para pagar.</span></span>
               </label>
             )}
-            <label className={radio(medio === "TRANSFERENCIA")}>
-              <input type="radio" name="medio" className="mt-1" checked={medio === "TRANSFERENCIA"} onChange={() => setMedio("TRANSFERENCIA")} />
+            <label className={radio(medioFinal === "TRANSFERENCIA")}>
+              <input type="radio" name="medio" className="mt-1" checked={medioFinal === "TRANSFERENCIA"} onChange={() => elegirMedio("TRANSFERENCIA")} />
               <span>
                 <span className="block text-sm font-medium">Transferencia bancaria {descuentoTransferenciaPct > 0 && <span className="chip ml-1 bg-acopio-100 text-acopio-700">{descuentoTransferenciaPct}% de descuento</span>}</span>
                 <span className="block text-xs text-stone-600">Te mostramos los datos al confirmar y nos mandás el comprobante.{comisionPagoPct > 0 && " Además, el envío te sale más barato."}</span>
@@ -241,7 +262,7 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
           <div className="flex justify-between border-t border-tierra-200 pt-2 text-xl font-semibold"><dt>Total</dt><dd className="tabular-nums">{pesosCliente(total)}</dd></div>
         </dl>
         {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button className="btn w-full" disabled={enviando || !opcion || cotizandoEnvio}>{enviando ? "Confirmando…" : medio === "MERCADOPAGO" ? "Confirmar y pagar" : "Confirmar pedido"}</button>
+        <button className="btn w-full" disabled={enviando || !opcion || cotizandoEnvio}>{enviando ? "Confirmando…" : medioFinal === "MERCADOPAGO" ? "Confirmar y pagar" : "Confirmar pedido"}</button>
         <PedirWhatsapp numero={whatsapp} lineas={cotizacion.lineas} subtotal={subtotal} medirComo="checkout_whatsapp" />
         <Link href="/carrito" className="block text-center text-sm text-stone-600 underline">Volver al carrito</Link>
       </aside>
