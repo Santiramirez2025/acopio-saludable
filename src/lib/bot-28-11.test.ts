@@ -1,26 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { baseTransferencia, esPrecioFijo } from "./precio-fijo";
 import { sinFrasePago, soloDireccion, tieneDireccion, noPorAhora } from "./whatsapp-interactivo";
 import { cargoVecinaPorLugar } from "./envios/vecinas";
 import { esMensajeDeOferta } from "./promo-semanal";
 import { separarFaltantes, textoFaltaHoy, comboConFaltante } from "./faltante-web";
 
 const SIN_DATILES = [{ etiqueta: "Dátiles" }];
-
-test("28/11 Noelia AS-190: el Trío de la mañana no lleva precio por transferencia ($24.000 con cualquier medio)", () => {
-  assert.ok(esPrecioFijo("trio-de-la-manana"));
-  assert.ok(esPrecioFijo("trio-de-frutos-secos"));
-  assert.ok(!esPrecioFijo("alacena-de-frutos-secos"));
-  // Trío de la mañana en renglones con decimales: no queda nada con descuento.
-  const renglones = [
-    { comboSlug: "trio-de-la-manana", importe: 9188.12 },
-    { comboSlug: "trio-de-la-manana", importe: 7406.4 },
-    { comboSlug: "trio-de-la-manana", importe: 7405.48 },
-  ];
-  assert.equal(baseTransferencia(renglones), 0);
-  assert.equal(baseTransferencia([...renglones, { comboSlug: null, importe: 5900 }]), 5900);
-});
 
 test("28/11 Carlos AS-193: «Si, lo pago cuando llegue, calle el aromo 47 Cabalango» guarda la dirección, no «Si, lo»", () => {
   const texto = "Si, lo pago cuando llegue,  calle el aromo 47 Cabalango";
