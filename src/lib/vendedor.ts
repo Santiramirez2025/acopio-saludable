@@ -28,7 +28,7 @@ import { textosPorDefecto } from "./recompra-reglas";
 import { NICHOS } from "./taxonomia";
 import { cortada, fichasNombradas, presentacionDe, separarOpciones, listaDeProductos, listaDeVerdad } from "./whatsapp-interactivo";
 import { pctTransferenciaCombo } from "./precio-fijo";
-import { comboConFaltante, separarFaltantes, textoFaltaHoy } from "./faltante-web";
+import { comboConFaltante, combosParaOfrecer, primeroTrioDeLaManana, separarFaltantes, textoFaltaHoy } from "./faltante-web";
 import { totalTransferencia, argumentoCombo, COMBOS_ENTRADA, temaDe } from "./combos-tema";
 import { RECETAS } from "./recetas";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock } from "./trio-sin-stock";
@@ -411,16 +411,18 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const busca = String(entrada.busca ?? "");
     const cfg = await leerConfig();
     const activos = await combosTienda({ activo: true, tipo: "COMBO" });
-    const todos = activos.filter((c) => c.disponible);
+    // 29/11: lo que trae algo de SIN_STOCK_HOY (dátiles) no se ofrece ni sale en foto (María: Trío del desayuno).
+    const todos = combosParaOfrecer(activos);
     // 26/11: piden el Trío y hoy no hay dátiles → sin foto de otro combo (salía la Alacena) y sin prometer día.
     const trio = activos.find((c) => c.slug === TRIO_SLUG);
-    if (hablaDelTrio([busca]) && !todos.some((c) => c.slug === TRIO_SLUG)) {
+    const piden = hablaDelTrio([busca]);
+    if (piden && !activos.some((c) => c.slug === TRIO_SLUG && c.disponible)) {
       return { texto: instruccionTrioSinStock(pesos(Math.round(trio?.precio ?? 24000))) };
     }
     const tema = temaDe(busca);
     const porTema = tema ? tema.slugs.map((s) => todos.find((c) => c.slug === s)).filter((c): c is (typeof todos)[number] => Boolean(c)) : [];
-    const porItems = porTema.length ? [] : (await hallarCombos(busca)).slice(0, 2);
-    const elegidos = [...porTema, ...porItems].slice(0, 2);
+    const porItems = porTema.length ? [] : (await hallarCombos(busca)).flatMap((h) => todos.filter((c) => c.slug === h.slug)).slice(0, 2);
+    const elegidos = primeroTrioDeLaManana(piden, todos, [...porTema, ...porItems]).slice(0, 2);
     // Sin TACC nunca baja a la Despensa: no es apta. Ahí lo barato se arma a medida con productos sin TACC.
     const esSinTacc = tema?.id.startsWith("sintacc") ?? false;
     const entrada_ = esSinTacc ? undefined : COMBOS_ENTRADA.map((s) => todos.find((c) => c.slug === s)).find(Boolean);
@@ -453,7 +455,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
 
   if (nombre === "ver_combos") {
     const cfg = await leerConfig();
-    const combos = (await combosTienda({ activo: true, tipo: "COMBO" })).filter((c) => c.disponible).slice(0, 20);
+    const combos = combosParaOfrecer(await combosTienda({ activo: true, tipo: "COMBO" })).slice(0, 20);
     if (!combos.length) return { texto: "No hay combos disponibles ahora." };
     const fichas: Ficha[] = combos.slice(0, 3).map((c) => ({
       href: `/combos/${c.slug}`,

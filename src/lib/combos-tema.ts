@@ -20,7 +20,7 @@ export const TEMAS: Tema[] = [
   { id: "suplementos", nombre: "suplementos", patron: /\b(suplement|magnesio|colageno|vitamina|maca|omega|espirulina|moringa)/, slugs: ["duo-magnesio"] },
   // 12/11: el Trío (semillas, dátiles, pasas) va primero: es el que hay y el que empuja Santiago. El Desayuno 30 días
   // (granolas y miel) salía solo porque «Trío del desayuno» cae en «desayun», y a Olga se lo ofreció dos veces cuando pidió el Trío.
-  { id: "desayuno", nombre: "desayuno", patron: /\b(desayun|granola|avena|chia|cereal|muesli|pasta de mani|mantequilla de mani)/, slugs: ["trio-del-desayuno", "desayuno-30-dias"] },
+  { id: "desayuno", nombre: "desayuno", patron: /\b(desayun|granola|avena|chia|cereal|muesli|pasta de mani|mantequilla de mani)/, slugs: ["trio-del-desayuno", "trio-de-la-manana", "desayuno-30-dias"] },
   { id: "frutos-secos", nombre: "frutos secos y semillas", patron: /\b(fruto|frutos secos|almendra|nuez|nueces|mani|castana|pasa|pasas|datil|semilla|girasol|zapallo|mix)/, slugs: ["trio-de-frutos-secos", "despensa-4-kilos", "alacena-de-frutos-secos"] },
   { id: "especias", nombre: "especias", patron: /\b(especia|condimento|oregano|pimenton|comino|curry|curcuma|especiero)/, slugs: ["especiero-completo"] },
   { id: "reposteria", nombre: "repostería", patron: /\b(reposter|harina|premezcla|bizcochuelo|torta|budin|cacao|azucar mascabo)/, slugs: ["reposteria-casera"] },

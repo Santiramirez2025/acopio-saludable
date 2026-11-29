@@ -17,6 +17,22 @@ export function comboConFaltante(c: { items: { producto: { producto: string } }[
   return c.items.some((i) => nombreFaltaHoy(i.producto.producto, faltantes));
 }
 
+/**
+ * Los combos que el bot puede ofrecer hoy: disponibles y sin nada de lo que falta (29/11, María: pidió «el Trío
+ * con las 3 recetas» y recomendar_combo le mandó la foto del «Trío del desayuno · semillas, dátiles y pasas:
+ * $22.500 pagando antes por transferencia, o $24.500 al recibir», sin dátiles y contra el precio único).
+ */
+export function combosParaOfrecer<T extends { disponible: boolean; items: { producto: { producto: string } }[] }>(activos: T[], faltantes: { etiqueta: string }[] = SIN_STOCK_HOY): T[] {
+  return activos.filter((c) => c.disponible && !comboConFaltante(c, faltantes));
+}
+
+/** Piden el Trío y el de frutos secos hoy no se puede ofrecer: va primero el Trío de la mañana, si está. */
+export function primeroTrioDeLaManana<T extends { slug: string }>(hablaDelTrio: boolean, ofrecibles: T[], elegidos: T[]): T[] {
+  const manana = ofrecibles.find((c) => c.slug === "trio-de-la-manana");
+  if (!hablaDelTrio || !manana || ofrecibles.some((c) => c.slug === "trio-de-frutos-secos")) return elegidos;
+  return [manana, ...elegidos.filter((c) => c.slug !== manana.slug)];
+}
+
 /** Separa lo que hoy falta del resto (28/11, C.F.G.G.: preguntó por los dátiles y el bot le cotizó «$14.000 el kilo»). */
 export function separarFaltantes<T extends { producto: string }>(ps: T[], faltantes: { etiqueta: string }[] = SIN_STOCK_HOY): { hay: T[]; faltan: T[] } {
   return { hay: ps.filter((p) => !nombreFaltaHoy(p.producto, faltantes)), faltan: ps.filter((p) => nombreFaltaHoy(p.producto, faltantes)) };
