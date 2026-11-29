@@ -12,8 +12,8 @@
 import { faltaHoy } from "./stock-dia";
 // 29/11: el anuncio vuelve a decir «3 kilos por $24.000» y la foto del Trío salía con «$ 30.000» (el precio web)
 // mientras el texto decía $24.000 (Elba, Yeny, Mirta, Sergio…). En el chat, la foto del Trío lleva el precio del anuncio.
-const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000 };
-const precioEnChat = (slug: string, precio: number) => PRECIO_CHAT[slug] ?? Math.round(precio);
+export const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000 };
+export const precioEnChat = (slug: string, precio: number) => PRECIO_CHAT[slug] ?? Math.round(precio);
 import { sinFrasesDeCobroProhibidas } from "./frases-cobro";
 import { sinPedidoDadoPorHecho, hayPedidoEnCharla } from "./frases-pedido";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
@@ -364,8 +364,8 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     if (agotado) {
       const r = agotado.reemplazo;
       return {
-        texto: `«${consulta}» es el combo ${agotado.agotado.nombre}, que HOY ESTÁ AGOTADO (no digas que no figura el precio). Lo más parecido que sí sale hoy:\n- combo slug ${r.slug} · ${r.nombre} · trae ${r.items.map(({ producto, cantidad }) => `${cantidad} x ${producto.producto} ${producto.presentacion}`).join(", ")} · ${pesos(Math.round(r.precio))}\nDecí en una frase que ${agotado.agotado.nombre} hoy no está, ofrecé ${r.nombre} con lo que trae y su precio, y preguntá si se lo dejás listo. Sin pedir la dirección todavía.`,
-        fichas: [{ href: `/combos/${r.slug}`, nombre: `Combo ${r.nombre}`, detalle: `Trae: ${r.items.map(({ producto, cantidad }) => renglonCombo(producto, cantidad)).join(" · ")}`, precio: pesos(Math.round(r.precio)), foto: r.fotoUrl }],
+        texto: `«${consulta}» es el combo ${agotado.agotado.nombre}, que HOY ESTÁ AGOTADO (no digas que no figura el precio). Lo más parecido que sí sale hoy:\n- combo slug ${r.slug} · ${r.nombre} · trae ${r.items.map(({ producto, cantidad }) => `${cantidad} x ${producto.producto} ${producto.presentacion}`).join(", ")} · ${pesos(precioEnChat(r.slug, r.precio))}\nDecí en una frase que ${agotado.agotado.nombre} hoy no está, ofrecé ${r.nombre} con lo que trae y su precio, y preguntá si se lo dejás listo. Sin pedir la dirección todavía.`,
+        fichas: [{ href: `/combos/${r.slug}`, nombre: `Combo ${r.nombre}`, detalle: `Trae: ${r.items.map(({ producto, cantidad }) => renglonCombo(producto, cantidad)).join(" · ")}`, precio: pesos(precioEnChat(r.slug, r.precio)), foto: r.fotoUrl }],
       };
     }
     if (!productos.length && !combos.length) {
@@ -384,7 +384,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       href: `/combos/${c.slug}`,
       nombre: `Combo ${c.nombre}`,
       detalle: `Trae: ${c.items.map(({ producto, cantidad }) => renglonCombo(producto, cantidad)).join(" · ")}`,
-      precio: pesos(Math.round(c.precio)),
+      precio: pesos(precioEnChat(c.slug, c.precio)),
       foto: c.fotoUrl,
     }));
     const fichas: Ficha[] = [...fichasCombo, ...productos.slice(0, 4 - fichasCombo.length).map((p) => ({
@@ -396,7 +396,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     }))];
     // El código va primero porque es lo que necesita para agregar_al_pedido.
     const texto = [
-      ...combos.map((c) => `- combo slug ${c.slug} · ${c.nombre} · trae ${c.items.map(({ producto, cantidad }) => `${cantidad} x ${producto.producto} ${producto.presentacion}`).join(", ")} · ${pesos(Math.round(c.precio))} (lista ${pesos(Math.round(c.precioLista))})`),
+      ...combos.map((c) => `- combo slug ${c.slug} · ${c.nombre} · trae ${c.items.map(({ producto, cantidad }) => `${cantidad} x ${producto.producto} ${producto.presentacion}`).join(", ")} · ${pesos(precioEnChat(c.slug, c.precio))} (lista ${pesos(Math.round(c.precioLista))})`),
       ...productos.map((p) => `- codigo ${p.codigo} · ${p.producto} · ${p.presentacion} · ${pesos(p.precio)}${p.sinTacc ? " · sin TACC" : ""}${p.esSuplemento ? " · suplemento" : ""}${p.encargo ? " · POR ENCARGO (24-48 hs)" : ""}${p.queTrae ? ` · lleva: ${p.queTrae}` : ""}`),
     ].join("\n");
     return { texto, fichas };
@@ -432,7 +432,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const esSinTacc = tema?.id.startsWith("sintacc") ?? false;
     const entrada_ = esSinTacc ? undefined : COMBOS_ENTRADA.map((s) => todos.find((c) => c.slug === s)).find(Boolean);
     const lineas = (c: (typeof todos)[number], rol: string) =>
-      `- ${rol}: slug ${c.slug} · ${c.nombre} · ${pesos(Math.round(c.precio))}${(() => { const a = argumentoCombo(c, cfg.descuentoTransferenciaPct, pesos); return [a.porKilo, a.transferencia].filter(Boolean).map((x) => ` · ${x}`).join(""); })()}` +
+      `- ${rol}: slug ${c.slug} · ${c.nombre} · ${pesos(precioEnChat(c.slug, c.precio))}${(() => { const a = argumentoCombo(c, cfg.descuentoTransferenciaPct, pesos); return [a.porKilo, a.transferencia].filter(Boolean).map((x) => ` · ${x}`).join(""); })()}` +
       `${c.precio >= cfg.compraMinima ? " · llega solo a la compra mínima" : ""} · trae ${c.items.length} productos: ${c.items.slice(0, 6).map((i) => cuantoTrae(i)).join(", ")}${c.items.length > 6 ? "…" : ""}${cantidadCombo(c)}`;
     const texto = [
       tema ? `Tema detectado: ${tema.nombre}.` : "No hay un combo específico para eso.",
@@ -449,7 +449,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       href: `/combos/${c.slug}`,
       nombre: `Combo ${c.nombre}`,
       detalle: `Trae: ${c.items.map(({ producto, cantidad }) => renglonCombo(producto, cantidad)).join(" · ")}`,
-      precio: pesos(Math.round(c.precio)),
+      precio: pesos(precioEnChat(c.slug, c.precio)),
       foto: c.fotoUrl,
     }));
     // Por WhatsApp, el combo recomendado va con su imagen: la foto vende más que el texto.
@@ -466,11 +466,11 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       href: `/combos/${c.slug}`,
       nombre: `Combo ${c.nombre}`,
       detalle: `Trae: ${c.items.map(({ producto, cantidad }) => renglonCombo(producto, cantidad)).join(" · ")}`,
-      precio: pesos(Math.round(c.precio)),
+      precio: pesos(precioEnChat(c.slug, c.precio)),
       foto: c.fotoUrl,
     }));
     const texto = combos
-      .map((c) => `- slug ${c.slug} · ${c.nombre} · ${c.items.length} productos · ${pesos(Math.round(c.precio))} ${c.precio >= cfg.compraMinima ? " · llega solo a la compra mínima" : ""}`)
+      .map((c) => `- slug ${c.slug} · ${c.nombre} · ${c.items.length} productos · ${pesos(precioEnChat(c.slug, c.precio))} ${c.precio >= cfg.compraMinima ? " · llega solo a la compra mínima" : ""}`)
       .join("\n");
     return { texto, fichas };
   }
@@ -554,7 +554,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const texto = [
       `Le faltan ${pesos(falta)}. Con uno de estos llega:`,
       ...elegidos.map((p) => `- codigo ${p.codigo} · ${p.producto} · ${p.presentacion} · ${pesos(p.precio)}`),
-      ...combos.map((c) => `- slug ${c.slug} · Combo ${c.nombre} · ${pesos(Math.round(c.precio))}`),
+      ...combos.map((c) => `- slug ${c.slug} · Combo ${c.nombre} · ${pesos(precioEnChat(c.slug, c.precio))}`),
     ].join("\n");
     return { texto, fichas };
   }
@@ -571,7 +571,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       if (!id) continue;
       if (o.clase === "combo") {
         const c = combos.find((x) => x.slug === id && x.disponible);
-        if (c) acciones.push({ tipo: "agregar", clase: "combo", id: c.slug, nombre: `Combo ${c.nombre}`, cantidad, precio: pesos(Math.round(c.precio) * cantidad) });
+        if (c) acciones.push({ tipo: "agregar", clase: "combo", id: c.slug, nombre: `Combo ${c.nombre}`, cantidad, precio: pesos(precioEnChat(c.slug, c.precio) * cantidad) });
         else rechazados.push(id);
         continue;
       }

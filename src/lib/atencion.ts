@@ -15,7 +15,7 @@ import { detectar, esRespuestaAutomatica, pidePersona } from "./asistente";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
 import { argumentoCombo } from "./combos-tema";
-import { responderComoVendedor, vendedorActivo, type Turno } from "./vendedor";
+import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
 import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
@@ -843,7 +843,7 @@ export async function pensar(c: {
   if (quiereVer(c.texto)) {
     const cfgArg = await leerConfig();
     const combos = ordenarParaVer((await combosTienda({ activo: true, tipo: "COMBO" })).filter((x) => x.disponible))
-      .map((x) => ({ slug: x.slug, nombre: x.nombre, precio: pesos(Math.round(x.precio)), argumento: argumentoCombo(x, cfgArg.descuentoTransferenciaPct, pesos).corto }));
+      .map((x) => ({ slug: x.slug, nombre: x.nombre, precio: pesos(precioEnChat(x.slug, x.precio)), argumento: argumentoCombo(x, cfgArg.descuentoTransferenciaPct, pesos).corto }));
     if (combos.length) return { salientes: planVer(combos, `${urlSitio()}/combos`), respuesta: { texto: "" }, derivar: false, conIA: false };
   }
 
@@ -1142,7 +1142,7 @@ export async function pensar(c: {
       const preciosCombo = new Map<string, number>();
       for (const slug of slugs) {
         const cb = (await combosTienda({ slug, tipo: "COMBO" }))[0];
-        if (cb?.disponible) preciosCombo.set(slug, cb.precio);
+        if (cb?.disponible) preciosCombo.set(slug, precioEnChat(slug, cb.precio));
       }
       const plata = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
       const pie = (t: string) => {
