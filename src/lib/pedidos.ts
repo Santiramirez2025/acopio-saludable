@@ -1,3 +1,4 @@
+import { ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA } from "./cordoba-viaje";
 import { randomBytes } from "node:crypto";
 import { MARCA, campaniaEnMensajes } from "./origen-web";
 import type { MedioPago, Order, OrderItem } from "@prisma/client";
@@ -351,8 +352,14 @@ export async function crearPedidoWhatsapp(a: {
   // En la zona de reparto propio el envío lo decide el subtotal real (sin cargo desde el umbral; abajo, el fijo),
   // no lo que traía el botón: el pedido pudo cambiar entre que se cotizó el lugar y que tocó pagar.
   const zonaPropia = cfg.entregaPropiaActiva && zonaDeLugar(a.envio.lugar, null)?.tipo === "propia";
-  const envio = zonaPropia ? envioPedidoZonaPropia(cfg, a.envio.lugar, cotizacion.subtotal) : (a.envio.costo ?? 0);
-  const propia = zonaPropia || (a.envio.costo !== null && (a.envio.costo === 0 || a.medioPago === "AL_RECIBIR"));
+  // 29/11 (Santiago): al viaje a Córdoba, $9.000 pagando al recibir y $6.000 si transfiere antes.
+  const capital = zonaDeLugar(a.envio.lugar, null)?.tipo === "capital";
+  const envio = zonaPropia
+    ? envioPedidoZonaPropia(cfg, a.envio.lugar, cotizacion.subtotal)
+    : capital && a.envio.costo === ENVIO_CORDOBA_AL_RECIBIR && a.medioPago === "TRANSFERENCIA"
+      ? ENVIO_CORDOBA_TRANSFERENCIA
+      : (a.envio.costo ?? 0);
+  const propia = zonaPropia || capital || (a.envio.costo !== null && (a.envio.costo === 0 || a.medioPago === "AL_RECIBIR"));
   // El envío propio se cobra tal cual, sin recargo por comisión; y a nosotros nos cuesta $0 (lo llevamos nosotros).
   const calc = mayoristaPct
     ? totales(cotizacion.subtotal, envio, a.medioPago, { ...cfg, descuentoTransferenciaPct: 0 }, mayoristaPct, propia)

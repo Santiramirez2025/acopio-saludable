@@ -168,3 +168,13 @@ test("«Ahora no» a la promo y «VC Paz» como lugar (Olga, Naty 28/11)", () =>
   assert.equal(_zl("VC Paz", null)?.tipo, "propia");
   assert.equal(_zl("C Paz", null)?.tipo, "propia");
 });
+
+import { barrioPagoAntes as _bpa, proximoViajeCordoba as _pvc } from "./cordoba-viaje";
+test("viaje a Córdoba martes y viernes, corte 20 h del día anterior; barrios de pago antes (29/11)", () => {
+  // Domingo 29/11 13:00 AR (16:00 UTC) → martes 1/12
+  assert.equal(_pvc(new Date("2026-11-29T16:00:00Z")).dia, "martes");
+  // Lunes 30/11 21:00 AR (01/12 00:00 UTC) → pasado el corte → viernes
+  assert.equal(_pvc(new Date("2026-12-01T00:00:00Z")).dia, "viernes");
+  assert.equal(_bpa("vivo en Barrio Ejemplo, calle 123", ["barrio ejemplo"]), "barrio ejemplo");
+  assert.equal(_bpa("Nueva Córdoba 123", ["barrio ejemplo"]), null);
+});

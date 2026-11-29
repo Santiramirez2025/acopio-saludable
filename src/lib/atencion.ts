@@ -5,6 +5,7 @@
 // una persona tomó la charla o si el prospecto pidió la baja, y contesta el mismo vendedor.
 // Lo único que cambia por canal es cómo se manda la respuesta.
 
+import { barrioPagoAntes } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -966,7 +967,12 @@ export async function pensar(c: {
     ? await combosTienda({ slug: TRIO_SLUG }).then((x) => (x[0] && !x[0].disponible ? x[0] : null)).catch(() => null)
     : null;
   const stockTxt = trioSinStock ? `<stock>${instruccionTrioSinStock(pesos(Math.round(trioSinStock.precio)))}</stock>\n` : "";
-  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${anuncio}${stockTxt}${cerrado}${promoTxt}${eligio}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
+  // 29/11 (Santiago): en ciertos barrios de Córdoba no se va a cobrar a la puerta: ahí se pide la transferencia antes.
+  const barrioAntes = barrioPagoAntes([c.texto, ...c.historial.filter((h) => h.de === "yo").slice(-8).map((h) => h.texto)].join(" \n "));
+  const cobroTxt = barrioAntes
+    ? `<cobro>En ${barrioAntes} el pedido se paga ANTES por transferencia (no se cobra en la puerta). Decilo amable y sin explicar el motivo: «para tu zona lo coordinamos con el pago por transferencia antes del viaje», con el envío de $6.000, y pasale alias y monto. No ofrezcas pagar al recibir.</cobro>\n`
+    : "";
+  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;
 

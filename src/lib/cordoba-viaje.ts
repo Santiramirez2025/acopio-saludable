@@ -1,0 +1,44 @@
+// Viaje a Córdoba Capital (Santiago, 29/11): «en Córdoba vamos a vender más; tenemos que intentar cobrar antes,
+// pero también contra entrega, salvo lugares que no son lindos para ir a cobrar». Decisiones:
+//  · envío $9.000 pagando al recibir, $6.000 si transfiere antes del viaje (el Trío no cambia de precio);
+//  · el viaje es martes y viernes; lo que se cierra hasta las 20 del día anterior sale en ese viaje;
+//  · en los barrios de BARRIOS_PAGO_ANTES no se cobra en la puerta: se pide la transferencia antes. Puro.
+
+export const ENVIO_CORDOBA_AL_RECIBIR = 9000;
+export const ENVIO_CORDOBA_TRANSFERENCIA = 6000;
+export const DIAS_VIAJE_CORDOBA = "martes y viernes";
+
+/**
+ * Barrios de Córdoba donde se pide transferencia antes (no se va a cobrar en la puerta). La carga Santiago;
+ * en minúscula y sin tildes. Vacía = en todo Córdoba se puede pagar al recibir.
+ */
+export const BARRIOS_PAGO_ANTES: string[] = [];
+
+const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+
+/** El texto (dirección o charla) nombra un barrio donde se cobra antes. */
+export function barrioPagoAntes(texto: string, lista: string[] = BARRIOS_PAGO_ANTES): string | null {
+  const t = norm(texto);
+  return lista.find((b) => b && new RegExp(`\\b${norm(b).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t)) ?? null;
+}
+
+/** Próximo viaje (martes o viernes) desde ahora en Argentina, con corte a las 20 del día anterior. */
+export function proximoViajeCordoba(ahora = new Date()): { dia: "martes" | "viernes"; fecha: Date } {
+  const ar = new Date(ahora.getTime() - 3 * 3600_000); // hora Argentina en campos UTC
+  for (let d = 1; d <= 8; d++) {
+    const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
+    const dow = f.getUTCDay();
+    if (dow !== 2 && dow !== 5) continue;
+    // Corte: el día anterior a las 20 h.
+    const corte = new Date(f.getTime() - 4 * 3600_000); // 20:00 del día anterior (hora AR en campos UTC)
+    if (ar.getTime() <= corte.getTime()) return { dia: dow === 2 ? "martes" : "viernes", fecha: f };
+  }
+  return { dia: "martes", fecha: ar };
+}
+
+/** El texto del envío a Córdoba que ve el cliente. */
+export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
+  const v = proximoViajeCordoba(ahora);
+  const dd = `${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
+  return `Envío a ${lugar}: $6.000 si transferís antes del viaje, o $9.000 pagando cuando te llega. Te lo llevamos nosotros en el viaje a Córdoba del ${v.dia} ${dd} (viajamos martes y viernes).`;
+}
