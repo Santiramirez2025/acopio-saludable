@@ -154,3 +154,15 @@ test("«la promo de 24» o lo que pidió una amiga no es una dirección (Laura A
   assert.equal(_td("Atahualpa 513"), true);
   assert.equal(_td("Pasteur 221 dpto 7"), true);
 });
+
+import { rechazaOferta as _ro } from "./atencion-reglas";
+import { zonaDeLugar as _zl } from "./envio-zona";
+test("«Ahora no» a la promo y «VC Paz» como lugar (Olga, Naty 28/11)", () => {
+  assert.equal(_ro("Ahora no"), true);
+  assert.equal(_ro("No gracias!"), true);
+  assert.equal(_ro("Hola cómo está en un par de semana más te compro gracias"), false);
+  assert.equal(_ro("en un par de semanas te compro"), true);
+  assert.equal(_ro("no sé, ¿cuánto sale?"), false);
+  assert.equal(_zl("VC Paz", null)?.tipo, "propia");
+  assert.equal(_zl("C Paz", null)?.tipo, "propia");
+});

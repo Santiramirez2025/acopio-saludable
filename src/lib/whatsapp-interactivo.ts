@@ -554,6 +554,18 @@ export function tieneDireccion(texto: string): boolean {
 }
 
 /**
+ * 28/11 (Carlos, AS-193): «Si, lo pago cuando llegue,  calle el aromo 47 Cabalango» salió como dirección «Si, lo»:
+ * se borraba desde «pago» hasta el final. Se saca solo la frase del pago (hasta la coma o el punto) y el «sí» del principio. Puro.
+ */
+export function sinFrasePago(texto: string): string {
+  return texto
+    .replace(/\b(?:(?:lo|te|la|se) )?(?:pago|abono|pagamos|pagar[eé])\b[^.,;\n]*[.,;]?/gi, " ")
+    .replace(/^[\s,.-]*(?:s[ií]+|dale|ok(?:ey)?|bueno|listo|perfecto)\b[\s,.!-]*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * 21/11 (Lucía, AS-150): el pedido salió «Va a Hola, vi el video del Trío y lo quiero la promoción, mi dirección es
  * Pasteur 221 -Dpto.7 Villa Suiza- gracias». Del mensaje se guarda solo el domicilio: lo que sigue a «mi dirección
  * es», «vivo en» o «la dirección:», sin el saludo, el «vi el video…» ni el «gracias».

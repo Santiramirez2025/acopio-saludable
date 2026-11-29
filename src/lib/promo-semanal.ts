@@ -157,6 +157,15 @@ export function pideNoPromos(texto: string): boolean {
   return /^\s*no me manden (m[aá]s )?promos\s*$/i.test(texto) || /\b(no me (manden|mandes|env[ií]en) (m[aá]s )?(promos|promociones|ofertas))\b/i.test(texto);
 }
 
+/**
+ * 28/11 (Olga): contestó «Ahora no» a la Promo semanal y el bot le habló del cadete y de su pedido. Nuestro último
+ * mensaje ofrecía algo (promo semanal, recompra, viaje a Córdoba con botón «Ahora no»): un «ahora no» ahí es a la
+ * oferta, y se cierra en una frase sin hablar del pedido. Puro.
+ */
+export function esMensajeDeOferta(ultimoNuestro: string | null | undefined): boolean {
+  return !!ultimoNuestro && /^\[(Promo semanal|Recompra)|\[Botones:[^\]]*Ahora no/i.test(ultimoNuestro);
+}
+
 /** Crea la plantilla en Meta con la gráfica de ejemplo (la subida reanudable da el «handle» que pide Meta). */
 export async function crearPlantillaPromo(imagenEjemplo: string): Promise<unknown> {
   const token = process.env.WHATSAPP_TOKEN;
