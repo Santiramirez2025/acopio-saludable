@@ -188,3 +188,12 @@ export function sinPreguntaDeCortesia(texto: string): string {
   for (let i = 0; i < 2 && CORTESIA.test(t); i++) t = t.replace(CORTESIA, "").trimEnd();
   return t || texto;
 }
+
+
+/** 28/11: «Ahora no», «No gracias», «Por ahora no», «Más adelante», «En unas semanas te compro» a una oferta nuestra. Puro. */
+export function rechazaOferta(texto: string): boolean {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  return /^(no|nop|no no|ahora no|por ahora no|no por ahora|no gracias|no muchas gracias|gracias no|mas adelante|mas adelantito|en otro momento|otro dia|esta semana no|no esta vez|no me interesa|no necesito)( gracias| por ahora| igual| mil gracias)*$/.test(t)
+    || /\b(en (un par de|unas|unos) (semanas|dias)|mas adelante) (te|les) (compro|pido|escribo)\b/.test(t);
+}

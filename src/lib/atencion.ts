@@ -49,7 +49,7 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, yaMandoComprobante, sinPreguntaDeCortesia } from "./atencion-reglas";
+import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
@@ -797,6 +797,15 @@ export async function pensar(c: {
   if (!c.toque && c.canal === "whatsapp" && c.telefono && esReclamoDeProducto([...rafaga, c.texto].join(" ")) && (await recibioHacePoco(c.telefono))) {
     const texto = textoReclamo(primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
+  }
+  // 28/11 (Olga y Norberto, «Ahora no» a la promo semanal): la IA contestó «acá por el chat no vemos dónde está el
+  // cadete» y «que disfrutes el pedido». Un «no» corto a un mensaje automático nuestro (promo, seguimiento, recompra,
+  // recordatorio) se contesta fijo, sin IA, y no se le insiste.
+  const ultimoAuto = [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+  if (!c.toque && c.texto.length <= 60 && /^\[(Promo semanal|Seguimiento|Recompra|Recordatorio|Promo)/.test(ultimoAuto) && rechazaOferta(c.texto)) {
+    const pn = primerNombre(c.nombre);
+    const texto = `¡Dale${pn ? `, ${pn}` : ""}! Cuando quieras, nos escribís por acá 💚`;
+    return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
   }
   if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
     const pn = primerNombre(c.nombre);
