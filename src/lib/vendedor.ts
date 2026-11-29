@@ -10,6 +10,10 @@
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
 import { faltaHoy } from "./stock-dia";
+// 29/11: el anuncio vuelve a decir «3 kilos por $24.000» y la foto del Trío salía con «$ 30.000» (el precio web)
+// mientras el texto decía $24.000 (Elba, Yeny, Mirta, Sergio…). En el chat, la foto del Trío lleva el precio del anuncio.
+const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000 };
+const precioEnChat = (slug: string, precio: number) => PRECIO_CHAT[slug] ?? Math.round(precio);
 import { sinFrasesDeCobroProhibidas } from "./frases-cobro";
 import { sinPedidoDadoPorHecho, hayPedidoEnCharla } from "./frases-pedido";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
@@ -310,7 +314,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const fotos: Foto[] = [
       ...reales,
       ...(realProducto ? [{ url: absoluta(realProducto.url), pie: `Foto real · ${realProducto.pie}` }] : []),
-      ...combosPedidos.concat(combosBuscados).filter((c) => imagenCombo(c.slug) || c.fotoUrl).map((c) => ({ url: absoluta(imagenCombo(c.slug) ?? c.fotoUrl!), pie: `${c.nombre} · ${pesos(Math.round(c.precio))}` })),
+      ...combosPedidos.concat(combosBuscados).filter((c) => imagenCombo(c.slug) || c.fotoUrl).map((c) => ({ url: absoluta(imagenCombo(c.slug) ?? c.fotoUrl!), pie: `${c.nombre} · ${pesos(precioEnChat(c.slug, c.precio))}` })),
       ...porCodigo.concat(buscados).filter((p) => imagenProducto(p.codigo) || p.fotoUrl).map((p) => ({ url: absoluta(imagenProducto(p.codigo) ?? p.fotoUrl!), pie: `${p.producto} ${p.presentacion} · ${pesos(p.precio)}` })),
     ].filter((f, i, a) => a.findIndex((o) => o.url === f.url) === i).slice(0, 4);
     if (!fotos.length) return { texto: "No hay fotos cargadas de eso. Decile que las ve en la web (acopiosaludable.com/catalogo) y seguí con la venta." };
@@ -450,7 +454,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     }));
     // Por WhatsApp, el combo recomendado va con su imagen: la foto vende más que el texto.
     const imagen = canal === "whatsapp" && elegidos[0] ? imagenCombo(elegidos[0].slug) : null;
-    if (imagen) return { texto: `${texto}\nLa imagen del ${elegidos[0].nombre} sale sola antes de tu texto: no la anuncies.`, fichas, fotos: [{ url: absoluta(imagen), pie: pieFotoCombo(elegidos[0].nombre, pesos(Math.round(elegidos[0].precio)), pctTransferenciaCombo(elegidos[0].slug, cfg.descuentoTransferenciaPct) > 0 ? pesos(totalTransferencia(elegidos[0].precio, cfg.descuentoTransferenciaPct)) : null) }] };
+    if (imagen) return { texto: `${texto}\nLa imagen del ${elegidos[0].nombre} sale sola antes de tu texto: no la anuncies.`, fichas, fotos: [{ url: absoluta(imagen), pie: pieFotoCombo(elegidos[0].nombre, pesos(precioEnChat(elegidos[0].slug, elegidos[0].precio)), pctTransferenciaCombo(elegidos[0].slug, cfg.descuentoTransferenciaPct) > 0 ? pesos(totalTransferencia(elegidos[0].precio, cfg.descuentoTransferenciaPct)) : null) }] };
     return { texto, fichas };
   }
 

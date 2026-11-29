@@ -222,6 +222,7 @@ const TOPE_CHARLA = 8;
 const PIDE_OPCIONES = /otr[oa]s? (combo|kit|promo|opci[oó]n|cosa|producto)|qu[eé] (m[aá]s|otr[oa]s?) (ten[eé]s|tienen|hay|venden|combo|promo)|(m[aá]s|otras) (opciones|promos|combos)|qu[eé] combos|qu[eé] promos|aparte del? /i;
 const ENTUSIASMO = /me gust[oó]|me encant|qu[eé] (rico|lindo|bueno|buena pinta)|quiero todo|todo+ (me gusta|rico|lindo)|espectacular|hermos[oa]|buen[ií]simo|riqu[ií]sim/i;
 const KITS_PARA_MOSTRAR: [string, string][] = [
+  ["trio-de-frutos-secos", "Trío de frutos secos: mix con cajú, dátiles y pasas (3 kg)"], // 29/11: vuelve primero
   ["trio-de-la-manana", "Trío de la mañana: mix con cajú, avena y granola (3 kg)"],
   ["alacena-de-frutos-secos", "Alacena de frutos secos: nuez, mix con cajú y pasas (3 kg)"],
   ["despensa-4-kilos", "Despensa de 4 kilos: mix, dátiles, pasas y semillas"],
