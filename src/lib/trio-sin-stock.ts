@@ -36,7 +36,8 @@ export function instruccionTrioSinStock(precio: string): string {
  * dátiles se cambia por el Trío de la mañana; a Eduardo le llegó «Trío con dátiles $30.000» después
  * de que el bot le dijo que no había). Vaciar el mapa cuando vuelvan los dátiles.
  */
-export const COMBO_REEMPLAZO: Record<string, string> = { "trio-de-frutos-secos": "trio-de-la-manana" };
+// 29/11: volvieron los dátiles, no se reemplaza nada. Para volver a cambiar: { "trio-de-frutos-secos": "trio-de-la-manana" }.
+export const COMBO_REEMPLAZO: Record<string, string> = {};
 
 export function reemplazarCombos(camino: string): string {
   let c = camino;

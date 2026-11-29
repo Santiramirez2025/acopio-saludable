@@ -187,7 +187,9 @@ const NOMBRES_COMBO: [RegExp, string, string][] = [
   [/tr[ií]o del desayuno|tr[ií]o (con|de) semillas/i, "trio-del-desayuno", "Trío del desayuno: semillas, dátiles y pasas"],
   // 17/11: a Clau, que pedía el Trío del anuncio (frutos secos), le llegó la foto del Trío del desayuno. «Trío» a secas es el del anuncio.
   // 26/11 noche: sin dátiles, «Trío» a secas es el Trío de la mañana (el principal).
-  [/tr[ií]o/i, "trio-de-la-manana", "Trío de la mañana: mix con cajú, avena y granola"],
+  ...(SIN_STOCK_HOY.some((x) => x.etiqueta === "Dátiles")
+    ? ([[/tr[ií]o/i, "trio-de-la-manana", "Trío de la mañana: mix con cajú, avena y granola"]] as [RegExp, string, string][])
+    : ([[/tr[ií]o/i, "trio-de-frutos-secos", "Trío de frutos secos: mix con cajú, dátiles y pasas"]] as [RegExp, string, string][])),
   [/pan dulce casero|combo pan dulce/i, "pan-dulce-casero", "Pan dulce casero: pasas y dátiles"],
   [/despensa de 4 kilos|despensa grande/i, "despensa-4-kilos", "Despensa de 4 kilos"],
   [/despensa chica/i, "despensa-chica", "Despensa chica de 2 kilos"],
