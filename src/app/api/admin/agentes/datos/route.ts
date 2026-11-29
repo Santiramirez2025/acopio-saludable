@@ -114,8 +114,10 @@ export async function GET(req: Request) {
   if (que === "charla") {
     const tel = (u.get("telefono") ?? "").replace(/\D/g, "");
     if (!tel) return NextResponse.json({ error: "Falta telefono" }, { status: 400 });
+    // limite: para leer una charla entera (Nancy 29/11: reclamo de un pedido de hace días).
+    const lim = Math.min(Math.max(Number(u.get("limite")) || 60, 1), 500);
     const ms = await prisma.$queryRaw<{ de: string; texto: string; fecha: Date }[]>`
-      SELECT "de", "texto", "fecha" FROM "WhatsappMensaje" WHERE "telefono" = ${tel} ORDER BY "fecha" DESC LIMIT 60`;
+      SELECT "de", "texto", "fecha" FROM "WhatsappMensaje" WHERE "telefono" = ${tel} ORDER BY "fecha" DESC LIMIT ${lim}`;
     return NextResponse.json({ telefono: tel, mensajes: ms.reverse() });
   }
 
