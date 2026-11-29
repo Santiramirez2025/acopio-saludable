@@ -26,7 +26,7 @@ export default async function PedidoPagina({ params, searchParams }: Props) {
   if (!pedido) notFound();
 
   // Al volver de Mercado Pago el aviso puede no haber llegado todavía: consultamos el pago directamente.
-  if (pedido.estado === "PENDIENTE_PAGO" && pedido.medioPago === "MERCADOPAGO" && sp.payment_id && /^\d+$/.test(sp.payment_id) && mpConfigurado()) {
+  if (pedido.estado === "PENDIENTE_PAGO" && (pedido.medioPago === "MERCADOPAGO" || pedido.medioPago === "AL_RECIBIR") && sp.payment_id && /^\d+$/.test(sp.payment_id) && mpConfigurado()) {
     try {
       const pago = await obtenerPago(sp.payment_id);
       if (pago.external_reference === token && (await procesarPagoMp(pago)) === "confirmado") {

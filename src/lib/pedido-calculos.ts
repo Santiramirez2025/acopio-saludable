@@ -132,6 +132,26 @@ export function margenNeto(p: Pick<Order, "total" | "costoProductos" | "costoEnv
  * Por transferencia el pedido alta es la compra: el cliente eligió, dejó sus datos y nos debe
  * la plata. Por tarjeta no: hasta que Mercado Pago no confirme, no hubo compra.
  */
+/**
+ * 29/11 (Rodri): qué hacer con un pago aprobado de Mercado Pago. Desde el 23/11 un pedido «al recibir» pendiente
+ * se puede pagar con tarjeta desde su página (/pedido/[token]/pagar), pero el aviso solo se aceptaba para pedidos
+ * MERCADOPAGO: el pago quedaba sin registrar y en la puerta se le volvía a cobrar. También cubre el pago que entra
+ * con el pedido ya en camino (la preferencia sigue viva) y el que entra sobre un pedido cancelado (hay que devolverlo).
+ * Idempotente: un pedido con pagadoAt no se toca de nuevo.
+ */
+export function decisionPagoMp(
+  pago: { status: string; transaction_amount: number; currency_id: string },
+  pedido: { medioPago: "MERCADOPAGO" | "TRANSFERENCIA" | "AL_RECIBIR"; estado: EstadoPedido; total: number; pagadoAt: Date | null } | null,
+): "ignorar" | "confirmar" | "registrar" | "avisar-cancelado" {
+  if (pago.status !== "approved" || !pedido) return "ignorar";
+  // Una transferencia nunca se confirma por Mercado Pago: la acredita Santiago contra la cuenta.
+  if (pedido.medioPago !== "MERCADOPAGO" && pedido.medioPago !== "AL_RECIBIR") return "ignorar";
+  if (pago.currency_id !== "ARS" || pago.transaction_amount + 0.01 < pedido.total) return "ignorar";
+  if (pedido.pagadoAt) return "ignorar";
+  if (pedido.estado === "CANCELADO") return "avisar-cancelado";
+  return pedido.estado === "PENDIENTE_PAGO" ? "confirmar" : "registrar";
+}
+
 export function compraReportable(estado: EstadoPedido, medioPago: "MERCADOPAGO" | "TRANSFERENCIA" | "AL_RECIBIR"): boolean {
   if (estado === "CANCELADO") return false;
   return medioPago !== "MERCADOPAGO" || estado !== "PENDIENTE_PAGO";

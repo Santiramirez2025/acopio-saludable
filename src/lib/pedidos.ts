@@ -16,7 +16,7 @@ import type { Bulto, OpcionEnvio } from "./envios/tipos";
 import { enviarEmail, escaparHtml } from "./email";
 import { SITIO, urlSitio } from "./sitio";
 import { linkSeguimiento } from "./envios/seguimiento";
-import { ErrorPedido, envioQueSeCobra, listaDeCompra, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
+import { decisionPagoMp, ErrorPedido, envioQueSeCobra, listaDeCompra, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
 import { beneficioRecomendacion } from "./recomendacion-db";
 import { ORDEN_PROVEEDORES, PROVEEDORES, proveedorDe } from "./proveedores";
 
@@ -244,12 +244,24 @@ export async function registrarCobroAlRecibir(orderId: number, nota: string): Pr
 export async function procesarPagoMp(pago: { id: number; status: string; external_reference: string | null; transaction_amount: number; currency_id: string }): Promise<"confirmado" | "ignorado"> {
   if (pago.status !== "approved" || !pago.external_reference) return "ignorado";
   const pedido = await prisma.order.findUnique({ where: { token: pago.external_reference } });
-  if (!pedido || pedido.medioPago !== "MERCADOPAGO") return "ignorado";
-  if (pago.currency_id !== "ARS" || pago.transaction_amount + 0.01 < Number(pedido.total)) {
-    console.error(`Mercado Pago: el pago ${pago.id} no coincide con el pedido ${pedido.id}`);
+  const decision = decisionPagoMp(pago, pedido && { ...pedido, total: Number(pedido.total) });
+  if (!pedido || decision === "ignorar") {
+    if (pedido && !pedido.pagadoAt && (pedido.medioPago === "MERCADOPAGO" || pedido.medioPago === "AL_RECIBIR")) console.error(`Mercado Pago: el pago ${pago.id} no coincide con el pedido ${pedido.id}`);
     return "ignorado";
   }
-  await confirmarPago(pedido.id, `Pago aprobado en Mercado Pago (${pago.id})`, String(pago.id));
+  const nota = `Pago aprobado en Mercado Pago (${pago.id})`;
+  // Un «al recibir» pagado con tarjeta pasa a Mercado Pago: el repartidor ya no lo cobra en la puerta.
+  if (pedido.medioPago === "AL_RECIBIR") {
+    await prisma.order.updateMany({ where: { id: pedido.id, pagadoAt: null }, data: { medioPago: "MERCADOPAGO", mpPaymentId: String(pago.id) } });
+  }
+  if (decision === "avisar-cancelado") {
+    await prisma.orderEvent.create({ data: { orderId: pedido.id, estado: pedido.estado, nota: `${nota} sobre un pedido CANCELADO: revisar devolución` } });
+    await avisarVenta(pedido, "Pago de Mercado Pago sobre un pedido cancelado: revisar devolución").catch((e) => console.error("aviso falló", e));
+    return "ignorado";
+  }
+  if (decision === "confirmar" && (await confirmarPago(pedido.id, nota, String(pago.id)))) return "confirmado";
+  // Ya en preparación o en camino (o cambió entre la lectura y la escritura): se registra el pago sin tocar el estado.
+  await registrarPago(pedido.id, nota);
   return "confirmado";
 }
 
