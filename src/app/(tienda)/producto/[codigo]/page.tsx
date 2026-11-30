@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const titulo = `${t.producto} ${t.presentacion}`;
   return {
     // Google corta cerca de 60 caracteres (el sitio suma « · Acopio Saludable»): el «precio y envío» solo si entra.
-    title: titulo.length <= 40 ? `${titulo}: precio y envío` : titulo,
+    title: titulo.length <= 24 ? `${titulo}: precio y envío` : titulo,
     description: cortarEnPalabra(`${titulo}${marcaVisible(p.marca) ? ` de ${p.marca}` : ""}, en ${p.categoria.toLowerCase()}. Precio actualizado, entrega en Villa Carlos Paz y envíos a todo el país.`, 158),
     alternates: { canonical: `/producto/${encodeURIComponent(p.codigo)}` },
     openGraph: { title: titulo, url: `/producto/${encodeURIComponent(p.codigo)}`, images: p.fotoUrl ? [p.fotoUrl] : undefined },
