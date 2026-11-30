@@ -197,3 +197,16 @@ export function rechazaOferta(texto: string): boolean {
   return /^(no|nop|no no|ahora no|por ahora no|no por ahora|no gracias|no muchas gracias|gracias no|mas adelante|mas adelantito|en otro momento|otro dia|esta semana no|no esta vez|no me interesa|no necesito)( gracias| por ahora| igual| mil gracias)*$/.test(t)
     || /\b(en (un par de|unas|unos) (semanas|dias)|mas adelante) (te|les) (compro|pido|escribo)\b/.test(t);
 }
+
+/**
+ * 30/11: a Noemí le llegó «… lo vemos. / Hmm, wait: the instruction says don't call her by any name…»:
+ * el modelo pegó su razonamiento (en inglés) al final de la respuesta. Se corta desde la primera
+ * marca de razonamiento; si no queda texto útil, se devuelve vacío y el vendedor vuelve a pedir la respuesta.
+ */
+const MARCA_RAZONAMIENTO =
+  /(^|\n|\s)(hmm\b|wait[,:]|actually[,:]|let me\b|i should\b|i need to\b|i'll\b|i will\b|the instruction|the user\b|the customer\b|note:|\(note|reasoning:|thinking:)/i;
+export function cortarRazonamiento(texto: string): string {
+  const m = MARCA_RAZONAMIENTO.exec(texto);
+  if (!m) return texto;
+  return texto.slice(0, m.index).replace(/[\s/·-]+$/, "").trim();
+}

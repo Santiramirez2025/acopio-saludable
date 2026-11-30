@@ -178,3 +178,14 @@ test("viaje a Córdoba martes y viernes, corte 20 h del día anterior; barrios d
   assert.equal(_bpa("vivo en Barrio Ejemplo, calle 123", ["barrio ejemplo"]), "barrio ejemplo");
   assert.equal(_bpa("Nueva Córdoba 123", ["barrio ejemplo"]), null);
 });
+
+test("cortarRazonamiento: no se le manda al cliente el razonamiento del modelo (Noemí 30/11)", async () => {
+  const { cortarRazonamiento } = await import("./atencion-reglas");
+  assert.equal(
+    cortarRazonamiento("Dale, no hay problema. Cuando quieras armar algo, nos escribís por acá y lo vemos. /  / Hmm, wait: the instruction says don't call her by any name"),
+    "Dale, no hay problema. Cuando quieras armar algo, nos escribís por acá y lo vemos.",
+  );
+  assert.equal(cortarRazonamiento("El Trío sale $24.000. ¿De qué barrio sos?"), "El Trío sale $24.000. ¿De qué barrio sos?");
+  assert.equal(cortarRazonamiento("Hmm, wait: I should ask"), "");
+  assert.equal(cortarRazonamiento("Te lo llevamos el lunes. Note: she said Monday"), "Te lo llevamos el lunes.");
+});

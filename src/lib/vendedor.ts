@@ -43,7 +43,7 @@ import { urlSitio } from "./sitio";
 const absoluta = (u: string) => (u.startsWith("http") ? u : `${urlSitio()}${u.startsWith("/") ? "" : "/"}${u}`);
 import { cotizarEnvioChat } from "./envio-chat";
 import { instruccionCostoEnvio } from "./envio-zona";
-import { instruccionPedidoNegocio, pieFotoCombo, rubroRevende } from "./atencion-reglas";
+import { cortarRazonamiento, instruccionPedidoNegocio, pieFotoCombo, rubroRevende } from "./atencion-reglas";
 import { EN_STOCK, productosDe, sugerirDelStock } from "./en-stock";
 import { fotoRealDe, fotosReales, imagenCombo, imagenProducto, pideFotosReales } from "./galeria";
 import { completarEntrega } from "./pedidos";
@@ -960,7 +960,7 @@ export async function responderComoVendedor(
 
       const usos = bloques.filter((b) => b.type === "tool_use");
       if (!usos.length) {
-        const crudo = bloques.filter((b) => b.type === "text").map((b) => b.text ?? "").join("").trim();
+        const crudo = cortarRazonamiento(bloques.filter((b) => b.type === "text").map((b) => b.text ?? "").join("").trim());
         const sep = separarOpciones(crudo);
         const opciones = sep.opciones;
         let texto = sep.texto;
