@@ -3,7 +3,7 @@
 // precinto), una página increíble que vas deslizando». BORRADOR: noindex y sin link en el menú hasta que
 // Santiago apruebe los precios de lib/punto-acopio.ts. Nunca se nombra al proveedor.
 import type { Metadata } from "next";
-import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
+import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, LINDO_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
 import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
@@ -57,8 +57,9 @@ const ITEMS = [
   { icono: "🥜", nombre: "15 kg de mercadería argentina", detalle: "mix · pasas · maní · granola · nuez", desde: 0 },
   { icono: "⚖️", nombre: "Balanza digital", detalle: "10 kg · precisión 1 g · tara", desde: 1 },
   { icono: "🛍️", nombre: "200 bolsas transparentes", detalle: "30 × 40 y 20 × 30", desde: 2 },
-  { icono: "🔒", nombre: "200 precintos", detalle: "cierre rápido, sin selladora", desde: 2 },
-  { icono: "🏷️", nombre: "100 etiquetas con tu nombre", detalle: "diseñadas por nosotros", desde: 3 },
+  { icono: "🎀", nombre: "200 precintos de color", detalle: "cierre rápido, sin selladora", desde: 2 },
+  { icono: "🏷️", nombre: "100 etiquetas de colores", detalle: "un color por producto, con tu nombre", desde: 3 },
+  { icono: "📸", nombre: "Fondo para fotos y tarjetitas", detalle: "para que tus estados se vean lindos", desde: 3 },
   { icono: "📲", nombre: "Kit de contenido", detalle: "fotos, videos, textos y precios", desde: 4 },
   { icono: "🔁", nombre: "Reposición", detalle: "pedís por WhatsApp desde 10 kg", desde: 5 },
 ];
@@ -233,6 +234,21 @@ export default function PuntoDeAcopio() {
         </p>
       </section>
 
+      {/* Lindo para la foto */}
+      <section>
+        <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Lindo para sacarle foto (y barato)</h2>
+        <p className="mt-2 max-w-2xl text-stone-700">Lo que se ve lindo se comparte, y lo que se comparte se vende. Lo logramos con colores y papel, no con cajas caras: el precio del kit no cambia.</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {LINDO_PUNTO.map(([ic, t, d]) => (
+            <div key={t} className="rounded-3xl border border-stone-200 bg-white p-5">
+              <div className="text-3xl" aria-hidden>{ic}</div>
+              <div className="mt-2 font-display text-lg font-black text-acopio-900">{t}</div>
+              <p className="mt-2 text-stone-700">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Kits */}
       <section>
         <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Elegí cómo arrancás</h2>
@@ -249,7 +265,7 @@ export default function PuntoDeAcopio() {
                   {Object.entries(k.kilos).map(([cod, kg]) => (
                     <li key={cod}>• {kg} kg de {PRODUCTOS_PUNTO.find((p) => p.codigo === cod)?.nombre.toLowerCase()}</li>
                   ))}
-                  {k.conInsumos && <li>• Balanza, 200 bolsas, 200 precintos y 100 etiquetas</li>}
+                  {k.conInsumos && <li>• Balanza, 200 bolsas, precintos y etiquetas de colores, fondo para fotos y tarjetitas</li>}
                   {k.conInsumos && <li>• Kit de contenido y lista de precios</li>}
                 </ul>
                 <div className={`mt-4 rounded-2xl p-3 text-sm ${i === 0 ? "bg-white/10" : "bg-acopio-50"}`}>

@@ -33,12 +33,16 @@ export const OPCIONALES_PUNTO: ProductoPunto[] = [
 export type Insumo = { nombre: string; detalle: string; costo: number; precio: number };
 
 // Costos aproximados a confirmar con el proveedor de insumos.
+// 29/11 noche (Santiago): «que sea entretenido y lindo para que le quieran sacar fotos, sin que se escape el precio».
+// Lo lindo sale de colores y papel, no de cajas: el total de insumos sigue en $35.000 (la balanza baja a $10.000).
 export const INSUMOS_KIT: Insumo[] = [
-  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 7000, precio: 12500 }, // SF-400: $5.800 a $12.900 por mayor (Unistore, Portal Mayorista), 29/11
-  { nombre: "100 bolsas de polipropileno 30 × 40", detalle: "para el kilo y los combos", costo: 6000, precio: 7500 },
-  { nombre: "100 bolsas de polipropileno 20 × 30", detalle: "para las de 500 g", costo: 4000, precio: 5000 },
-  { nombre: "200 precintos cierra bolsas", detalle: "cierre rápido y prolijo, sin selladora", costo: 3000, precio: 4000 },
-  { nombre: "100 etiquetas con tu nombre", detalle: "las diseñamos nosotros con tu marca", costo: 5000, precio: 6000 },
+  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 6000, precio: 10000 }, // SF-400: $5.200 a $12.900 por mayor
+  { nombre: "100 bolsas transparentes 30 × 40", detalle: "para el kilo y los combos: se ve lo que comprás", costo: 6000, precio: 7500 },
+  { nombre: "100 bolsas transparentes 20 × 30", detalle: "para las de 500 g", costo: 4000, precio: 5000 },
+  { nombre: "200 precintos de color", detalle: "verde y amarillo, en vez del negro de ferretería", costo: 3000, precio: 4000 },
+  { nombre: "100 etiquetas redondas de colores", detalle: "un color por producto, con tu nombre", costo: 5000, precio: 6000 },
+  { nombre: "Fondo para fotos A3", detalle: "siempre la misma mesa linda en tus estados", costo: 1000, precio: 1500 },
+  { nombre: "50 tarjetitas con receta", detalle: "van dentro de la bolsa: el cliente la guarda y la comparte", costo: 700, precio: 1000 },
 ];
 
 export type Kit = { slug: string; nombre: string; bajada: string; kilos: Record<string, number>; conInsumos: boolean };
@@ -96,4 +100,13 @@ export const REGLAS_PUNTO: [string, string][] = [
   ["El envío lo paga el Punto", "Carlos Paz y Córdoba los martes y viernes: lo llevamos nosotros. Resto del país: por correo, a cargo del Punto."],
   ["Zona", "No abrimos Puntos en Villa Carlos Paz y la zona donde repartimos nosotros: ahí ya vendemos directo."],
   ["Cambios", "Por falla o error nuestro, dentro de las 48 h de recibido y con foto. La mercadería fraccionada no se devuelve."],
+];
+
+// Lo que hace que den ganas de sacarle foto (sin subir el precio).
+export const LINDO_PUNTO: [string, string, string][] = [
+  ["🎨", "Un color por producto", "Etiqueta verde el mix, violeta las pasas, naranja el maní, dorada la nuez. En una foto se ve el surtido y se entiende sin leer."],
+  ["🎀", "Precinto de color", "Verde o amarillo en vez de negro: la bolsa cerrada parece de regalo y cuesta lo mismo."],
+  ["📸", "Fondo para fotos", "Una lámina A3 con nuestra paleta. Siempre la misma mesa: tus estados se reconocen al toque."],
+  ["🍪", "Tarjetita con receta", "Barritas, granola casera, budín con pasas: el cliente la guarda, la fotografía y la comparte."],
+  ["🧺", "El combo en fila", "Tres bolsas paradas, de menor a mayor, con la etiqueta al frente. La foto que más vende, paso a paso en el kit de contenido."],
 ];
