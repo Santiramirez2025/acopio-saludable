@@ -6,6 +6,7 @@ import { cronAutorizado } from "@/lib/cron-acceso";
 import { conRegistro, vigilar } from "@/lib/salud";
 import { correrRadar } from "@/lib/radar-correr";
 import { rescatarCharlasMudas } from "@/lib/atencion";
+import { conciliarPagosMp } from "@/lib/pedidos";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // puede reintentar una tarea del día que falló
@@ -18,7 +19,12 @@ export async function GET(req: Request) {
     console.error("rescate de charlas mudas falló", e);
     return { revisadas: 0, contestadas: 0 };
   });
+  // Respaldo del aviso de Mercado Pago: ningún pago aprobado queda sin registrar si el webhook no llegó.
+  const conciliacion = await conciliarPagosMp().catch((e) => {
+    console.error("conciliación de Mercado Pago falló", e);
+    return { revisados: 0, confirmados: 0, errores: 1 };
+  });
   // De paso, vigila que las tareas del día hayan corrido.
   const alertas = await vigilar().catch(() => []);
-  return NextResponse.json({ ...r, alertas, mudas });
+  return NextResponse.json({ ...r, alertas, mudas, conciliacion });
 }

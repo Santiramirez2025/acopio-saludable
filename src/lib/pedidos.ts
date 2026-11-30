@@ -16,6 +16,7 @@ import { envioPedidoZonaPropia, zonaDeLugar } from "./envio-zona";
 import type { Bulto, OpcionEnvio } from "./envios/tipos";
 import { enviarEmail, escaparHtml } from "./email";
 import { SITIO, urlSitio } from "./sitio";
+import { buscarPagosDelPedido, mpConfigurado } from "./mercadopago";
 import { linkSeguimiento } from "./envios/seguimiento";
 import { decisionPagoMp, ErrorPedido, envioQueSeCobra, listaDeCompra, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
 import { beneficioRecomendacion } from "./recomendacion-db";
@@ -264,6 +265,38 @@ export async function procesarPagoMp(pago: { id: number; status: string; externa
   // Ya en preparación o en camino (o cambió entre la lectura y la escritura): se registra el pago sin tocar el estado.
   await registrarPago(pedido.id, nota);
   return "confirmado";
+}
+
+/**
+ * Conciliación de Mercado Pago (respaldo del webhook). Pedidos de Mercado Pago sin pagar de las últimas 48 h:
+ * se buscan sus pagos en Mercado Pago y cada pago aprobado pasa por el mismo camino que el aviso
+ * (procesarPagoMp → decisionPagoMp valida monto, moneda y estado; no confirma dos veces).
+ * Lo corre el cron de Vercel, que no pasa por el desafío del firewall.
+ */
+export async function conciliarPagosMp(max = 20): Promise<{ revisados: number; confirmados: number; errores: number }> {
+  const res = { revisados: 0, confirmados: 0, errores: 0 };
+  if (!mpConfigurado()) return res;
+  const pendientes = await prisma.order.findMany({
+    where: { medioPago: "MERCADOPAGO", estado: "PENDIENTE_PAGO", pagadoAt: null, createdAt: { gte: new Date(Date.now() - 2 * 86_400_000) } },
+    select: { token: true },
+    orderBy: { id: "desc" },
+    take: max,
+  });
+  for (const { token } of pendientes) {
+    res.revisados++;
+    try {
+      for (const pago of await buscarPagosDelPedido(token)) {
+        if ((await procesarPagoMp(pago)) === "confirmado") {
+          res.confirmados++;
+          break;
+        }
+      }
+    } catch (e) {
+      res.errores++;
+      console.error("conciliación de Mercado Pago falló para un pedido", e instanceof Error ? e.message : e);
+    }
+  }
+  return res;
 }
 
 // ---------- Avisos ----------

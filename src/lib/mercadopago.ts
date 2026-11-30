@@ -43,6 +43,22 @@ export function obtenerPago(id: string) {
   return mp<PagoMp>(`/v1/payments/${id}`);
 }
 
+/** Solo los pagos aprobados que son de ese pedido (defensa extra: no confiamos en el filtro del buscador). */
+export function pagosParaConciliar(resultados: PagoMp[] | null | undefined, token: string): PagoMp[] {
+  if (!token || !Array.isArray(resultados)) return [];
+  return resultados.filter((p) => p && p.status === "approved" && p.external_reference === token);
+}
+
+/**
+ * Respaldo del aviso: si el webhook no llegó (caída, firewall, reintentos agotados), buscamos en Mercado Pago
+ * los pagos del pedido por su referencia. Sigue siendo una consulta del servidor a Mercado Pago, la fuente de verdad.
+ */
+export async function buscarPagosDelPedido(token: string): Promise<PagoMp[]> {
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(token)) return [];
+  const r = await mp<{ results?: PagoMp[] }>(`/v1/payments/search?external_reference=${encodeURIComponent(token)}&sort=date_created&criteria=desc&limit=10`);
+  return pagosParaConciliar(r.results, token);
+}
+
 /**
  * Firma del aviso (header x-signature: "ts=...,v1=..."): HMAC-SHA256 de
  * "id:<data.id>;request-id:<x-request-id>;ts:<ts>;" con el secreto del webhook.
