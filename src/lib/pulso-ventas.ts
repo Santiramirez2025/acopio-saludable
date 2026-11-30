@@ -8,7 +8,10 @@ export type Accionable = { telefono: string; nombre: string | null; motivo: "sin
 
 const SI = /(^|[\s¡!,.])(s[ií]+|dale|ok(a|ey)?|okk*|listo|lo quiero|la quiero|quiero (el|un|uno|dos|comprar|pedir)|confirm\w*|arm[aá]l[oa]|dej[aá]l[oa]|mand[aá]l[oa]|tra[eé]l[oa]|me interesa (el|comprar)|compro)([\s!.,]|$)/i;
 const NO = /(no gracias|no,? gracias|m[aá]s adelante|lo pienso|te aviso|cuando cobre|despu[eé]s te|no por ahora|muy lejos|mucho (el )?env[ií]o)/i;
-const DIRECCION = /(📍|ubicaci[oó]n|\b(calle|av\.?|avenida|pasaje|bv\.?|boulevard|barrio|b[°º])\b|[a-záéíóúñ]{3,}\.? \d{2,5}\b)/i;
+const DIRECCION = /(📍|ubicaci[oó]n|\b(calle|av\.?|avenida|pasaje|bv\.?|boulevard|barrio|b[°º])\b|\b(?!(?:hace|haga|tengo|son|unos|unas|como|por|de|a|los|las|con)\b)[a-záéíóúñ]{3,}\.? \d{2,5}\b(?!\s*,?\s*(a[ñn]os|kg|kilos?|gr|g\b|mil|pesos|%|personas|d[ií]as|u\b|unidades)))/i;
+
+// Un «gracias», «ok» o «bueno» al final no espera respuesta: no es una charla trabada.
+const CIERRE = /^[\s¡!.]*(muchas\s+)?(gracias|ok+|okey|bueno|buenas|dale|listo|perfecto|genial|joya|igualmente|de nada|chau|bendiciones|👍|🙏|❤️|😊|🙌)[\s\S]{0,40}$/i;
 
 const hace = (f: Date, ahora: number) => {
   const m = Math.round((ahora - f.getTime()) / 60_000);
@@ -29,7 +32,7 @@ export function accionables(charlas: CharlaPulso[], conPedido: Set<string>, ahor
     const ult = ms[ms.length - 1];
     const edadUlt = ahora - ult.fecha.getTime();
     const ultimos = ms.slice(-5).map((m) => ({ de: m.de, texto: m.texto.slice(0, 220), hace: hace(m.fecha, ahora) }));
-    if (ult.de === "cliente" && edadUlt > minSinRespuesta * 60_000 && edadUlt < 3 * 3_600_000 && !/^\[(reacci[oó]n|sticker)/i.test(ult.texto)) {
+    if (ult.de === "cliente" && edadUlt > minSinRespuesta * 60_000 && edadUlt < 3 * 3_600_000 && !/^\[(reacci[oó]n|sticker)/i.test(ult.texto) && !CIERRE.test(ult.texto.trim())) {
       out.push({ telefono: c.telefono, nombre: c.nombre, motivo: "sin_respuesta", ultimos });
       continue;
     }

@@ -204,3 +204,24 @@ test("pulso: solo marca lo que pide una mano (sin respuesta del bot, o sí + dir
   const r = accionables(charlas, new Set(["3"]), ahora);
   assert.deepEqual(r.map((x) => [x.telefono, x.motivo]), [["1", "sin_respuesta"], ["2", "quiere_comprar"]]);
 });
+
+test("pulso: «hace 15 años» o «2 kilos» no cuentan como dirección", async () => {
+  const { accionables } = await import("./pulso-ventas");
+  const ahora = Date.parse("2026-11-30T15:00:00Z");
+  const t = (min: number) => new Date(ahora - min * 60_000);
+  const charlas = [
+    { telefono: "9", nombre: "Ester", anuncio: true, mensajes: [{ de: "cliente", texto: "Si", fecha: t(40) }, { de: "cliente", texto: "entrego a domicilio haga 15,años", fecha: t(30) }, { de: "bot", texto: "¿De qué pueblo sos?", fecha: t(29) }] },
+    { telefono: "8", nombre: "X", anuncio: true, mensajes: [{ de: "cliente", texto: "Si quiero 2 kilos", fecha: t(40) }, { de: "bot", texto: "¿Dónde?", fecha: t(39) }] },
+  ];
+  assert.deepEqual(accionables(charlas, new Set(), ahora), []);
+});
+
+test("pulso: un «gracias» al final no es una charla trabada", async () => {
+  const { accionables } = await import("./pulso-ventas");
+  const ahora = Date.parse("2026-11-30T15:00:00Z");
+  const t = (min: number) => new Date(ahora - min * 60_000);
+  const cs = ["Gracias!!!", "Bueno gracias", "Ok", "👍"].map((x, i) => ({ telefono: String(i), nombre: null, anuncio: true, mensajes: [{ de: "bot", texto: "Dale", fecha: t(30) }, { de: "cliente", texto: x, fecha: t(20) }] }));
+  assert.deepEqual(accionables(cs, new Set(), ahora), []);
+  const trabada = [{ telefono: "x", nombre: null, anuncio: true, mensajes: [{ de: "bot", texto: "¿Barrio?", fecha: t(30) }, { de: "cliente", texto: "Gracias, soy de Las Malvinas, ¿cuánto sale el envío?", fecha: t(20) }] }];
+  assert.equal(accionables(trabada, new Set(), ahora).length, 1);
+});
