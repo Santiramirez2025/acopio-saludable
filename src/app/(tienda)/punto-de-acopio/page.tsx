@@ -3,7 +3,7 @@
 // precinto), una página increíble que vas deslizando». BORRADOR: noindex y sin link en el menú hasta que
 // Santiago apruebe los precios de lib/punto-acopio.ts. Nunca se nombra al proveedor.
 import type { Metadata } from "next";
-import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
+import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
 import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
@@ -49,13 +49,13 @@ const PASOS = [
   {
     id: "reposicion",
     titulo: "Vendiste: te reponemos",
-    texto: "Nos pedís por WhatsApp desde 10 kilos. En Carlos Paz y la zona te lo llevamos nosotros; a Córdoba vamos martes y viernes; al resto del país sale por correo (se paga antes de despachar).",
+    texto: "Nos pedís por WhatsApp desde 10 kilos y pagás por transferencia. A Córdoba te lo llevamos los martes y viernes; al resto del país sale por correo, con el envío a tu cargo.",
   },
 ];
 
 const ITEMS = [
   { icono: "🥜", nombre: "15 kg de mercadería argentina", detalle: "mix · pasas · maní · granola · nuez", desde: 0 },
-  { icono: "⚖️", nombre: "Balanza digital", detalle: "5 kg · precisión 1 g · tara", desde: 1 },
+  { icono: "⚖️", nombre: "Balanza digital", detalle: "10 kg · precisión 1 g · tara", desde: 1 },
   { icono: "🛍️", nombre: "200 bolsas transparentes", detalle: "30 × 40 y 20 × 30", desde: 2 },
   { icono: "🔒", nombre: "200 precintos", detalle: "cierre rápido, sin selladora", desde: 2 },
   { icono: "🏷️", nombre: "100 etiquetas con tu nombre", detalle: "diseñadas por nosotros", desde: 3 },
@@ -77,8 +77,8 @@ const FAQ = [
   ["¿Cuánto tengo que poner para arrancar?", `El Kit Arranque sale ${pesos(cuentasKit(KITS_PUNTO[0]).precio)} con todo incluido (más el envío fuera de nuestra zona). La balanza y las bolsas te duran varios kits.`],
   ["¿Puedo empezar sin poner plata?", "Sí: vendé antes de comprar. Mostrá las fotos, tomá los pedidos con seña y con eso nos pedís. Es la forma más segura de arrancar."],
   ["¿Cuánto duran los productos?", "Los frutos secos y las frutas desecadas duran meses guardados en lugar fresco y seco, en bolsa cerrada. Con 15 kg no corrés riesgo."],
-  ["¿Me van a competir en mi zona?", "Nosotros repartimos solo en Carlos Paz y Córdoba. En tu ciudad el cliente es tuyo, y si nos escribe alguien de tu zona, te lo pasamos."],
-  ["¿Cómo pago y cómo me llega?", "Carlos Paz y la zona: te lo llevamos. Córdoba: martes y viernes. Resto del país: por correo, se paga antes de despachar."],
+  ["¿Me van a competir en mi zona?", "No. Nosotros vendemos directo solo en Carlos Paz y la zona. En tu ciudad el cliente es tuyo, y si nos escribe alguien de tu zona, te lo pasamos."],
+  ["¿Cómo pago y cómo me llega?", "Por transferencia, antes de preparar el pedido. Córdoba: te lo llevamos los martes y viernes. Resto del país: por correo, con el envío a tu cargo."],
 ];
 
 export default function PuntoDeAcopio() {
@@ -268,6 +268,19 @@ export default function PuntoDeAcopio() {
         <p className="mt-4 text-sm text-stone-600">
           Insumos del kit: {INSUMOS_KIT.map((x) => `${x.nombre.toLowerCase()} (${x.detalle})`).join(" · ")}. El envío fuera de Carlos Paz y Córdoba va aparte.
         </p>
+      </section>
+
+      {/* Reglas claras */}
+      <section className="rounded-3xl border border-stone-200 bg-white p-6 md:p-10">
+        <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Reglas claras, para que funcione</h2>
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {REGLAS_PUNTO.map(([t, d]) => (
+            <div key={t}>
+              <div className="font-display text-lg font-black text-acopio-900">{t}</div>
+              <p className="mt-1 text-stone-700">{d}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Preguntas */}

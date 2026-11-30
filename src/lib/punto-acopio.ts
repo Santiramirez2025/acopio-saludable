@@ -34,7 +34,7 @@ export type Insumo = { nombre: string; detalle: string; costo: number; precio: n
 
 // Costos aproximados a confirmar con el proveedor de insumos.
 export const INSUMOS_KIT: Insumo[] = [
-  { nombre: "Balanza digital", detalle: "hasta 5 kg, precisión de 1 g, con tara", costo: 10000, precio: 12500 },
+  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 7000, precio: 12500 }, // SF-400: $5.800 a $12.900 por mayor (Unistore, Portal Mayorista), 29/11
   { nombre: "100 bolsas de polipropileno 30 × 40", detalle: "para el kilo y los combos", costo: 6000, precio: 7500 },
   { nombre: "100 bolsas de polipropileno 20 × 30", detalle: "para las de 500 g", costo: 4000, precio: 5000 },
   { nombre: "200 precintos cierra bolsas", detalle: "cierre rápido y prolijo, sin selladora", costo: 3000, precio: 4000 },
@@ -87,3 +87,13 @@ export function gananciaPorKilo(): number {
 export function gananciaMensual(kilosSemana: number): number {
   return redondear(gananciaPorKilo() * kilosSemana * 4.3, 1000);
 }
+
+// Reglas para que el Punto gane y nosotros no perdamos nunca (Santiago 29/11: «atentos, no vamos a perder nosotros»).
+export const REGLAS_PUNTO: [string, string][] = [
+  ["Se paga antes", "El kit y cada reposición se pagan por transferencia antes de preparar el pedido. Sin fiado ni cuenta corriente."],
+  ["Precios de la semana", "Los precios del Punto se actualizan con la lista de cada semana. Vale el precio del día en que pagás."],
+  ["Reposición desde 10 kg", "Así el envío y el armado rinden para los dos."],
+  ["El envío lo paga el Punto", "Carlos Paz y Córdoba los martes y viernes: lo llevamos nosotros. Resto del país: por correo, a cargo del Punto."],
+  ["Zona", "No abrimos Puntos en Villa Carlos Paz y la zona donde repartimos nosotros: ahí ya vendemos directo."],
+  ["Cambios", "Por falla o error nuestro, dentro de las 48 h de recibido y con foto. La mercadería fraccionada no se devuelve."],
+];
