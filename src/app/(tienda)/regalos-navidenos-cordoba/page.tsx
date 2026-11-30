@@ -84,7 +84,7 @@ export default async function RegalosNavidenosCordoba() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         {[
-          ["Para regalar", "Frutos secos, dátiles y nuestros mixes armados en casa, en bolsas de 500 g y 1 kg. Un regalo rico que se usa."],
+          ["Para regalar", `Frutos secos, ${nombreFaltaHoy("Dátiles") ? "pasas" : "dátiles"} y nuestros mixes armados en casa, en bolsas de 500 g y 1 kg. Un regalo rico que se usa.`],
           ["Para empresas", "Decinos cuántos regalos, presupuesto por persona y fecha. Te pasamos una propuesta por WhatsApp."],
           ["Entrega en la zona", `${textoEntregaZona(cfg)} A Córdoba Capital, con envío pago.`],
         ].map(([t, d]) => (
