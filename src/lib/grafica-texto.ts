@@ -1,0 +1,36 @@
+// Texto de la gráfica del día siguiente (puro: se prueba sin base).
+// 30/11 (Cerrador 13:14): el envío de las 11:20 le ofreció a ~25 charlas el Trío «con 1 de dátiles» (no hay dátiles
+// esta semana) y «En Carlos Paz te lo llevamos por $3.000 y lo pagás cuando te llega» a gente de otras provincias,
+// que por correo paga antes. Ahora la composición sale de REEMPLAZO_HOY y la entrega, de la zona que la persona dijo.
+
+import { zonaDeLugar, type Zona } from "./envio-zona";
+
+/** La zona de la última localidad que nombró la persona (mensajes separados por « | », del más viejo al más nuevo). */
+export function zonaDeLoDicho(dicho: string | null | undefined): Zona {
+  const partes = (dicho ?? "").split(" | ").reverse();
+  for (const t of partes) {
+    const z = zonaDeLugar(t, null);
+    if (z) return z;
+  }
+  return null;
+}
+
+/** Cómo le llega, según la zona. Sin zona conocida no se nombra Carlos Paz ni el pago al recibir: se pregunta. */
+export function entregaSegunZona(zona: Zona): string {
+  if (zona?.tipo === "propia") return "Te lo llevamos nosotros a tu casa y lo pagás cuando te llega.";
+  if (zona?.tipo === "capital") return "A Córdoba te lo llevamos nosotros en el viaje y lo pagás cuando te llega.";
+  if (zona?.tipo === "correo") return "Te lo mandamos por correo, con número de seguimiento.";
+  return "Contame de qué ciudad sos y te paso el envío.";
+}
+
+export function textoTrioGrafica(nombre: string, zona: Zona, reemplazo: string | undefined): string {
+  const trae = reemplazo
+    ? "1 kg de mix con cajú y girasol, 1 de pasas y 1 de granola (esta semana va con granola en lugar de dátiles)"
+    : "1 kg de mix con cajú y girasol, 1 de dátiles y 1 de pasas";
+  const cierre = zona ? "¿Te lo anoto?" : "";
+  return `¡Hola${nombre ? ` ${nombre}` : ""}! Te escribe Nico, de Acopio 🙂 El más pedido de la semana es el Trío: ${trae}, $24.000. ${entregaSegunZona(zona)}${cierre ? ` ${cierre}` : ""}`;
+}
+
+export function textoPromoGrafica(nombre: string, titulo: string, zona: Zona): string {
+  return `¡Hola${nombre ? ` ${nombre}` : ""}! Te escribe Nico, de Acopio 🙂 Te dejo la promo de la semana: ${titulo}. ${entregaSegunZona(zona)}${zona ? " ¿Te guardo uno?" : ""}`;
+}

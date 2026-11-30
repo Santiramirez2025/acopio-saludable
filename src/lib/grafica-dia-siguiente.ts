@@ -14,6 +14,9 @@ import { enviarSaliente } from "./whatsapp-cloud";
 import { leerPromo, promoVigente } from "./promo-semanal";
 import { imagenCombo } from "./galeria";
 import { urlSitio } from "./sitio";
+import { REEMPLAZO_HOY } from "./stock-dia";
+import { textoPromoGrafica, textoTrioGrafica, zonaDeLoDicho } from "./grafica-texto";
+import type { Zona } from "./envio-zona";
 
 const TOPE = 40;
 // «Yo no pedí nada, hay un error» (Nilda, 20/11) también es un no.
@@ -48,22 +51,17 @@ export async function candidatosGrafica(): Promise<Candidato[]> {
   return filas.filter((f: Candidato) => !NO_QUIERE.test(f.ultimo ?? "") && !postergaCompra((f.ultimo ?? "").split(" | ").pop() ?? ""));
 }
 
-export async function piezaDelDia(): Promise<{ url: string; texto: (nombre: string) => string; nombre: string } | null> {
+export async function piezaDelDia(): Promise<{ url: string | null; texto: (nombre: string, zona: Zona) => string; nombre: string } | null> {
   const promo = await leerPromo().catch(() => null);
   if (promo && promoVigente(promo) && promo.imagen) {
-    return {
-      url: promo.imagen,
-      nombre: "promo de la semana",
-      texto: (n) => `¡Hola${n ? ` ${n}` : ""}! Te escribe Nico, de Acopio 🙂 Te dejo la promo de la semana: ${promo.titulo}. En Carlos Paz te lo llevamos a tu casa y lo pagás cuando te llega. ¿Te guardo uno?`,
-    };
+    return { url: promo.imagen, nombre: "promo de la semana", texto: (n, z) => textoPromoGrafica(n, promo.titulo, z) };
   }
   const trio = imagenCombo("trio-de-frutos-secos");
-  if (!trio) return null;
-  return {
-    url: `${urlSitio()}${trio}`,
-    nombre: "Trío",
-    texto: (n) => `¡Hola${n ? ` ${n}` : ""}! Te escribe Nico, de Acopio 🙂 El más pedido de la semana es el Trío: 1 kg de mix con cajú y girasol, 1 de dátiles y 1 de pasas, $24.000. En Carlos Paz te lo llevamos por $3.000 y lo pagás cuando te llega. ¿Te lo anoto?`,
-  };
+  const reemplazo = REEMPLAZO_HOY["trio-de-frutos-secos"];
+  // 30/11: la foto del Trío muestra dátiles; mientras va con reemplazo sale solo el texto.
+  const url = trio && !reemplazo ? `${urlSitio()}${trio}` : null;
+  if (!url && !reemplazo) return null;
+  return { url, nombre: "Trío", texto: (n, z) => textoTrioGrafica(n, z, reemplazo) };
 }
 
 export async function correrGraficaDiaSiguiente(opts: { simular?: boolean } = {}): Promise<{ enviados: string[]; fallidos: number; pieza?: string; candidatos?: number }> {
@@ -74,8 +72,9 @@ export async function correrGraficaDiaSiguiente(opts: { simular?: boolean } = {}
   const enviados: string[] = [];
   let fallidos = 0;
   for (const c of lista) {
-    const texto = pieza.texto(primerNombre(c.nombre) ?? "");
-    if (await enviarSaliente(c.telefono, { tipo: "imagen", url: pieza.url, pie: texto })) {
+    const texto = pieza.texto(primerNombre(c.nombre) ?? "", zonaDeLoDicho(c.ultimo));
+    const saliente = pieza.url ? { tipo: "imagen" as const, url: pieza.url, pie: texto } : { tipo: "texto" as const, texto };
+    if (await enviarSaliente(c.telefono, saliente)) {
       const id = `graf.${c.telefono}.${Date.now()}`;
       await prisma.$executeRaw`INSERT INTO "WhatsappMensaje" ("id", "telefono", "de", "texto") VALUES (${id}, ${c.telefono}, 'bot', ${`[Foto] ${texto}`})`;
       enviados.push(c.nombre ?? c.telefono.slice(-4));
