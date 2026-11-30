@@ -244,3 +244,10 @@ test("30/11 Leonilde: cambiar un producto del pedido no es una lista de precios,
   assert.deepEqual(listaDeProductos("Hola,son 1kg de Mix ,1kg de Castañas , y ahora se , cambia las nueces x los Dátiles. De  acuerdo..."), []);
   assert.ok(!listaDeProductos("A cuánto las nueces, almendras, pasas, ósea viejas").some((p) => /sea/i.test(p)));
 });
+
+test("29/11 Celia: «me mandas lista y precio» pide la lista de precios", async () => {
+  const { pidePreciosPorKilo } = await import("./whatsapp-interactivo");
+  assert.ok(pidePreciosPorKilo("hola me mandas lista y precio de dónde son"));
+  assert.ok(pidePreciosPorKilo("pasame los precios"));
+  assert.ok(!pidePreciosPorKilo("precio del trío?"));
+});
