@@ -9,6 +9,7 @@
 // venta (lo quiero, la zona del envío, cómo paga). Una pregunta para conocer al cliente («¿para tu casa o
 // para un negocio?») va en texto, sin botones: con botones en cada mensaje la charla parecía un menú.
 
+import { imagenPresupuesto } from "./presupuesto-firma";
 import { faltaHoy } from "./stock-dia";
 import { esNombreDePila } from "./nombres-comunes";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
@@ -177,13 +178,16 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
           : `Envío: ${pesos(pedido.envio.costo)}${pedido.envio.sinCargoDesde ? ` (sin cargo desde ${pesos(pedido.envio.sinCargoDesde)})` : ""}`,
     );
     if (pedido.envio.totalConEnvio) lineas.push(`Total con envío: ${pedido.envio.totalConEnvio}`);
+    // 30/11 (Santiago): con el envío cotizado, el presupuesto sale también en imagen (marca, fecha, entrega y pago).
+    const foto = imagenPresupuesto(pedido);
+    const conFoto = (xs: Saliente[]): Saliente[] => (foto ? [foto, ...xs] : xs);
     // 25/11 (política «confianza primero», 21/11: en la zona no se le pide a nadie que pague antes). A Ricardo
     // (Carlos Paz) le llegó «Pagando antes por transferencia: $48.500» y «(8% menos)»; contestó «Contado» y el bot
     // le insistió con transferir ya. En la zona del reparto el resumen ofrece pagar al recibir y nada de pagar antes.
     const zonaAlRecibir = Boolean(pedido.envio.alRecibir);
     if (zonaAlRecibir) {
       lineas.push("", "Lo pagás cuando te lo llevamos, en efectivo o transferencia. Pasame calle y número y te lo dejo listo para el reparto.");
-      return [
+      return conFoto([
         {
           tipo: "cta",
           cuerpo: corte(lineas.join("\n"), TOPE.cuerpo),
@@ -191,7 +195,7 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
           url: `${urlSitio()}${pedido.camino}`,
           pie: "acopiosaludable.com · pago seguro",
         },
-      ];
+      ]);
     }
     if (pedido.envio.transferenciaConEnvio) lineas.push(`Pagando antes por transferencia: ${pedido.envio.transferenciaConEnvio}`);
     // 9/11 (Santiago): la venta se cierra EN LA WEB. Un solo botón que abre el carrito ya armado; ahí elige
@@ -205,7 +209,7 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     // pagando al recibir. En la zona del reparto se ofrece también cerrarlo por acá.
     if (pedido.envio.costo === 0 || (pedido.envio.costo ?? 99999) <= 5000)
       lineas.push("O si te resulta más fácil, pasame calle y número y lo pagás al recibir.");
-    return [
+    return conFoto([
       {
         tipo: "cta",
         cuerpo: corte(lineas.join("\n"), TOPE.cuerpo),
@@ -213,7 +217,7 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
         url: `${urlSitio()}${pedido.camino}`,
         pie: "acopiosaludable.com · pago seguro",
       },
-    ];
+    ]);
   }
 
   // Los combos adelante: son la oferta principal aunque la última búsqueda haya sido un producto suelto.

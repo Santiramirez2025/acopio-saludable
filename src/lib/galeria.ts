@@ -152,6 +152,15 @@ export function muestraFaltante(f: { url: string; pie: string }, faltantes: { et
   });
 }
 
+/** Un texto (o los combos de un carrito) trae algo que hoy falta. Para el presupuesto y el recibo en imagen. Puro. */
+export function traeFaltante(texto: string, combos: string[] = [], faltantes: { etiqueta: string }[] = SIN_STOCK_HOY): boolean {
+  const t = sinTildesMin(texto);
+  return faltantes.some((x) => {
+    const r = raiz(x.etiqueta);
+    return r.length >= 3 && (t.includes(r) || combos.some((c) => COMBOS_QUE_TRAEN[r]?.includes(c)));
+  });
+}
+
 export function imagenCombo(slug: string): string | null {
   return COMBOS[slug] ? url(COMBOS[slug]) : null;
 }

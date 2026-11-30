@@ -251,3 +251,21 @@ test("29/11 Celia: «me mandas lista y precio» pide la lista de precios", async
   assert.ok(pidePreciosPorKilo("pasame los precios"));
   assert.ok(!pidePreciosPorKilo("precio del trío?"));
 });
+
+test("30/11 presupuesto en imagen: firmado, sin dátiles y solo con envío cotizado", async () => {
+  process.env.COMPROBANTE_SECRETO = "prueba";
+  const { imagenPresupuesto } = await import("./presupuesto-firma");
+  const { leerComprobante } = await import("./presupuesto-imagen");
+  const envio = { costo: 3000, lugar: "Villa Carlos Paz", alRecibir: true, zonaPropia: true, totalConEnvio: "$ 34.000" };
+  const ok = imagenPresupuesto({ camino: "/carrito?p=p-1*1", renglones: ["Mix con cajú y girasol x 1 kg — $ 11.500", "Avena x 1 kg — $ 4.500"], total: "$ 16.000", envio });
+  assert.ok(ok);
+  const u = new URL(ok!.url);
+  const c = await leerComprobante(u.searchParams.get("d"), u.searchParams.get("s"));
+  assert.equal(c?.total, "$ 34.000");
+  assert.equal(c?.items.length, 2);
+  assert.equal(await leerComprobante(u.searchParams.get("d"), "falsa"), null);
+  assert.equal(imagenPresupuesto({ camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos — $ 24.000"], total: "$ 24.000", envio }), null);
+  assert.equal(imagenPresupuesto({ camino: "/carrito?p=p-2*1", renglones: ["Dátiles con carozo x 1 kg — $ 8.000"], total: "$ 8.000", envio }), null);
+  assert.equal(imagenPresupuesto({ camino: "/carrito?p=p-1*1", renglones: ["Mix — $ 11.500"], total: "$ 11.500", envio: { ...envio, costo: null } }), null);
+  delete process.env.COMPROBANTE_SECRETO;
+});

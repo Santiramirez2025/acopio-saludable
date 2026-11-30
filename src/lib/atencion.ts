@@ -5,6 +5,8 @@
 // una persona tomó la charla o si el prospecto pidió la baja, y contesta el mismo vendedor.
 // Lo único que cambia por canal es cómo se manda la respuesta.
 
+import { entregaCorta, sinFaltantes, urlComprobanteSync } from "./presupuesto-firma";
+import { fechaLarga, itemsDeRenglones } from "./presupuesto-imagen";
 import { barrioPagoAntes } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
@@ -215,6 +217,33 @@ function recibeEnZonaPropia(lugar: string | undefined | null): boolean {
   return z === "propia" || z === "capital";
 }
 
+async function imagenRecibo(
+  pedido: { id: number; total: unknown; envioCobrado: unknown; items: { producto: string; presentacion: string }[] },
+  camino: string,
+  nombre: string | null,
+  medio: "TRANSFERENCIA" | "AL_RECIBIR",
+  envio: { costo: number | null; lugar: string } | null,
+): Promise<Saliente | null> {
+  if (!sinFaltantes(pedido.items.map((i) => `${i.producto} ${i.presentacion}`), camino)) return null;
+  const armado = await pedidoDe(lineasDeCamino(camino));
+  const items = itemsDeRenglones(armado?.renglones ?? []);
+  if (!items.length) return null;
+  const envioCobrado = Number(pedido.envioCobrado);
+  const cordoba = /c[oó]rdoba|malague|calera|allende/i.test(envio?.lugar ?? "");
+  const url = urlComprobanteSync({
+    t: "r",
+    nro: numeroPedido(pedido.id),
+    para: primerNombre(nombre) || undefined,
+    fecha: fechaLarga(Date.now()),
+    items,
+    envio: envioCobrado > 0 ? pesos(envioCobrado) : envio?.costo === 0 ? "Sin cargo" : undefined,
+    total: pesos(Number(pedido.total)),
+    entrega: medio === "AL_RECIBIR" ? (cordoba ? "En el próximo viaje a Córdoba" : entregaCorta(Date.now())) : "Cuando se acredite el pago",
+    pago: medio === "AL_RECIBIR" ? "Al recibir, efectivo o transferencia" : "Transferencia",
+  });
+  return url ? { tipo: "imagen", url, pie: `Tu pedido ${numeroPedido(pedido.id)}` } : null;
+}
+
 async function cerrarVenta(
   clave: string,
   nombre: string | null,
@@ -274,7 +303,10 @@ async function cerrarVenta(
           `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Lo pagás cuando lo recibís, en efectivo o por transferencia${ahorroAntes}.`,
           "Para llevártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo 🙌",
         ];
-  await responderWhatsapp(clave, [{ tipo: "texto", texto: partes.filter(Boolean).join("\n\n") }]);
+  // 30/11 (Santiago): la venta cerrada sale también como recibo en imagen, con fecha, entrega y pago. Nada con dátiles
+  // mientras faltan (la foto después no serviría).
+  const recibo = await imagenRecibo(pedido, camino, nombre, medio, envio).catch(() => null);
+  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
 }
