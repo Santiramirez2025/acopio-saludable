@@ -20,7 +20,6 @@ export function seoCombo(c: Combo, minimoEntregaPropia: number): { title: string
   const precio = sinEspacioDuro(pesos(c.precio));
   const peso = medida(pesoCombo(c.items), "g");
   // El nombre a veces ya dice el peso («Despensa de 4 kilos»): no se repite.
-  const conPeso = peso && !/kilo|kg/i.test(c.nombre) ? ` (${peso})` : "";
   const cuerpo = `${peso ? `${peso} por ` : ""}${precio}${c.ahorro > 0 ? `, ahorrás ${sinEspacioDuro(pesos(c.ahorro))}` : ""}.`;
   // Sin cargo solo en Villa Carlos Paz (regla del 16/11); el resto de la zona paga según la localidad.
   const entrega = false ? "" : "Entrega en Carlos Paz y la zona. Envíos al país.";
@@ -34,7 +33,10 @@ export function seoCombo(c: Combo, minimoEntregaPropia: number): { title: string
     nombres.push(n);
   }
   const lista = nombres.length ? `${nombres.join(", ")}${nombres.length < c.items.length ? " y más" : ""}.` : "";
-  return { title: `Combo ${c.nombre}${conPeso}: ${precio}`, description: `${lista}${fijo}`.trim() };
+  // Título corto (Google corta cerca de 60): el nombre hasta el « · » del detalle, sin repetir el peso.
+  const corto = c.nombre.split(" · ")[0].replace(/\s*\([^)]*\)\s*$/, "");
+  const conPesoCorto = peso && !/kilo|kg/i.test(corto) ? ` (${peso})` : "";
+  return { title: `Combo ${corto}${conPesoCorto}: ${precio}`, description: `${lista}${fijo}`.trim() };
 }
 
 export function altCombo(c: Pick<Combo, "nombre" | "items">): string {

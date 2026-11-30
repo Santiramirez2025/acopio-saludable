@@ -111,13 +111,13 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
                     {ver && <a href={ver} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-acopio-700 underline">Ver en el mapa</a>}
                     <span className="text-xs text-stone-600">{coord ? `punto exacto guardado (${coord})` : `va por dirección: ${limpiarCalle(pedido.calle) ?? "—"}`}</span>
                   </div>
-                  <details className="mt-1"><summary className="cursor-pointer text-[11px] text-stone-500">Guardar el punto exacto</summary>
+                  <details className="mt-1"><summary className="cursor-pointer text-[11px] text-stone-600">Guardar el punto exacto</summary>
                   <form action={guardarUbicacionPedido} className="mt-2 flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={pedido.id} />
                     <input name="ubicacion" defaultValue={coord ?? ""} placeholder="Pegá el link de Maps o -31.4201,-64.4932" className="min-w-[16rem] flex-1 rounded border border-stone-300 px-2 py-1 text-xs" />
                     <button className="rounded-full bg-stone-800 px-3 py-1 text-xs font-semibold text-white">Guardar punto exacto</button>
                   </form>
-                  <p className="mt-1 text-[11px] text-stone-500">En Google Maps mantené apretado sobre la casa del cliente, copiá el «lat, lng» y pegalo acá. Queda guardado para siempre en este pedido.</p>
+                  <p className="mt-1 text-[11px] text-stone-600">En Google Maps mantené apretado sobre la casa del cliente, copiá el «lat, lng» y pegalo acá. Queda guardado para siempre en este pedido.</p>
                   </details>
                 </div>
               );

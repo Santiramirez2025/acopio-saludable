@@ -73,7 +73,7 @@ export default async function Comprobante({ params }: { params: Promise<{ token:
             <div className="flex justify-between"><dt>Envío</dt><dd>{envio > 0 ? pesos(envio) : "Sin cargo"}</dd></div>
             <div className="flex justify-between border-t border-stone-200 pt-2 text-lg font-bold"><dt>Total pagado</dt><dd>{pesos(Number(pedido.total))}</dd></div>
           </dl>
-          <p className="text-[11px] text-stone-500">Constancia de pago. Documento no válido como factura. Si necesitás factura, pedila respondiendo por WhatsApp.</p>
+          <p className="text-[11px] text-stone-600">Constancia de pago. Documento no válido como factura. Si necesitás factura, pedila respondiendo por WhatsApp.</p>
         </div>
       </article>
       <CompartirComprobante numero={numero} />

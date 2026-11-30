@@ -13,7 +13,7 @@ import { GrillaProductos, TarjetaCombo, Titulo, TituloSeccion } from "@/componen
 const CATEGORIA = "Frutos secos y mix";
 
 export const metadata: Metadata = {
-  title: "Frutos secos en Villa Carlos Paz por kilo, con entrega a domicilio",
+  title: "Frutos secos por kilo en Villa Carlos Paz",
   description:
     "Frutos secos y mixes por kilo en Villa Carlos Paz: nueces, almendras, castañas de cajú, pasas y mix clásico armado en casa. Entrega a domicilio en Carlos Paz y el sur de Punilla, sin compra mínima.",
   alternates: { canonical: "/frutos-secos-carlos-paz" },

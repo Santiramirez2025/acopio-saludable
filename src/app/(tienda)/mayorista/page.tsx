@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { precioMayorista } from "@/lib/mayorista-precios";
 
 export const metadata: Metadata = {
-  title: "Lista mayorista para negocios · Acopio Saludable",
+  title: "Lista mayorista para negocios",
   description: "Frutos secos, mixes propios, frutas desecadas, semillas, cereales, harinas y especias por kilo para dietéticas, almacenes, kioscos y gimnasios de Carlos Paz, Punilla y Córdoba. Hasta 20% menos por volumen.",
   alternates: { canonical: "/mayorista" },
   openGraph: { images: ["/img/mayorista-og.png"] },

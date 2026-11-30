@@ -16,7 +16,7 @@ const COMBOS_NAVIDAD = ["regalo-navideno", "mesa-navidena", "pan-dulce-casero", 
 const PRODUCTOS_NAVIDAD = ["TG-NUEZ", "LG-ALMNP-500", "TG-CAJU", "LG-DATIL", "TG-PASAS", "TG-MIXC", "TG-MIXTSM", "TG-CAJUPASAS"];
 
 export const metadata: Metadata = {
-  title: "Regalos navideños en Córdoba: frutos secos, kit pan dulce y regalos para empresas",
+  title: "Regalos navideños en Córdoba: frutos secos y kits",
   description:
     "Regalos de Navidad con frutos secos en Córdoba y Carlos Paz: bolsa regalo navideña, kit pan dulce casero y combos para la mesa. Pedidos para empresas por WhatsApp.",
   alternates: { canonical: "/regalos-navidenos-cordoba" },

@@ -118,7 +118,7 @@ export default async function Home() {
             </Link>
           </div>
           <div className="relative hidden aspect-[4/3] w-full overflow-hidden rounded-3xl lg:block" aria-hidden="true">
-            <Image src="/img/portadas/hero.webp" alt="" fill priority sizes="480px" className="object-cover" />
+            <Image src="/img/portadas/hero.webp" alt="" fill sizes="(min-width: 1024px) 480px, 1px" className="object-cover" />
           </div>
         </div>
       </section>

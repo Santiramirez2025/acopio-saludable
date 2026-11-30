@@ -10,7 +10,7 @@ import { leerConfig } from "@/lib/config";
 import { pesos } from "@/lib/precios";
 
 export const metadata: Metadata = {
-  title: "Abrí tu dietética · kit completo para fraccionar · Acopio Saludable",
+  title: "Abrí tu dietética: kit completo para fraccionar",
   description:
     "Todo para arrancar una dietética o sumar fraccionados a tu almacén: frutos secos, pasas, semillas y cereales en bolsa cerrada al precio de bolsa, insumos para fraccionar, lista de precios sugerida y reposición semanal. Villa Carlos Paz y Córdoba.",
   alternates: { canonical: "/abri-tu-dietetica" },

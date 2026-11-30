@@ -8,7 +8,7 @@ import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
 export const metadata: Metadata = {
-  title: "Abrí tu Punto de Acopio · vendé frutos secos desde tu casa · Acopio Saludable",
+  title: "Punto de Acopio: vendé frutos secos desde tu casa",
   description:
     "Un kit para arrancar a vender frutos secos fraccionados desde tu casa: mercadería, balanza, bolsas, precintos y etiquetas con tu marca. Te enseñamos a vender y te reponemos.",
   alternates: { canonical: "/punto-de-acopio" },

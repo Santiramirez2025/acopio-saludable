@@ -11,7 +11,7 @@ import { EnlaceWhatsapp } from "@/components/Whatsapp";
 import { GrillaProductos, TarjetaCombo, Titulo, TituloSeccion } from "@/components/Tienda";
 
 export const metadata: Metadata = {
-  title: "Productos sin TACC en Villa Carlos Paz (Córdoba, Argentina) con entrega a domicilio",
+  title: "Productos sin TACC en Villa Carlos Paz, a domicilio",
   description:
     "Dietética online de Villa Carlos Paz, Córdoba, Argentina: alfajores, galletitas, pan rallado y snacks rotulados sin TACC. Entrega a domicilio en Carlos Paz y el sur de Punilla, sin compra mínima.",
   alternates: { canonical: "/sin-tacc-carlos-paz" },

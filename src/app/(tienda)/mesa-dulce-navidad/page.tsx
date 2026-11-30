@@ -11,7 +11,7 @@ import { EnlaceWhatsapp } from "@/components/Whatsapp";
 import { GrillaProductos, TarjetaCombo, Titulo, TituloSeccion } from "@/components/Tienda";
 
 export const metadata: Metadata = {
-  title: "Mesa dulce de Navidad: cuánto comprar por persona y cuánto sale",
+  title: "Mesa dulce de Navidad: cuánto comprar y cuánto sale",
   description:
     "Cuántos gramos de garrapiñadas, frutos secos, pasas con chocolate y pan dulce calcular por persona para la mesa dulce de Navidad, con el presupuesto armado con nuestros precios de hoy. Entrega en Villa Carlos Paz.",
   alternates: { canonical: "/mesa-dulce-navidad" },

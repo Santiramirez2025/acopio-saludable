@@ -114,7 +114,7 @@ export function PanelNutri({ n, producto }: { n: Nutrientes; producto: string })
           <DibujoNutri className={`h-28 w-24 shrink-0 md:h-36 md:w-32 ${activo ? "nutri-entra" : ""}`} hablando={activo} />
           <div className="md:mt-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-acopio-700">La Nutri de Acopio</p>
-            <p className="text-[11px] text-stone-500">Personaje ilustrado. No reemplaza a tu nutricionista.</p>
+            <p className="text-[11px] text-stone-600">Personaje ilustrado. No reemplaza a tu nutricionista.</p>
           </div>
         </div>
         <div className="space-y-4">
@@ -164,7 +164,7 @@ export function PanelNutri({ n, producto }: { n: Nutrientes; producto: string })
               </ul>
             </div>
           )}
-          <p className="text-[11px] leading-snug text-stone-500">Valores orientativos por porción, de tablas públicas de composición de alimentos (USDA, ARGENFOODS); el producto real varía por cosecha y origen. Es información sobre lo que aporta el alimento, no una indicación médica.</p>
+          <p className="text-[11px] leading-snug text-stone-600">Valores orientativos por porción, de tablas públicas de composición de alimentos (USDA, ARGENFOODS); el producto real varía por cosecha y origen. Es información sobre lo que aporta el alimento, no una indicación médica.</p>
         </div>
       </div>
     </section>

@@ -13,7 +13,7 @@ const VERIF_META = process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION || "nd002kap
 
 export const metadata: Metadata = {
   metadataBase: new URL(urlSitio()),
-  title: { default: `${SITIO.nombre}: dietética online por volumen, envíos a todo el país`, template: `%s · ${SITIO.nombre}` },
+  title: { default: `${SITIO.nombre}: dietética online en Villa Carlos Paz`, template: `%s · ${SITIO.nombre}` },
   description: SITIO.descripcion,
   appleWebApp: { capable: true, title: SITIO.nombre, statusBarStyle: "default" },
   openGraph: { siteName: SITIO.nombre, locale: "es_AR", type: "website", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: SITIO.nombre }] },
