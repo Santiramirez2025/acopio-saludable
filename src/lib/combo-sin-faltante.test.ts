@@ -11,7 +11,7 @@ const manana = { slug: "trio-de-la-manana", disponible: true, items: it("Mix cl�
 const alacena = { slug: "alacena-de-frutos-secos", disponible: true, items: it("Nuez mariposa x 1 kg", "Pasas de uva x 1 kg") };
 
 test("29/11 María: sin dátiles, el Trío del desayuno y el de frutos secos no se ofrecen", () => {
-  const r = combosParaOfrecer([desayuno, frutos, manana, alacena, { ...alacena, slug: "x", disponible: false }], datiles);
+  const r = combosParaOfrecer([desayuno, frutos, manana, alacena, { ...alacena, slug: "x", disponible: false }], datiles, {});
   assert.deepEqual(r.map((c) => c.slug), ["trio-de-la-manana", "alacena-de-frutos-secos"]);
 });
 
@@ -20,7 +20,7 @@ test("con dátiles de vuelta, todo vuelve solo", () => {
 });
 
 test("piden el Trío sin dátiles: va primero el Trío de la mañana", () => {
-  const ofrecibles = combosParaOfrecer([desayuno, frutos, manana, alacena], datiles);
+  const ofrecibles = combosParaOfrecer([desayuno, frutos, manana, alacena], datiles, {});
   assert.deepEqual(primeroTrioDeLaManana(true, ofrecibles, [alacena]).map((c) => c.slug), ["trio-de-la-manana", "alacena-de-frutos-secos"]);
   assert.deepEqual(primeroTrioDeLaManana(false, ofrecibles, [alacena]).map((c) => c.slug), ["alacena-de-frutos-secos"]);
 });

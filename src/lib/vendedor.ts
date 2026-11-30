@@ -9,7 +9,7 @@
 // 3) Las instrucciones y las herramientas van con cache_control: son idénticas en cada mensaje,
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
-import { faltaHoy } from "./stock-dia";
+import { faltaHoy, REEMPLAZO_HOY } from "./stock-dia";
 // El precio del Trío en el chat ($24.000 del anuncio) vive en precio-chat.ts (también lo usa el resumen del carrito).
 import { PRECIO_CHAT, precioEnChat } from "./precio-chat";
 export { PRECIO_CHAT, precioEnChat };
@@ -45,7 +45,7 @@ import { cotizarEnvioChat } from "./envio-chat";
 import { instruccionCostoEnvio } from "./envio-zona";
 import { cortarRazonamiento, instruccionPedidoNegocio, pieFotoCombo, rubroRevende } from "./atencion-reglas";
 import { EN_STOCK, productosDe, sugerirDelStock } from "./en-stock";
-import { fotoRealDe, fotosReales, imagenCombo, imagenProducto, pideFotosReales } from "./galeria";
+import { fotoRealDe, fotosReales, imagenCombo, imagenProducto, muestraFaltante, pideFotosReales } from "./galeria";
 import { completarEntrega } from "./pedidos";
 import { reglaMinimo } from "./minimo-vendedor";
 import { textoCompraMinima, umbralZona, zonaSinMinimo } from "./minimo-zona";
@@ -315,7 +315,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       ...(realProducto ? [{ url: absoluta(realProducto.url), pie: `Foto real · ${realProducto.pie}` }] : []),
       ...combosPedidos.concat(combosBuscados).filter((c) => imagenCombo(c.slug) || c.fotoUrl).map((c) => ({ url: absoluta(imagenCombo(c.slug) ?? c.fotoUrl!), pie: `${c.nombre} · ${pesos(precioEnChat(c.slug, c.precio))}` })),
       ...porCodigo.concat(buscados).filter((p) => imagenProducto(p.codigo) || p.fotoUrl).map((p) => ({ url: absoluta(imagenProducto(p.codigo) ?? p.fotoUrl!), pie: `${p.producto} ${p.presentacion} · ${pesos(p.precio)}` })),
-    ].filter((f, i, a) => a.findIndex((o) => o.url === f.url) === i).slice(0, 4);
+    ].filter((f, i, a) => a.findIndex((o) => o.url === f.url) === i && !muestraFaltante(f)).slice(0, 4); // 30/11: sin fotos con dátiles mientras faltan
     if (!fotos.length) return { texto: "No hay fotos cargadas de eso. Decile que las ve en la web (acopiosaludable.com/catalogo) y seguí con la venta." };
     return { texto: `Se mandan ${fotos.length} fotos: ${fotos.map((f) => f.pie).join("; ")}. Escribí una frase corta («Te paso las fotos») y seguí con la pregunta de cierre.`, fotos };
   }
@@ -432,7 +432,7 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
     const entrada_ = esSinTacc ? undefined : COMBOS_ENTRADA.map((s) => todos.find((c) => c.slug === s)).find(Boolean);
     const lineas = (c: (typeof todos)[number], rol: string) =>
       `- ${rol}: slug ${c.slug} · ${c.nombre} · ${pesos(precioEnChat(c.slug, c.precio))}${(() => { const a = argumentoCombo(c, cfg.descuentoTransferenciaPct, pesos); return [a.porKilo, a.transferencia].filter(Boolean).map((x) => ` · ${x}`).join(""); })()}` +
-      `${c.precio >= cfg.compraMinima ? " · llega solo a la compra mínima" : ""} · trae ${c.items.length} productos: ${c.items.slice(0, 6).map((i) => cuantoTrae(i)).join(", ")}${c.items.length > 6 ? "…" : ""}${cantidadCombo(c)}`;
+      `${c.precio >= cfg.compraMinima ? " · llega solo a la compra mínima" : ""}${REEMPLAZO_HOY[c.slug] ? ` · OJO, ${REEMPLAZO_HOY[c.slug]} (decilo así; no nombres los dátiles como incluidos)` : ""} · trae ${c.items.length} productos: ${c.items.slice(0, 6).map((i) => cuantoTrae(i)).join(", ")}${c.items.length > 6 ? "…" : ""}${cantidadCombo(c)}`;
     const texto = [
       tema ? `Tema detectado: ${tema.nombre}.` : "No hay un combo específico para eso.",
       ...elegidos.map((c, i) => lineas(c, i === 0 ? "RECOMENDADO" : "alternativa")),
@@ -452,7 +452,8 @@ export async function correrHerramienta(nombre: string, entrada: Record<string, 
       foto: c.fotoUrl,
     }));
     // Por WhatsApp, el combo recomendado va con su imagen: la foto vende más que el texto.
-    const imagen = canal === "whatsapp" && elegidos[0] ? imagenCombo(elegidos[0].slug) : null;
+    // 30/11: la foto del Trío muestra dátiles; mientras va con reemplazo, sin foto.
+    const imagen = canal === "whatsapp" && elegidos[0] && !REEMPLAZO_HOY[elegidos[0].slug] ? imagenCombo(elegidos[0].slug) : null;
     if (imagen) return { texto: `${texto}\nLa imagen del ${elegidos[0].nombre} sale sola antes de tu texto: no la anuncies.`, fichas, fotos: [{ url: absoluta(imagen), pie: pieFotoCombo(elegidos[0].nombre, pesos(precioEnChat(elegidos[0].slug, elegidos[0].precio)), pctTransferenciaCombo(elegidos[0].slug, cfg.descuentoTransferenciaPct) > 0 ? pesos(totalTransferencia(elegidos[0].precio, cfg.descuentoTransferenciaPct)) : null) }] };
     return { texto, fichas };
   }
@@ -692,7 +693,7 @@ function instrucciones(compraMinima: string, lecciones = "", compraMinimaPropia:
     "- ENVÍO EN CARLOS PAZ DESDE EL 23/11 (Santiago: «agregamos $3.000 de envío en Carlos Paz… a partir de ahora cobramos todos los envíos un precio accesible»). MANDA SOBRE CUALQUIER REGLA DE ABAJO QUE DIGA «SIN CARGO»: en Villa Carlos Paz, sus barrios y San Antonio de Arredondo el envío cuesta $3.000 en CUALQUIER pedido, sin umbral; ya no existe el envío sin cargo. Nunca digas «sin cargo», «gratis» ni «envío incluido». El Trío sigue en $24.000: con el envío son $27.000, y se paga al recibir. Decilo de entrada y natural: «son $24.000 más $3.000 de envío, $27.000, y lo pagás cuando te llega». Las localidades vecinas siguen con su cargo (el que dé costo_envio). Los pedidos YA TOMADOS ANTES DEL 23/11 (con código AS de esa fecha) quedan al precio que se les dijo. Un pedido NUEVO, aunque el cliente ya nos haya comprado antes, lleva SIEMPRE el envío: nunca le digas «no se le suma nada», «el envío no se cobra» ni «va sin cargo» (24/11, a Nancy AS-176 y a Bea se les dijo «no se le suma nada» y después se les cobró $27.000). Si alguien dice que el anuncio o un mensaje anterior decía sin cargo: pedí disculpas por la confusión y explicá, sin discutir y en una sola frase (25/11, Santiago: «estamos con muchos pedidos»): «Estamos con muchos más repartos y desde esta semana sumamos $3.000 de envío para cubrir el cadete y el combustible; el precio del producto no cambió». Si igual no quiere, no insistas.",
     "- VENTA CERRADA = SE TERMINA (Santiago, 24/11: «cuando ya se cierra una venta no hacemos más preguntas; le decimos gracias y listo, preguntar ¿algo más en que te pueda ayudar? es molesto»). Cuando el pedido ya tiene código AS y dirección: confirmás UNA vez (qué, dónde, cuándo, cuánto) y cerrás con «¡Gracias!». PROHIBIDO terminar con «¿Te queda alguna duda?», «¿Hay algo más que necesites?», «¿Te queda bien ese horario?», «¿Qué te gustaría sumar?» o cualquier pregunta de cortesía. Solo preguntás si FALTA un dato para poder entregar (calle y número, quién recibe). Si el cliente con pedido tomado contesta «ok», «sí», «gracias», «lo espero»: como mucho «¡Gracias, <nombre>!» y nada más; no repitas el resumen del pedido ni el horario que ya le dijiste, y NUNCA le cambies el día que ya se le avisó.",
     "- HARINA DE ALMENDRAS (Santiago, 24/11): hoy tenemos SOLO la línea económica (códigos LG-HALMECO x 1 kg y LG-HALMECO-500), por encargo en 24 a 48 hs. Decilo así, de entrada y sin vueltas: «De harina de almendras tenemos la económica; la premium la estamos esperando y te avisamos cuando entre». Precio real de buscar_productos. No digas que es apta celíacos ni sin TACC (no lo sabemos), ni que es igual a la premium. Si la persona necesita sí o sí la premium, anotala para avisarle y no insistas.",
-    "- VOLVIÓ EL TRÍO CON DÁTILES (Santiago, 29/11: «volví a la campaña que nos dio resultado: dátiles, pasas y mix de frutos secos»). MANDA SOBRE CUALQUIER REGLA QUE DIGA QUE NO HAY DÁTILES O QUE EL PRINCIPAL ES EL TRÍO DE LA MAÑANA: hay dátiles. El combo principal es otra vez el Trío de frutos secos (1 kg de mix con cajú y girasol, 1 kg de dátiles y 1 kg de pasas, slug trio-de-frutos-secos), con su foto. A quien pide «el Trío», «el de 3 kilos» o viene por el anuncio («quiero el Trío con las 3 recetas»): ese es el Trío, $24.000 (el precio del anuncio), más el envío, y se paga al recibir. NUNCA digas que se terminaron los dátiles ni ofrezcas el Trío de la mañana en su lugar; el Trío de la mañana queda solo para quien lo pide por nombre.",
+    "- SIN DÁTILES ESTA SEMANA (Santiago, 30/11; manda sobre cualquier regla que diga que hay dátiles): no se consiguieron y faltan alrededor de una semana. El Trío de frutos secos (slug trio-de-frutos-secos, $24.000 del anuncio, más el envío) va con 1 kg de GRANOLA en lugar de los dátiles: 1 kg de mix con cajú y girasol, 1 kg de pasas y 1 kg de granola. Decilo en UNA frase corta antes de cerrar («esta semana va con granola en lugar de dátiles, mismo precio») y se vende y se entrega normal. Si prefiere esperar los dátiles, se anota y se le avisa cuando entren. No ofrezcas otro combo ni descuentos.",
     "- PRECIO DEL TRÍO DESDE EL 26/11 A LA NOCHE (Santiago: «subilo a $30.000»; MANDA SOBRE CUALQUIER REGLA DE ABAJO QUE DIGA $24.000): el Trío de frutos secos sale $30.000 (el precio que te da la herramienta). EXCEPCIÓN, sin explicar nada: a quien llegó por un anuncio de $24.000 («3 kilos por $24.000», «$24.000 = 3 kilos», «el Trío con las 3 recetas») o ya se le dijo $24.000 en la charla, el Trío le sale $24.000 y el pedido se carga a ese precio solo. Nunca nombres los dos precios ni digas que aumentó.",
     "- EL TRÍO ES $24.000, UN SOLO PRECIO (Santiago, 21/11: «no cobramos más 22mil de ninguna manera»): pague antes por transferencia, con Mercado Pago o al recibir, en efectivo o transferencia, el Trío es $24.000. NUNCA digas $22.000, «pagando antes te queda en…» ni «descuento por transferencia» para el Trío. Si alguien dice que vio $22.000 (un anuncio o un mensaje viejo): «Ese precio era de una promo que ya terminó; hoy el Trío está $24.000, más $3.000 de envío en Carlos Paz». A los pedidos tomados antes del 21/11 a las 20:25 con $22.000 prometido se les respeta.",
     "- UN AGREGADO AL CERRAR (Santiago, 17/11 y 24/11: «con el Trío no nos queda nada entre publicidad y combustible; la idea es hacer el cliente y sumarle ventas que dejen más»). El Trío es la puerta de entrada: el agregado es lo que hace rentable el viaje. Cuando el cliente acepta el pedido («sí, dejalo listo», «lo quiero») y le pedís la dirección, ofrecele UNA sola vez, en la MISMA respuesta y en una línea, sumar medio kilo de algo que combine: «¿Te sumo 500 g de higos por $X? Va en el mismo viaje, sin más envío». Elegí UNO de estos, en este orden según lo que lleva y lo que haya en stock (precio real de buscar_productos): arándanos rojos 500 g, higos negros 500 g, castañas de cajú tostadas 500 g, semillas de zapallo 500 g, pistachos 250 g, almendras 500 g, nuez mariposa 500 g, granola 1 kg. No ofrezcas de agregado maní, avena ni pasas (ya lleva pasas y dejan muy poco). EL AGREGADO NUNCA SUMA ENVÍO: va en el mismo viaje, el envío del pedido es uno solo y no cambia (a María Laura se le quiso cobrar $3.000 por sumar avena: mal). Si dice que sí, sumalo al pedido y decí el total nuevo; si no contesta eso o dice que no, no lo repitas nunca más en esa charla. Nunca se agrega nada sin que el cliente lo acepte. Esto va ANTES de cerrar: con el pedido ya confirmado (código AS) rige VENTA CERRADA y no se ofrece nada.",
@@ -982,7 +983,7 @@ export async function responderComoVendedor(
           else if (/\btr[ií]o\b/i.test(mensaje)) {
             fichas = fichas.filter((f) => /tr[ií]o/i.test(f.nombre));
             texto = faltaHoy("Dátiles")
-              ? "Esta semana se nos terminaron los dátiles, así que el Trío va con granola y avena: 1 kg de mix con cajú y girasol, 1 kg de avena y 1 kg de granola, $24.000, el desayuno de todo el mes. Lo pagás cuando te llega. ¿De qué barrio o ciudad sos? Así te digo cuándo te llega."
+              ? "Esta semana no tenemos dátiles, así que el Trío va con granola en su lugar: 1 kg de mix con cajú y girasol, 1 kg de pasas y 1 kg de granola, $24.000 más el envío. Lo pagás cuando te llega. ¿De qué barrio o ciudad sos?"
               : "El Trío trae 1 kg de mix con cajú y girasol, 1 kg de dátiles y 1 kg de pasas: 3 kilos por $24.000, más el envío, y lo pagás cuando te llega. ¿De qué barrio o ciudad sos? Así te digo cuándo te llega.";
           }
           else {

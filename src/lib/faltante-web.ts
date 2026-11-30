@@ -2,7 +2,7 @@
 // las páginas de entrada desde Google (/frutos-secos-carlos-paz, /regalos-navidenos-cordoba, la dietética local)
 // y el feed de Google Shopping. 27/11: sin dátiles, y esas páginas ofrecían «Dátiles $14.000», la Despensa y el
 // Pan dulce con dátiles como disponibles. Cuando se vacía SIN_STOCK_HOY, todo vuelve solo. Puro: se prueba sin base.
-import { SIN_STOCK_HOY } from "./stock-dia";
+import { REEMPLAZO_HOY, SIN_STOCK_HOY } from "./stock-dia";
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -22,8 +22,9 @@ export function comboConFaltante(c: { items: { producto: { producto: string } }[
  * con las 3 recetas» y recomendar_combo le mandó la foto del «Trío del desayuno · semillas, dátiles y pasas:
  * $22.500 pagando antes por transferencia, o $24.500 al recibir», sin dátiles y contra el precio único).
  */
-export function combosParaOfrecer<T extends { disponible: boolean; items: { producto: { producto: string } }[] }>(activos: T[], faltantes: { etiqueta: string }[] = SIN_STOCK_HOY): T[] {
-  return activos.filter((c) => c.disponible && !comboConFaltante(c, faltantes));
+export function combosParaOfrecer<T extends { slug?: string; disponible: boolean; items: { producto: { producto: string } }[] }>(activos: T[], faltantes: { etiqueta: string }[] = SIN_STOCK_HOY, reemplazos: Record<string, string> = REEMPLAZO_HOY): T[] {
+  // 30/11: el Trío de frutos secos se sigue vendiendo con granola en lugar de los dátiles (REEMPLAZO_HOY).
+  return activos.filter((c) => c.disponible && (!comboConFaltante(c, faltantes) || Boolean(c.slug && reemplazos[c.slug])));
 }
 
 /** Piden el Trío y el de frutos secos hoy no se puede ofrecer: va primero el Trío de la mañana, si está. */
