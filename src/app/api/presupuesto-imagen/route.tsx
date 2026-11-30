@@ -1,6 +1,7 @@
 // Imagen del presupuesto o del recibo que el bot manda por WhatsApp (ver lib/comprobante.ts).
 import { ImageResponse } from "next/og";
 import { leerComprobante } from "@/lib/presupuesto-imagen";
+import { i500 as fI500, i700 as fI700, s400 as fS400, s600 as fS600, s700 as fS700 } from "./fuentes";
 
 export const runtime = "edge";
 
@@ -11,7 +12,6 @@ const SOL = "#FFC83D";
 const SUAVE = "rgba(246,239,220,0.62)";
 const LINEA = "rgba(246,239,220,0.16)";
 
-const fuente = (f: string) => fetch(new URL(f, import.meta.url)).then((r) => r.arrayBuffer());
 
 const ISOTIPO =
   "data:image/svg+xml;utf8," +
@@ -24,13 +24,7 @@ export async function GET(req: Request) {
   const c = await leerComprobante(u.searchParams.get("d"), u.searchParams.get("s"));
   if (!c) return new Response("No encontrado", { status: 404 });
 
-  const [s400, s600, s700, i500, i700] = await Promise.all([
-    fuente("./source-serif-4-latin-400-normal.woff"),
-    fuente("./source-serif-4-latin-600-normal.woff"),
-    fuente("./source-serif-4-latin-700-normal.woff"),
-    fuente("./inter-latin-500-normal.woff"),
-    fuente("./inter-latin-700-normal.woff"),
-  ]);
+  const [s400, s600, s700, i500, i700] = [fS400(), fS600(), fS700(), fI500(), fI700()];
 
   const recibo = c.t === "r";
   const items = c.items.slice(0, 12);
