@@ -22,7 +22,7 @@ const PASOS = [
     id: "mercaderia",
     titulo: "Te llega la mercadería que más se vende",
     texto: "Mix nacional, pasas de uva, maní, granola y nuez: productos 100% argentinos que se consiguen todo el año y a buen precio. Maní de Córdoba, pasas de San Juan, nuez de Catamarca. No dependés del dólar ni de que llegue un barco.",
-    foto: "/img/reales/real-mix.jpg",
+    foto: "/img/punto/mix-ancho.jpg",
   },
   {
     id: "balanza",
@@ -34,7 +34,7 @@ const PASOS = [
     id: "bolsas",
     titulo: "Embolsás y cerrás con precinto",
     texto: "Bolsas de polipropileno transparentes (se ve lo que comprás, que es lo que vende) y un precinto para cerrar. Nada de selladoras ni cajas caras: el packaging te cuesta centavos por bolsa y la ganancia queda para vos.",
-    foto: "/img/reales/real-datiles-v2.jpg",
+    icono: "🛍️",
   },
   {
     id: "marca",
@@ -46,7 +46,7 @@ const PASOS = [
     id: "contenido",
     titulo: "Te damos con qué vender",
     texto: "Fotos y videos reales del producto, textos listos para tus estados de WhatsApp y tus grupos, la lista de precios sugerida y los combos que mejor funcionan. Copiás, pegás y vendés.",
-    foto: "/img/reales/real-pasas.jpg",
+    foto: "/img/punto/nuez-ancho.jpg",
   },
   {
     id: "reposicion",
@@ -125,9 +125,9 @@ export default function PuntoDeAcopio() {
         </div>
         <div className="relative hidden lg:block" aria-hidden>
           <div className="grid grid-cols-2 gap-3">
-            {["real-mix-500", "real-pasas", "real-nuez", "real-granola"].map((f, i) => (
+            {["mix", "nuez", "pasas", "caju"].map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={f} src={`/img/reales/${f}.jpg`} alt="" className={`aspect-square w-full rounded-2xl object-cover ${i % 2 ? "translate-y-6" : ""}`} />
+              <img key={f} src={`/img/punto/${f}.jpg`} alt="" className={`aspect-square w-full rounded-2xl object-cover ${i % 2 ? "translate-y-6" : ""}`} />
             ))}
           </div>
           <div className="absolute -left-6 bottom-6 rotate-[-6deg] rounded-2xl bg-sol px-5 py-3 text-acopio-900 shadow-ficha">
@@ -144,13 +144,13 @@ export default function PuntoDeAcopio() {
         <p className="mt-2 max-w-2xl text-stone-700">Productos argentinos, de los que la gente compra todos los meses. Siempre hay y a buen precio.</p>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {PRODUCTOS_PUNTO.map((p) => {
-            const foto = ({ "TG-PASAS": "real-pasas", "PA-GRANOLA": "real-granola", "TG-NUEZ": "real-nuez" } as Record<string, string>)[p.codigo];
+            const foto = ({ "TG-PASAS": "pasas", "TG-NUEZ": "nuez" } as Record<string, string>)[p.codigo];
             const color = ({ "PA-MIXNAC": "from-lime-200 to-amber-100", "PA-MANI": "from-orange-200 to-amber-100", "PA-CIRUELA": "from-purple-200 to-rose-100" } as Record<string, string>)[p.codigo] || "from-acopio-100 to-amber-100";
             return (
               <article key={p.codigo} className="overflow-hidden rounded-3xl border border-stone-200 bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {foto ? (
-                  <img src={`/img/reales/${foto}.jpg`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  <img src={`/img/punto/${foto}.jpg`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
                 ) : (
                   <div className={`flex aspect-square w-full items-center justify-center bg-gradient-to-br ${color} p-4 text-center font-display text-2xl font-black text-acopio-900`} aria-hidden>
                     {p.nombre.split(" ")[0]}
