@@ -144,8 +144,8 @@ export default function PuntoDeAcopio() {
         <p className="mt-2 max-w-2xl text-stone-700">Productos argentinos, de los que la gente compra todos los meses. Siempre hay y a buen precio.</p>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {PRODUCTOS_PUNTO.map((p) => {
-            const foto = ({ "PA-MIXNAC": "real-mix", "TG-PASAS": "real-pasas", "PA-GRANOLA": "real-granola", "TG-NUEZ": "real-nuez" } as Record<string, string>)[p.codigo];
-            const color = ({ "PA-MANI": "from-orange-200 to-amber-100", "PA-CIRUELA": "from-purple-200 to-rose-100" } as Record<string, string>)[p.codigo] || "from-acopio-100 to-amber-100";
+            const foto = ({ "TG-PASAS": "real-pasas", "PA-GRANOLA": "real-granola", "TG-NUEZ": "real-nuez" } as Record<string, string>)[p.codigo];
+            const color = ({ "PA-MIXNAC": "from-lime-200 to-amber-100", "PA-MANI": "from-orange-200 to-amber-100", "PA-CIRUELA": "from-purple-200 to-rose-100" } as Record<string, string>)[p.codigo] || "from-acopio-100 to-amber-100";
             return (
               <article key={p.codigo} className="overflow-hidden rounded-3xl border border-stone-200 bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
