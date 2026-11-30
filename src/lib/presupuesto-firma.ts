@@ -5,6 +5,7 @@ import { fechaLarga, itemsDeRenglones, type Comprobante } from "./presupuesto-im
 import { traeFaltante } from "./galeria";
 import { avisoReparto } from "./salida-reparto";
 import { urlSitio } from "./sitio";
+import { pesos } from "./precios";
 
 const secreto = () => process.env.COMPROBANTE_SECRETO || process.env.NEXTAUTH_SECRET || "";
 
@@ -48,7 +49,7 @@ export function imagenPresupuesto(p: { camino: string; renglones: string[]; tota
     t: "p",
     fecha: fechaLarga(ahora),
     items,
-    envio: p.envio.costo === 0 ? "Sin cargo" : `$${p.envio.costo.toLocaleString("es-AR")}`,
+    envio: p.envio.costo === 0 ? "Sin cargo" : pesos(p.envio.costo),
     total,
     entrega: p.envio.alRecibir || p.envio.zonaPropia ? (cordoba ? "Martes o viernes, en el viaje a Córdoba" : entregaCorta(ahora)) : "Por correo, al acreditarse el pago",
     pago: p.envio.alRecibir ? "Al recibir, efectivo o transferencia" : "Transferencia o Mercado Pago",
