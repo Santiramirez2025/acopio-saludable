@@ -390,7 +390,11 @@ function fotosOportunasSinTope(a: { entrante: string; respuesta: string; combos?
     if (archivo.includes("repartimos-cada-dia") && hablaDeFueraDeZona(`${a.entrante} ${a.respuesta}`)) continue;
     // 15/11: el domingo a Nanci le llegó «si pagás antes de las 15, hoy lo tenés». Solo sale cuando es verdad: hoy hay reparto y faltan las 15.
     if (archivo.includes("repartimos-cada-dia") && avisoReparto(a.ahoraMs ?? Date.now()).dia !== "hoy") continue;
-    if (re.test(a.entrante) || (conPrecio && re.test(a.respuesta))) return fotos.length ? [fotos[0], { url: archivo, pie }] : [{ url: archivo, pie }];
+    // 30/11 (revisión de calidad: Alejandro, Claudio, Alicia, Bety, Liliana): sin dátiles la foto del Trío no sale y a quien
+    // viene del anuncio «$24.000 = 3 kilos» le llegaba primero «Mix clásico… $11.500 el kilo»: otro precio antes del Trío.
+    // Si la respuesta habla del Trío, el video va sin el precio por kilo.
+    const pieFinal = archivo.includes("asi-armamos") && /\btr[ií]o\b/i.test(a.respuesta) ? pie.split(" · ")[0] : pie;
+    if (re.test(a.entrante) || (conPrecio && re.test(a.respuesta))) return fotos.length ? [fotos[0], { url: archivo, pie: pieFinal }] : [{ url: archivo, pie: pieFinal }];
   }
   return fotos;
 }

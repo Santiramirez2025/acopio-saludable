@@ -269,3 +269,13 @@ test("30/11 presupuesto en imagen: firmado, sin dátiles y solo con envío cotiz
   assert.equal(imagenPresupuesto({ camino: "/carrito?p=p-1*1", renglones: ["Mix — $ 11.500"], total: "$ 11.500", envio: { ...envio, costo: null } }), null);
   delete process.env.COMPROBANTE_SECRETO;
 });
+
+test("fotos: sin foto del Trío, el video del mix a quien viene del anuncio del Trío no lleva el precio por kilo (30/11)", () => {
+  const f = fotosOportunas({ faltantes: [{ etiqueta: "dátiles" }], entrante: "Hola. ¿Puedo obtener más información sobre esto?", respuesta: "¡Hola Bety! El Trío de frutos secos son 3 kilos por $24.000: 1 kg de mix con cajú, 1 kg de pasas y 1 kg de granola esta semana. ¿Es para tu casa?", historial: [] as never });
+  assert.ok(!f.some((x) => /d[aá]til/i.test(x.pie)));
+  const v = f.find((x) => /asi-armamos/.test(x.url));
+  if (v) assert.doesNotMatch(v.pie, /el kilo|\{precio:/);
+  const n = fotosOportunas({ faltantes: [], entrante: "cuánto sale el mix?", respuesta: "El mix con cajú y girasol sale $11.500 el kilo", historial: [] as never });
+  const vn = n.find((x) => /asi-armamos/.test(x.url));
+  if (vn) assert.match(vn.pie, /\{precio:TG-MIXCG\} el kilo/);
+});
