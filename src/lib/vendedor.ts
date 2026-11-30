@@ -10,10 +10,9 @@
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
 import { faltaHoy } from "./stock-dia";
-// 29/11: el anuncio vuelve a decir «3 kilos por $24.000» y la foto del Trío salía con «$ 30.000» (el precio web)
-// mientras el texto decía $24.000 (Elba, Yeny, Mirta, Sergio…). En el chat, la foto del Trío lleva el precio del anuncio.
-export const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000 };
-export const precioEnChat = (slug: string, precio: number) => PRECIO_CHAT[slug] ?? Math.round(precio);
+// El precio del Trío en el chat ($24.000 del anuncio) vive en precio-chat.ts (también lo usa el resumen del carrito).
+import { PRECIO_CHAT, precioEnChat } from "./precio-chat";
+export { PRECIO_CHAT, precioEnChat };
 import { sinFrasesDeCobroProhibidas } from "./frases-cobro";
 import { sinPedidoDadoPorHecho, hayPedidoEnCharla } from "./frases-pedido";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";

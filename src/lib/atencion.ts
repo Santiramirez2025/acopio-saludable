@@ -16,6 +16,7 @@ import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion,
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
 import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
+import { lineasConPrecioChat } from "./precio-chat";
 import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
@@ -140,8 +141,13 @@ async function pedidoDe(lineas: { tipo: "producto" | "combo"; id: string; cantid
   const enZonaPropia = !envio || envio.zonaPropia === true || (envio.propia && envio.costo === 0);
   // Córdoba Capital y Malagueño (entrega propia con cargo): mínimo de la ruta, no el del correo (15/11).
   const enRuta = Boolean(envio && envio.propia && !envio.zonaPropia && (envio.costo ?? 0) > 0);
-  const cot = await cotizarCarrito(lineas, enZonaPropia ? (zonaSinMinimo(cfg) ? 0 : cfg.compraMinimaPropia) : enRuta ? Math.min(MINIMO_ZONA_PAGA, cfg.compraMinima) : undefined);
-  if (!cot.lineas.length) return null;
+  const cotWeb = await cotizarCarrito(lineas, enZonaPropia ? (zonaSinMinimo(cfg) ? 0 : cfg.compraMinimaPropia) : enRuta ? Math.min(MINIMO_ZONA_PAGA, cfg.compraMinima) : undefined);
+  if (!cotWeb.lineas.length) return null;
+  // El resumen del carrito con el mismo precio que el resto del chat (Trío $24.000): ver precio-chat.ts.
+  const chat = lineasConPrecioChat(cotWeb.lineas);
+  const cot = chat.rebaja > 0
+    ? { ...cotWeb, lineas: chat.lineas, subtotal: cotWeb.subtotal - chat.rebaja, conTransferencia: cotWeb.conTransferencia === null ? null : cotWeb.conTransferencia - chat.rebaja }
+    : cotWeb;
   // El envío propio depende del subtotal real del pedido, no del que se sabía cuando se cotizó el lugar.
   if (envio?.zonaPropia) envio = envioZonaPropia(cfg, envio.lugar, cot.subtotal);
   return {
