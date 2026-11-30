@@ -668,6 +668,18 @@ export function soloAgradece(texto: string): boolean {
   return /^((ok|oka|okey|dale|bueno|listo|genial|perfecto|joya|buenisimo|barbaro)\s)?(muchas\s)?(gracias|graciass+|grax|mil gracias)(\s(a vos|igualmente|che|genio|capo))?$/.test(t) || /^(ok|oka|okey|joya)$/.test(t) || t === "";
 }
 
+/**
+ * 30/11 (Margarita: «¿Lo pasamos así al reparto de hoy?» → «Ok» → «¡De nada!»; Liliana: «¿Te paso los precios por
+ * kilo de hoy?» → «Ok» → «¡De nada!»): un «ok» / «👍» sin «gracias» que contesta una pregunta nuestra es un SÍ, no
+ * un agradecimiento. Solo es un gracias si de verdad agradece o si lo nuestro no preguntaba nada.
+ */
+export function esAgradecimiento(mensajes: string[], ultimoNuestro: string): boolean {
+  if (!mensajes.length || !mensajes.every((t) => soloAgradece(t))) return false;
+  const agradece = mensajes.some((t) => /graci|grax/i.test(t));
+  const preguntamos = ultimoNuestro.includes("?") || /\bOPCIONES:|\[Botones/.test(ultimoNuestro);
+  return agradece || !preguntamos;
+}
+
 /** La respuesta a «lo veo tranquila»: cálida, corta, sin pedido ni zonas. Solo la tienda, por si quiere ir mirando. */
 /** El nombre de pila, si el perfil de WhatsApp es de una persona. «casa playas de oro» o «Hotel X» no: «¡De nada, casa!» queda mal. */
 export function primerNombre(nombre: string | null | undefined): string | null {

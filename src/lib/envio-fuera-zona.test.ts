@@ -225,3 +225,16 @@ test("pulso: un «gracias» al final no es una charla trabada", async () => {
   const trabada = [{ telefono: "x", nombre: null, anuncio: true, mensajes: [{ de: "bot", texto: "¿Barrio?", fecha: t(30) }, { de: "cliente", texto: "Gracias, soy de Las Malvinas, ¿cuánto sale el envío?", fecha: t(20) }] }];
   assert.equal(accionables(trabada, new Set(), ahora).length, 1);
 });
+
+// 30/11 (Margarita, Liliana): «Ok» a una pregunta nuestra recibía «¡De nada! Cualquier cosa nos escribís por acá».
+import { esAgradecimiento } from "./whatsapp-interactivo";
+
+test("«Ok» a una pregunta nuestra es un sí, no un gracias; «gracias» sigue siendo gracias", () => {
+  assert.equal(esAgradecimiento(["Ok"], "Dale, Margarita, anoto el cambio: solo mix y pasas. ¿Lo pasamos así al reparto de hoy a las 16?"), false);
+  assert.equal(esAgradecimiento(["Ok"], "[Reactivación] Hola Liliana… ¿Te paso los precios por kilo de hoy? [Botones: Sí, pasame precios · No, gracias]"), false);
+  assert.equal(esAgradecimiento(["👍"], "¿Te lo dejo armado? [Botones: Sí · Tengo una duda]"), false);
+  assert.equal(esAgradecimiento(["Ok gracias"], "¿Lo pasamos así al reparto de hoy?"), true);
+  assert.equal(esAgradecimiento(["Ok"], "Listo, queda para hoy desde las 16. El cadete te escribe al llegar."), true);
+  assert.equal(esAgradecimiento(["Gracias"], "Te paso el resumen."), true);
+  assert.equal(esAgradecimiento(["ok, y el envío?"], "Te paso el resumen."), false);
+});
