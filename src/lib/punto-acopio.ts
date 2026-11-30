@@ -12,11 +12,22 @@ export type ProductoPunto = {
   sugerido500: number; // y la bolsa de 500 g
 };
 
+// 29/11 noche (Santiago): «mejor cosas que vamos a conseguir siempre, fáciles de conseguir y a buen precio».
+// Base 100% argentina (maní de Córdoba, pasas de San Juan, nuez de Catamarca, ciruelas de Mendoza, granola
+// hecha acá): no depende del dólar ni de un barco. Dátiles y cajú quedan como opcionales «cuando hay».
 export const PRODUCTOS_PUNTO: ProductoPunto[] = [
-  { codigo: "TG-MIXCG", nombre: "Mix con cajú y girasol", costoNuestro: 8290, mayorista: 9800, sugerido: 14000, sugerido500: 7500 },
-  { codigo: "LG-DATIL", nombre: "Dátiles", costoNuestro: 8067, mayorista: 9800, sugerido: 15000, sugerido500: 8000 },
+  { codigo: "PA-MIXNAC", nombre: "Mix nacional (maní, pasas, girasol y nuez)", costoNuestro: 4370, mayorista: 6000, sugerido: 10000, sugerido500: 5500 },
   { codigo: "TG-PASAS", nombre: "Pasas de uva sin semilla", costoNuestro: 3510, mayorista: 4500, sugerido: 7500, sugerido500: 4000 },
+  { codigo: "PA-MANI", nombre: "Maní tostado sin sal", costoNuestro: 2465, mayorista: 3500, sugerido: 6000, sugerido500: 3300 },
+  { codigo: "PA-GRANOLA", nombre: "Granola tradicional", costoNuestro: 4635, mayorista: 6000, sugerido: 9500, sugerido500: 5000 },
   { codigo: "TG-NUEZ", nombre: "Nuez mariposa", costoNuestro: 14300, mayorista: 17500, sugerido: 26000, sugerido500: 13500 },
+  { codigo: "PA-CIRUELA", nombre: "Ciruelas sin carozo", costoNuestro: 9180, mayorista: 11000, sugerido: 16000, sugerido500: 8500 },
+];
+
+// Opcionales importados: se suman al pedido cuando hay stock y precio (no son la base del negocio).
+export const OPCIONALES_PUNTO: ProductoPunto[] = [
+  { codigo: "LG-DATIL", nombre: "Dátiles", costoNuestro: 8067, mayorista: 9800, sugerido: 15000, sugerido500: 8000 },
+  { codigo: "TG-MIXCG", nombre: "Mix con cajú y girasol", costoNuestro: 8290, mayorista: 9800, sugerido: 14000, sugerido500: 7500 },
 ];
 
 export type Insumo = { nombre: string; detalle: string; costo: number; precio: number };
@@ -33,12 +44,12 @@ export const INSUMOS_KIT: Insumo[] = [
 export type Kit = { slug: string; nombre: string; bajada: string; kilos: Record<string, number>; conInsumos: boolean };
 
 export const KITS_PUNTO: Kit[] = [
-  { slug: "arranque", nombre: "Kit Arranque", bajada: "Para probar con tu familia, el trabajo y los vecinos", kilos: { "TG-MIXCG": 5, "LG-DATIL": 5, "TG-PASAS": 5 }, conInsumos: true },
-  { slug: "emprendedor", nombre: "Kit Emprendedor", bajada: "Para vender todas las semanas, con nuez para las fiestas", kilos: { "TG-MIXCG": 10, "LG-DATIL": 10, "TG-PASAS": 10, "TG-NUEZ": 3 }, conInsumos: true },
-  { slug: "reposicion", nombre: "Reposición", bajada: "Cuando ya vendiste: elegís los kilos, desde 10 kg", kilos: { "TG-MIXCG": 4, "LG-DATIL": 4, "TG-PASAS": 4 }, conInsumos: false },
+  { slug: "arranque", nombre: "Kit Arranque", bajada: "Para probar con tu familia, el trabajo y los vecinos", kilos: { "PA-MIXNAC": 5, "TG-PASAS": 4, "PA-MANI": 3, "PA-GRANOLA": 2, "TG-NUEZ": 1 }, conInsumos: true },
+  { slug: "emprendedor", nombre: "Kit Emprendedor", bajada: "Para vender todas las semanas, con nuez y ciruelas para las fiestas", kilos: { "PA-MIXNAC": 10, "TG-PASAS": 8, "PA-MANI": 5, "PA-GRANOLA": 4, "TG-NUEZ": 3, "PA-CIRUELA": 2 }, conInsumos: true },
+  { slug: "reposicion", nombre: "Reposición", bajada: "Cuando ya vendiste: elegís los kilos, desde 10 kg", kilos: { "PA-MIXNAC": 4, "TG-PASAS": 3, "PA-MANI": 2, "PA-GRANOLA": 1 }, conInsumos: false },
 ];
 
-const porCodigo = (c: string) => PRODUCTOS_PUNTO.find((p) => p.codigo === c)!;
+const porCodigo = (c: string) => [...PRODUCTOS_PUNTO, ...OPCIONALES_PUNTO].find((p) => p.codigo === c)!;
 export const redondear = (n: number, a = 100) => Math.round(n / a) * a;
 
 export function cuentasKit(k: Kit) {
@@ -65,8 +76,8 @@ export function cuentasKit(k: Kit) {
 }
 
 // Calculadora: cuántos kilos vende por semana → cuánto gana por mes.
-// Mezcla típica: 40% mix, 30% dátiles, 25% pasas, 5% nuez.
-const MEZCLA: Record<string, number> = { "TG-MIXCG": 0.4, "LG-DATIL": 0.3, "TG-PASAS": 0.25, "TG-NUEZ": 0.05 };
+// Mezcla típica: 35% mix nacional, 25% pasas, 15% maní, 15% granola, 5% nuez, 5% ciruelas.
+const MEZCLA: Record<string, number> = { "PA-MIXNAC": 0.35, "TG-PASAS": 0.25, "PA-MANI": 0.15, "PA-GRANOLA": 0.15, "TG-NUEZ": 0.05, "PA-CIRUELA": 0.05 };
 export function gananciaPorKilo(): number {
   return Object.entries(MEZCLA).reduce((s, [c, f]) => {
     const p = porCodigo(c);

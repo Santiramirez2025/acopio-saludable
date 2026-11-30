@@ -3,7 +3,7 @@
 // precinto), una página increíble que vas deslizando». BORRADOR: noindex y sin link en el menú hasta que
 // Santiago apruebe los precios de lib/punto-acopio.ts. Nunca se nombra al proveedor.
 import type { Metadata } from "next";
-import { INSUMOS_KIT, KITS_PUNTO, PRODUCTOS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
+import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
 import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
@@ -21,7 +21,7 @@ const PASOS = [
   {
     id: "mercaderia",
     titulo: "Te llega la mercadería que más se vende",
-    texto: "Mix con cajú y girasol, dátiles y pasas de uva: lo mismo que vendemos nosotros todos los días, en bolsas de 5 kilos y al precio de Punto. Son los tres productos que la gente vuelve a comprar todos los meses.",
+    texto: "Mix nacional, pasas de uva, maní, granola y nuez: productos 100% argentinos que se consiguen todo el año y a buen precio. Maní de Córdoba, pasas de San Juan, nuez de Catamarca. No dependés del dólar ni de que llegue un barco.",
     foto: "/img/reales/real-mix.jpg",
   },
   {
@@ -54,7 +54,7 @@ const PASOS = [
 ];
 
 const ITEMS = [
-  { icono: "🥜", nombre: "15 kg de mercadería", detalle: "5 de mix · 5 de dátiles · 5 de pasas", desde: 0 },
+  { icono: "🥜", nombre: "15 kg de mercadería argentina", detalle: "mix · pasas · maní · granola · nuez", desde: 0 },
   { icono: "⚖️", nombre: "Balanza digital", detalle: "5 kg · precisión 1 g · tara", desde: 1 },
   { icono: "🛍️", nombre: "200 bolsas transparentes", detalle: "30 × 40 y 20 × 30", desde: 2 },
   { icono: "🔒", nombre: "200 precintos", detalle: "cierre rápido, sin selladora", desde: 2 },
@@ -100,7 +100,7 @@ export default function PuntoDeAcopio() {
           {[
             [pesos(arranque.precio), "arrancás con todo incluido"],
             [`+${pesos(Math.round(arranque.gananciaPunto / 1000) * 1000)}`, "te queda vendiendo el primer kit"],
-            ["Más del 40%", "de ganancia sobre lo que pagás"],
+            ["Más del 45%", "de ganancia sobre lo que pagás"],
           ].map(([a, b]) => (
             <div key={b} className="rounded-2xl bg-white/10 p-4">
               <div className="font-display text-3xl font-black text-sol tabular-nums">{a}</div>
@@ -121,9 +121,10 @@ export default function PuntoDeAcopio() {
       {/* Por qué */}
       <section>
         <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Por qué funciona</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             ["Se compra todos los meses", "No es un antojo: es la despensa. El que prueba el mix vuelve."],
+            ["100% argentino", "Maní, pasas, nuez, ciruelas y granola de acá: siempre hay y a buen precio."],
             ["Ganancia real", "Comprás por kilo al precio de Punto y vendés en bolsas de 500 g y 1 kg."],
             ["Inversión chica", "Sin local, sin alquiler, sin empleados. Tu mesa y tu WhatsApp."],
             ["No arrancás solo", "Te decimos qué vender, a cuánto y cómo. Y te reponemos."],
@@ -175,6 +176,9 @@ export default function PuntoDeAcopio() {
             </tbody>
           </table>
         </div>
+        <p className="mt-3 text-sm text-stone-600">
+          Cuando hay stock, también podés sumar {OPCIONALES_PUNTO.map((o) => `${o.nombre.toLowerCase()} (${pesos(o.mayorista)} el kilo)`).join(" y ")}: son importados, así que los ofrecemos según disponibilidad.
+        </p>
         <div className="mt-6">
           <Calculadora porKilo={porKilo} />
         </div>
@@ -196,7 +200,7 @@ export default function PuntoDeAcopio() {
           <div className="rounded-3xl bg-acopio-100 p-6">
             <div className="font-display text-lg font-black text-acopio-900">El mensaje que más vende</div>
             <p className="mt-3 rounded-2xl bg-white p-4 text-stone-800">
-              «Hola 👋 Arranqué a vender frutos secos fraccionados en el día. Esta semana tengo el <b>Trío</b>: 1 kg de mix con cajú, 1 kg de dátiles y 1 kg de pasas. Te lo llevo a tu casa. ¿Te guardo uno?»
+              «Hola 👋 Arranqué a vender frutos secos fraccionados en el día. Esta semana tengo el <b>combo despensa</b>: 1 kg de mix, 1 kg de pasas y 1 kg de granola. Te lo llevo a tu casa. ¿Te guardo uno?»
             </p>
             <p className="mt-3 text-sm text-stone-600">Corto, con precio y con una pregunta al final. Con foto real, siempre.</p>
           </div>
