@@ -6,6 +6,8 @@ import { enHorario, tocaRecordatorio, planRecordatorio, RECORDATORIO, type Carri
 import { cotizarCarrito } from "./tienda";
 import { leerPedido } from "./pedido-enlace";
 import { reemplazarCombos } from "./trio-sin-stock";
+import { lineasConPrecioChat } from "./precio-chat";
+import { REEMPLAZO_HOY } from "./stock-dia";
 
 /** El combo que se propone a quien no armó nada (lo que más se vende para casa). */
 export const OFERTA_RECORDATORIO = "alacena-de-frutos-secos";
@@ -21,8 +23,14 @@ async function cotizar(camino: string): Promise<CarritoCotizado | null> {
   try {
     const cot = await cotizarCarrito(leerPedido(reemplazarCombos(camino).replace(/^\/carrito\?p=/, "")));
     if (!cot.subtotal) return null;
-    const resumen = resumir(cot.lineas.map((l) => (l.cantidad > 1 ? `${l.cantidad} × ${l.nombre}` : l.nombre)));
-    return { total: cot.subtotal, transferencia: cot.conTransferencia, resumen };
+    // 30/11 (Claudio): el recordatorio decía «Trío … con dátiles, $30.000». Precio del chat (Trío $24.000) y,
+    // mientras faltan los dátiles, el nombre corto sin «dátiles» (va con granola: REEMPLAZO_HOY).
+    const chat = lineasConPrecioChat(cot.lineas);
+    const nombre = (l: (typeof chat.lineas)[number]) =>
+      l.tipo === "combo" && REEMPLAZO_HOY[l.id] ? `${l.nombre.replace(/\s*·.*$/, "").trim()} (mix, pasas y granola)` : l.nombre;
+    const resumen = resumir(chat.lineas.map((l) => (l.cantidad > 1 ? `${l.cantidad} × ${nombre(l)}` : nombre(l))));
+    const transferencia = cot.conTransferencia === null ? null : cot.conTransferencia - chat.rebaja;
+    return { total: cot.subtotal - chat.rebaja, transferencia: chat.rebaja > 0 ? null : transferencia, resumen };
   } catch (e) {
     console.error("recordatorio: no se pudo cotizar", e);
     return null;
