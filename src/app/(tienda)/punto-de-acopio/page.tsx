@@ -3,7 +3,7 @@
 // precinto), una página increíble que vas deslizando». BORRADOR: noindex y sin link en el menú hasta que
 // Santiago apruebe los precios de lib/punto-acopio.ts. Nunca se nombra al proveedor.
 import type { Metadata } from "next";
-import { INSUMOS_KIT, KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, LINDO_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
+import { KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, LINDO_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
 import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
@@ -26,6 +26,7 @@ const PASOS = [
   },
   {
     id: "balanza",
+    icono: "⚖️",
     titulo: "Pesás en tu mesa de la cocina",
     texto: "Una balanza digital de 1 g de precisión con tara. Ponés la bolsa, tarás, cargás 500 g o 1 kg. Sin local, sin habilitaciones complicadas para arrancar: tu mesa alcanza.",
   },
@@ -37,6 +38,7 @@ const PASOS = [
   },
   {
     id: "marca",
+    icono: "🏷️",
     titulo: "Le ponés tu marca",
     texto: "Te diseñamos 100 etiquetas con tu nombre, el producto y el peso. Podés usar tu propia marca o ser «Punto de Acopio» de tu barrio, con nuestras fotos y videos.",
   },
@@ -48,6 +50,7 @@ const PASOS = [
   },
   {
     id: "reposicion",
+    icono: "🔁",
     titulo: "Vendiste: te reponemos",
     texto: "Nos pedís por WhatsApp desde 10 kilos y pagás por transferencia. A Córdoba te lo llevamos los martes y viernes; al resto del país sale por correo, con el envío a tu cargo.",
   },
@@ -90,6 +93,8 @@ export default function PuntoDeAcopio() {
     <div className="space-y-16">
       {/* Portada */}
       <section className="relative overflow-hidden rounded-3xl bg-acopio-900 p-6 text-white md:p-12">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        <div className="min-w-0">
         <div className="text-sm font-bold uppercase tracking-widest text-sol">Para emprender · Punto de Acopio</div>
         <h1 className="mt-3 max-w-3xl text-balance font-display text-4xl font-black leading-[1.05] md:text-6xl">
           Vendé frutos secos desde tu casa. Nosotros te damos todo.
@@ -116,6 +121,49 @@ export default function PuntoDeAcopio() {
           <a href="#numeros" className="inline-flex min-h-[52px] items-center rounded-full border border-white/40 px-7 font-bold text-white">
             Ver los números
           </a>
+        </div>
+        </div>
+        <div className="relative hidden lg:block" aria-hidden>
+          <div className="grid grid-cols-2 gap-3">
+            {["real-mix-500", "real-pasas", "real-nuez", "real-granola"].map((f, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={f} src={`/img/reales/${f}.jpg`} alt="" className={`aspect-square w-full rounded-2xl object-cover ${i % 2 ? "translate-y-6" : ""}`} />
+            ))}
+          </div>
+          <div className="absolute -left-6 bottom-6 rotate-[-6deg] rounded-2xl bg-sol px-5 py-3 text-acopio-900 shadow-ficha">
+            <div className="text-xs font-bold uppercase tracking-wider">Kit Arranque</div>
+            <div className="font-display text-3xl font-black tabular-nums">{pesos(arranque.precio)}</div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      {/* Lo que vas a vender */}
+      <section>
+        <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Lo que vas a vender</h2>
+        <p className="mt-2 max-w-2xl text-stone-700">Productos argentinos, de los que la gente compra todos los meses. Siempre hay y a buen precio.</p>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {PRODUCTOS_PUNTO.map((p) => {
+            const foto = ({ "PA-MIXNAC": "real-mix", "TG-PASAS": "real-pasas", "PA-GRANOLA": "real-granola", "TG-NUEZ": "real-nuez" } as Record<string, string>)[p.codigo];
+            const color = ({ "PA-MANI": "from-orange-200 to-amber-100", "PA-CIRUELA": "from-purple-200 to-rose-100" } as Record<string, string>)[p.codigo] || "from-acopio-100 to-amber-100";
+            return (
+              <article key={p.codigo} className="overflow-hidden rounded-3xl border border-stone-200 bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {foto ? (
+                  <img src={`/img/reales/${foto}.jpg`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                ) : (
+                  <div className={`flex aspect-square w-full items-center justify-center bg-gradient-to-br ${color} p-4 text-center font-display text-2xl font-black text-acopio-900`} aria-hidden>
+                    {p.nombre.split(" ")[0]}
+                  </div>
+                )}
+                <div className="p-4">
+                  <div className="font-semibold leading-tight text-acopio-900">{p.nombre}</div>
+                  <div className="mt-1 text-sm text-stone-600">Vendés el kilo a <b className="text-acopio-900">{pesos(p.sugerido)}</b></div>
+                  <div className="text-sm font-bold text-acopio-600">Te quedan {pesos(p.sugerido - p.mayorista)}</div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -281,9 +329,7 @@ export default function PuntoDeAcopio() {
             );
           })}
         </div>
-        <p className="mt-4 text-sm text-stone-600">
-          Insumos del kit: {INSUMOS_KIT.map((x) => `${x.nombre.toLowerCase()} (${x.detalle})`).join(" · ")}. El envío fuera de Carlos Paz y Córdoba va aparte.
-        </p>
+        <p className="mt-4 text-sm text-stone-600">Precios de esta semana. El envío fuera de Carlos Paz y Córdoba va aparte.</p>
       </section>
 
       {/* Reglas claras */}

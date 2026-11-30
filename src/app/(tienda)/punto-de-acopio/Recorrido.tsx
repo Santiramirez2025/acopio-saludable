@@ -3,7 +3,7 @@
 // (en el celular, cada paso trae su propia tarjeta). La calculadora usa la misma cuenta que lib/punto-acopio.
 import { useEffect, useRef, useState } from "react";
 
-type Paso = { id: string; titulo: string; texto: string; foto?: string };
+type Paso = { id: string; titulo: string; texto: string; foto?: string; icono?: string };
 
 export function Tablero({ pasos, items }: { pasos: Paso[]; items: { icono: string; nombre: string; detalle: string; desde: number }[] }) {
   const [activo, setActivo] = useState(0);
@@ -53,14 +53,19 @@ export function Tablero({ pasos, items }: { pasos: Paso[]; items: { icono: strin
             ref={(el) => {
               refs.current[i] = el;
             }}
-            className={`rounded-3xl border bg-white p-6 transition-all duration-500 md:min-h-[46vh] ${activo === i ? "border-acopio-500 shadow-ficha" : "border-stone-200"}`}
+            className={`rounded-3xl border bg-white p-6 transition-all duration-500 md:min-h-[38vh] ${activo === i ? "border-acopio-500 shadow-ficha" : "border-stone-200"}`}
           >
             <div className="text-sm font-bold text-acopio-600">Paso {i + 1}</div>
             <h3 className="mt-1 text-balance font-display text-2xl font-black leading-tight text-acopio-900">{p.titulo}</h3>
             <p className="mt-3 text-pretty text-stone-700">{p.texto}</p>
             {p.foto && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.foto} alt="" loading="lazy" className="mt-4 aspect-[4/3] w-full rounded-2xl object-cover" />
+              <img src={p.foto} alt="" loading="lazy" className="mt-4 aspect-[16/10] w-full rounded-2xl object-cover" />
+            )}
+            {!p.foto && p.icono && (
+              <div className="mt-4 flex aspect-[16/7] w-full items-center justify-center rounded-2xl bg-gradient-to-br from-acopio-100 to-amber-100 text-7xl" aria-hidden>
+                {p.icono}
+              </div>
             )}
           </li>
         ))}
@@ -90,7 +95,7 @@ export function Calculadora({ porKilo }: { porKilo: number }) {
           onChange={(e) => setKilos(Number(e.target.value))}
           className="w-full accent-[#FFC83D]"
         />
-        <output className="w-20 text-right font-display text-3xl font-black tabular-nums">{kilos} kg</output>
+        <output className="w-32 shrink-0 whitespace-nowrap text-right font-display text-3xl font-black tabular-nums">{kilos} kg</output>
       </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl bg-white/10 p-4">
@@ -107,7 +112,7 @@ export function Calculadora({ porKilo }: { porKilo: number }) {
           <div className="text-sm text-white/70">por semana, de 1,5 kg cada uno</div>
         </div>
       </div>
-      <p className="mt-4 text-sm text-white/60">Cuenta con los precios sugeridos y la mezcla que más se vende (mix, dátiles, pasas y algo de nuez). Es una estimación, no una promesa: depende de cuánto vendas.</p>
+      <p className="mt-4 text-sm text-white/60">Cuenta con los precios sugeridos y la mezcla que más se vende (mix, pasas, maní, granola y algo de nuez y ciruelas). Es una estimación, no una promesa: depende de cuánto vendas.</p>
     </div>
   );
 }
