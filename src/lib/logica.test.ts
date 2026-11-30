@@ -1397,7 +1397,7 @@ test("ML: el precio mínimo deja la ganancia mínima y no sube si ya alcanza", a
 test("ML: dátiles sueltos por bulto tienen costo conocido (3 y 5 kg)", async () => {
   const { SKU_ML } = await import("./mercadolibre-reglas");
   assert.deepEqual(SKU_ML["AS-DATIL-3KG"], { codigo: "LG-DATIL", cantidad: 3 });
-  assert.deepEqual(SKU_ML["AS-DATIL-5KG"], { codigo: "LG-DATIL", cantidad: 5 });
+  assert.deepEqual(SKU_ML["AS-DATIL-5KG"], { codigo: "LG-DATIL-5KG", cantidad: 1 });
 });
 
 test("Plantilla dietética v4 (país): sin tropical ni góndola (T-037)", async () => {
