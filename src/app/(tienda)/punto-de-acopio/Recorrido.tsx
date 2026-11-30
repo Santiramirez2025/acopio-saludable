@@ -23,7 +23,7 @@ export function Tablero({ pasos, items }: { pasos: Paso[]; items: { icono: strin
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="hidden md:block">
-        <div className="sticky top-24 rounded-3xl bg-acopio-900 p-6 text-white shadow-ficha">
+        <div className="sticky top-36 rounded-3xl bg-acopio-900 p-6 text-white shadow-ficha">
           <div className="text-xs font-bold uppercase tracking-widest text-sol">Tu kit, armándose</div>
           <ul className="mt-4 space-y-2">
             {items.map((it) => {
