@@ -38,7 +38,6 @@ const NEGOCIO = {
   openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "00:00", closes: "23:59" }],
   sameAs: Object.values(REDES).filter(Boolean),
   contactPoint: [{ "@type": "ContactPoint", contactType: "sales", telephone: "+54 9 3541 51-9630", availableLanguage: "es", areaServed: "AR" }],
-  founder: { "@type": "Person", name: "Santiago Agustín Ramírez" },
   logo: `${urlSitio()}/marca/acopio-isotipo.svg`,
   image: `${urlSitio()}/img/portadas/hero.webp`,
   description: SITIO.descripcion,
