@@ -1795,6 +1795,20 @@ test("mesa dulce: redondea envases hacia arriba y suma con el precio vigente", (
   assert.equal(r.total, 2000);
 });
 
+test("mesa dulce: lo que falta hoy (dátiles) no entra en el presupuesto ni en la grilla", async () => {
+  const { nombreFaltaHoy } = await import("./faltante-web");
+  const faltan = [{ etiqueta: "Dátiles" }];
+  const prods = [
+    { codigo: "LG-PASASCHOC-400", producto: "Pasas de uva con chocolate x 400 g", precio: 14000, contenido: 400 },
+    { codigo: "LG-DATIL-500", producto: "Dátiles con carozo x 500 g", precio: 7200, contenido: 500 },
+  ].filter((p) => !nombreFaltaHoy(p.producto, faltan));
+  const r = presupuestoMesa(8, prods);
+  assert.deepEqual(r.lineas.map((l) => l.codigo), ["LG-PASASCHOC-400"]);
+  assert.equal(r.total, 14000);
+  // Con la lista vacía, los dátiles vuelven solos.
+  assert.equal(nombreFaltaHoy("Dátiles con carozo x 500 g", []), false);
+});
+
 test("mayorista: escalera con piso de costo + 25% y −10% fijo en almendras, cajú, maní, banana y ciruelas", async () => {
   const { precioMayorista, topeEscalon } = await import("./mayorista-precios");
   // Sin problema de margen: escalera completa.

@@ -7,6 +7,7 @@ import { textoEntregaZona, umbralZona, zonaSinMinimo } from "@/lib/minimo-zona";
 import { textoComoPagar } from "@/lib/como-pagar";
 import { urlSitio } from "@/lib/sitio";
 import { GRUPOS, MESA_DULCE, presupuestoMesa } from "@/lib/mesa-dulce";
+import { comboConFaltante, nombreFaltaHoy } from "@/lib/faltante-web";
 import { EnlaceWhatsapp } from "@/components/Whatsapp";
 import { GrillaProductos, TarjetaCombo, Titulo, TituloSeccion } from "@/components/Tienda";
 
@@ -28,11 +29,14 @@ export default async function MesaDulceNavidad() {
     productosTienda({ where: { codigo: { in: codigos } } }),
     combosTienda({ slug: { in: ["mesa-navidena", "regalo-navideno"] } }),
   ]);
-  const ordenados = [...productos].sort((a, b) => codigos.indexOf(a.codigo) - codigos.indexOf(b.codigo));
+  // 30/11: sin dátiles, la página los ofrecía sueltos ($7.200, «Agregar») y en el presupuesto. Lo que falta hoy
+  // (SIN_STOCK_HOY, la misma lista del bot) no se ofrece ni se presupuesta; cuando vuelve, aparece solo.
+  const ordenados = productos.filter((p) => !nombreFaltaHoy(p.producto)).sort((a, b) => codigos.indexOf(a.codigo) - codigos.indexOf(b.codigo));
   const renglones = MESA_DULCE.filter((r) => ordenados.some((p) => p.codigo === r.codigo));
   const presupuestos = GRUPOS.map((n) => presupuestoMesa(n, ordenados));
-  const mesa = combos.find((c) => c.slug === "mesa-navidena" && c.disponible);
-  const otros = combos.filter((c) => c.disponible && c.slug !== "mesa-navidena");
+  const ofrecibles = combos.filter((c) => c.disponible && !comboConFaltante(c));
+  const mesa = ofrecibles.find((c) => c.slug === "mesa-navidena");
+  const otros = ofrecibles.filter((c) => c.slug !== "mesa-navidena");
   const gramosPersona = renglones.reduce((s, r) => s + r.gramosPorPersona, 0);
   const minimo = pesos(umbralZona(cfg));
   const sinMinimo = zonaSinMinimo(cfg);
