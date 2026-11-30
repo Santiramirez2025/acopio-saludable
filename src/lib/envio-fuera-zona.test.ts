@@ -238,3 +238,9 @@ test("«Ok» a una pregunta nuestra es un sí, no un gracias; «gracias» sigue 
   assert.equal(esAgradecimiento(["Gracias"], "Te paso el resumen."), true);
   assert.equal(esAgradecimiento(["ok, y el envío?"], "Te paso el resumen."), false);
 });
+
+test("30/11 Leonilde: cambiar un producto del pedido no es una lista de precios, y las muletillas no son productos", async () => {
+  const { listaDeProductos } = await import("./whatsapp-interactivo");
+  assert.deepEqual(listaDeProductos("Hola,son 1kg de Mix ,1kg de Castañas , y ahora se , cambia las nueces x los Dátiles. De  acuerdo..."), []);
+  assert.ok(!listaDeProductos("A cuánto las nueces, almendras, pasas, ósea viejas").some((p) => /sea/i.test(p)));
+});

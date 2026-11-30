@@ -869,6 +869,9 @@ export function listaDeProductos(texto: string): string[] {
   // «Consumo un mix de frutos secos que trae nuez, avellanas, almendras y cajú» describe UN mix hecho, no es una lista
   // (Cristian 18/11: se le cotizaron 4 kilos sueltos + mix de semillas y contestó «no me interesa si no es hecho el mix»).
   if (/\bm[ií]x(es)?\b[^\n.]{0,40}?\b(que|q|con)\s+(trae|tiene|tenga|lleva|viene)\b/i.test(sinEtiquetas)) return [];
+  // Cambiar un pedido no es pedir precios (Leonilde 30/11: «son 1kg de Mix, 1kg de Castañas, y ahora se, cambia las nueces
+  // x los Dátiles» salió como lista con «Ahora se — no lo tenemos» y el mix de semillas; se enojó «ya estoy mal con tantos cambios»).
+  if (/\b(cambi[aáeo]\w*|reemplaz\w*|en (lugar|vez) de|sac[aá](le|me)?)\b/i.test(sinEtiquetas)) return [];
   const limpio = sinEtiquetas
     .replace(/^[\s\S]*?(precios?|cu[aá]nto sale[n]?|cotiz[aá]me|necesito|quiero|busco)( saber)?( el| los)?( precios?)?( de| del)?\s*[:\-]?/i, (m) => (m.length < 80 ? "" : m))
     .replace(/\b(por|x)\s*(kg|kilo)\b/gi, "");
@@ -882,6 +885,8 @@ export function listaDeProductos(texto: string): string[] {
     .filter((p) => !/^¿?\s*(cu[aá]nto|cu[aá]ndo|d[oó]nde|c[oó]mo|qu[eé]|hacen|tienen|env[ií]an)\b/i.test(p))
     // «pero soy jubilada» habla de la persona, no es un producto (Beatriz 22/11: salió «Soy jubilada — no lo tenemos»).
     .filter((p) => !/^(soy|estoy|somos|vivo|tengo|me encanta[n]?|me gusta[n]?)\b/i.test(p))
+    // Muletillas y aclaraciones («ósea viejas», «ahora se», «no rancias»): Leonilde 30/11 recibió «Ósea viejas — no lo tenemos».
+    .filter((p) => !/^(o\s?sea|ósea|ahora|no|ya|de acuerdo|ok|dale|bueno|nada m[aá]s)\b/i.test(p))
     // «Precio por favor.....gracias» es cortesía, no un producto (Cristian 18/11: salió «— no lo tenemos»).
     .filter((p) => !(claves(p).length > 0 && palabrasDeRespaldo(p).length === 0));
   return partes.length >= 3 ? partes.slice(0, 15) : [];
