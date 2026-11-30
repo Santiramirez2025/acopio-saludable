@@ -189,3 +189,18 @@ test("cortarRazonamiento: no se le manda al cliente el razonamiento del modelo (
   assert.equal(cortarRazonamiento("Hmm, wait: I should ask"), "");
   assert.equal(cortarRazonamiento("Te lo llevamos el lunes. Note: she said Monday"), "Te lo llevamos el lunes.");
 });
+
+test("pulso: solo marca lo que pide una mano (sin respuesta del bot, o sí + dirección sin pedido)", async () => {
+  const { accionables } = await import("./pulso-ventas");
+  const ahora = Date.parse("2026-11-30T15:00:00Z");
+  const t = (min: number) => new Date(ahora - min * 60_000);
+  const charlas = [
+    { telefono: "1", nombre: "A", anuncio: true, mensajes: [{ de: "bot", texto: "¿De qué barrio sos?", fecha: t(30) }, { de: "cliente", texto: "Las Malvinas", fecha: t(10) }] },
+    { telefono: "2", nombre: "B", anuncio: true, mensajes: [{ de: "bot", texto: "¿Te lo armo?", fecha: t(30) }, { de: "cliente", texto: "Si dale", fecha: t(20) }, { de: "cliente", texto: "Salta 410", fecha: t(19) }, { de: "bot", texto: "¿A nombre de quién?", fecha: t(18) }] },
+    { telefono: "3", nombre: "C", anuncio: true, mensajes: [{ de: "cliente", texto: "Si", fecha: t(20) }, { de: "cliente", texto: "Salta 410", fecha: t(19) }, { de: "bot", texto: "Listo", fecha: t(18) }] },
+    { telefono: "4", nombre: "D", anuncio: true, mensajes: [{ de: "cliente", texto: "Ok, Salta 410", fecha: t(25) }, { de: "cliente", texto: "No gracias, más adelante", fecha: t(20) }, { de: "bot", texto: "Dale", fecha: t(19) }] },
+    { telefono: "5", nombre: "E", anuncio: true, mensajes: [{ de: "cliente", texto: "Hola", fecha: t(2) }] },
+  ];
+  const r = accionables(charlas, new Set(["3"]), ahora);
+  assert.deepEqual(r.map((x) => [x.telefono, x.motivo]), [["1", "sin_respuesta"], ["2", "quiere_comprar"]]);
+});

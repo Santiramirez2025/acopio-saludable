@@ -2,6 +2,7 @@
 //   GET ?que=pedidos                 → pedidos abiertos + entregados/cancelados de los últimos 7 días, con ítems y notas
 //   GET ?que=charlas&horas=24        → charlas de WhatsApp con movimiento en las últimas N horas (últimos 12 mensajes)
 //   GET ?que=charla&telefono=549…    → una charla entera (últimos 60 mensajes)
+//   GET ?que=pulso                   → solo las charlas que piden una mano YA (sin respuesta del bot, o «sí» + dirección sin pedido). Barato: si viene vacío, no hay nada que hacer.
 //   GET ?que=resumenes&horas=48      → una línea por charla: calor (caliente/tibio/frio/cliente), qué quiere y próximo paso
 //   POST { accion: "notas", id, notas, nota? } → corrige las notas del pedido (qué se cobra, cambios acordados)
 //   POST { accion: "item", id, producto, presentacion?, cantidad, precio, costo? } → suma al pedido un renglón sin código
@@ -121,7 +122,35 @@ export async function GET(req: Request) {
     return NextResponse.json({ telefono: tel, mensajes: ms.reverse() });
   }
 
-  return NextResponse.json({ error: "que = pedidos | charlas | charla" }, { status: 400 });
+  if (que === "pulso") {
+    const { accionables } = await import("@/lib/pulso-ventas");
+    const desde = new Date(Date.now() - 3 * 3_600_000);
+    const cs = await prisma.whatsappConversacion.findMany({
+      where: { ultimoMensaje: { gte: desde }, baja: false, NOT: { telefono: { in: ["5493515642516", "5493516147881"] } } },
+      select: { telefono: true, nombre: true, anuncioId: true, estado: true },
+      take: 300,
+    });
+    const tels = cs.map((c) => c.telefono);
+    const ms = tels.length
+      ? await prisma.$queryRaw<{ telefono: string; de: string; texto: string; fecha: Date }[]>`
+          SELECT "telefono", "de", "texto", "fecha" FROM (
+            SELECT "telefono", "de", "texto", "fecha", row_number() OVER (PARTITION BY "telefono" ORDER BY "fecha" DESC) AS r
+            FROM "WhatsappMensaje" WHERE "telefono" = ANY(${tels})
+          ) x WHERE r <= 10 ORDER BY "fecha" ASC`
+      : [];
+    const abiertos = tels.length
+      ? await prisma.order.findMany({ where: { telefono: { in: tels }, createdAt: { gte: new Date(Date.now() - 3 * 86_400_000) }, estado: { not: "CANCELADO" } }, select: { telefono: true } })
+      : [];
+    const charlas = cs.map((c) => ({ telefono: c.telefono, nombre: c.nombre, anuncio: !!c.anuncioId, mensajes: ms.filter((m) => m.telefono === c.telefono) }));
+    const hora = Date.now() - 3_600_000;
+    return NextResponse.json({
+      charlasUltimaHora: charlas.filter((c) => c.mensajes.some((m) => m.de === "cliente" && new Date(m.fecha).getTime() > hora)).length,
+      deAnuncioUltimaHora: charlas.filter((c) => c.anuncio && c.mensajes.some((m) => m.de === "cliente" && new Date(m.fecha).getTime() > hora)).length,
+      accionables: accionables(charlas, new Set(abiertos.map((o) => o.telefono))),
+    });
+  }
+
+  return NextResponse.json({ error: "que = pedidos | charlas | charla | pulso" }, { status: 400 });
 }
 
 export async function POST(req: Request) {
