@@ -23,7 +23,7 @@ test("el texto precargado del anuncio nombra el Trío", () => {
 
 test("sin IA, el Trío sale con precio, transferencia, link y la ciudad", () => {
   const t = textoComboSinIA({ combo: trio, conTransferencia: 22000, nombre: "Elizabeth", sinCargoDesde: 20000, sitio: "https://www.acopiosaludable.com", pesos })!;
-  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de dátiles con carozo y 1 kg de pasas de uva negras sin semilla: \$22\.000 pagando antes por transferencia, o \$24\.000 al recibir\./);
+  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$22\.000 pagando antes por transferencia, o \$24\.000 al recibir\./);
   assert.match(t, /carrito\?p=c-trio-de-frutos-secos\*1&utm_source=whatsapp/);
   assert.match(t, /¿De qué ciudad sos\? En Carlos Paz te lo llevamos sin cargo\./);
   assert.doesNotMatch(t, /perfecto|antes de pagar|Santiago/i);
@@ -57,6 +57,7 @@ test("sin IA, «¿qué frutos secos están en esos 3 kg?» se contesta con lo qu
   assert.equal(preguntaQueTraeElCombo("¿Qué precio tiene la nuez?", ofrecido), false);
   assert.equal(preguntaQueTraeElCombo("Hola, vi el video del Trío y lo quiero", []), false);
   const t = textoQueTraeSinIA({ combo: trio, nombre: "Rocío", pesos })!;
-  assert.equal(t, "Rocío, el Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de dátiles con carozo y 1 kg de pasas de uva negras sin semilla: $24.000 en total. ¿Te lo dejamos listo?");
+  // Mientras faltan los dátiles (SIN_STOCK_HOY) va la granola en su lugar.
+  assert.match(t, /^Rocío, el Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$24\.000 en total\. ¿Te lo dejamos listo\?$/);
   assert.doesNotMatch(t, /transferencia|perfecto|Santiago/i);
 });

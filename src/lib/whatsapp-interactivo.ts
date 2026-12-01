@@ -10,6 +10,7 @@
 // para un negocio?») va en texto, sin botones: con botones en cada mensaje la charla parecía un menú.
 
 import { imagenPresupuesto } from "./presupuesto-firma";
+import { traeFaltante } from "./galeria";
 import { faltaHoy } from "./stock-dia";
 import { esNombreDePila } from "./nombres-comunes";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
@@ -749,7 +750,7 @@ export function planVer(combos: { slug: string; nombre: string; precio: string; 
 
 /** «¿Qué trae?» de un combo: la lista completa y el botón para llevarlo. Fijo, sin modelo. */
 export function planTrae(c: { slug: string; nombre: string; precio: string; argumento: string; renglones: string[] }): Saliente[] {
-  const cuerpo = [`El combo ${c.nombre} trae:`, ...c.renglones.map((r) => `• ${r}`), "", `Todo por ${c.precio}${c.argumento ? ` (${c.argumento})` : ""} y ya llega a la compra mínima. ¿Lo querés así o te armamos uno a tu gusto?`].join("\n");
+  const cuerpo = [`El combo ${c.nombre} trae:`, ...c.renglones.map((r) => `• ${conReemplazo(r, "Granola tradicional, en lugar de los dátiles esta semana")}`), "", `Todo por ${c.precio}${c.argumento ? ` (${c.argumento})` : ""} y ya llega a la compra mínima. ¿Lo querés así o te armamos uno a tu gusto?`].join("\n");
   return [
     {
       tipo: "botones",
@@ -922,13 +923,19 @@ export function nombraElTrio(texto: string): boolean {
 type ItemCombo = { producto: { producto: string; presentacion: string }; cantidad: number };
 
 /** «1 kg de mix clásico con cajú y girasol, 1 kg de dátiles con carozo y 1 kg de pasas…» */
+/** 30/11 (Keka): mientras faltan los dátiles, el combo se describe con la granola que va en su lugar. */
+const EN_LUGAR_HOY = "granola tradicional, en lugar de los dátiles esta semana";
+function conReemplazo(texto: string, enLugar = EN_LUGAR_HOY): string {
+  return traeFaltante(texto) ? texto.replace(/d[aá]tiles?[^,(•]*/i, enLugar) : texto;
+}
+
 function listaQueTrae(items: ItemCombo[]): string {
   const trae = items
     .map((i) => {
       const cuanto = i.producto.presentacion.replace(/^x\s*/i, "").trim();
       const que = i.producto.producto.replace(/\s+x\s+\d.*$/i, "").trim();
       const q = que.charAt(0).toLowerCase() + que.slice(1);
-      return `${i.cantidad > 1 ? `${i.cantidad} x ` : ""}${cuanto ? `${cuanto} de ` : ""}${q}`;
+      return conReemplazo(`${i.cantidad > 1 ? `${i.cantidad} x ` : ""}${cuanto ? `${cuanto} de ` : ""}${q}`);
     })
     .filter(Boolean);
   return trae.length > 1 ? `${trae.slice(0, -1).join(", ")} y ${trae[trae.length - 1]}` : trae[0] ?? "";

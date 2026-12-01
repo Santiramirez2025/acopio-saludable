@@ -279,3 +279,11 @@ test("fotos: sin foto del Trío, el video del mix a quien viene del anuncio del 
   const vn = n.find((x) => /asi-armamos/.test(x.url));
   if (vn) assert.match(vn.pie, /\{precio:TG-MIXCG\} el kilo/);
 });
+
+test("30/11 Keka: «¿Qué trae?» no ofrece dátiles mientras faltan, dice la granola", async () => {
+  const { planTrae } = await import("./whatsapp-interactivo");
+  const [s] = planTrae({ slug: "despensa-4-kilos", nombre: "Despensa", precio: "$ 30.500", argumento: "", renglones: ["Avena arrollada fina (1 kg)", "Dátiles con carozo (1 kg)"] });
+  const cuerpo = (s as { cuerpo: string }).cuerpo;
+  assert.ok(!/Dátiles con carozo/.test(cuerpo), cuerpo);
+  assert.ok(/Granola tradicional, en lugar de los dátiles/.test(cuerpo), cuerpo);
+});
