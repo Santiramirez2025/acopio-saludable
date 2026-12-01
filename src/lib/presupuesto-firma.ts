@@ -105,3 +105,21 @@ export function imagenPresupuesto(p: { camino: string; renglones: string[]; tota
   });
   return url ? { tipo: "imagen", url, pie: `Tu presupuesto: ${total}` } : null;
 }
+
+/**
+ * 1/12 (Santiago, «cada presupuesto que mandamos con imagen cierra más»): el recordatorio de un carrito sin respuesta
+ * lleva arriba el presupuesto en imagen, sin envío (el envío ya se le dijo en la charla o se lo dice el bot).
+ */
+export async function imagenPresupuestoCamino(camino: string, ahora = Date.now()): Promise<{ tipo: "imagen"; url: string; pie: string } | null> {
+  if (!camino.startsWith("/carrito?p=")) return null;
+  const { cotizarCarrito } = await import("./tienda");
+  const { leerPedido } = await import("./pedido-enlace");
+  const cot = await cotizarCarrito(leerPedido(camino.replace(/^\/carrito\?p=/, "")));
+  const chat = lineasConPrecioChat(cot.lineas);
+  const renglones = chat.lineas.filter((l) => l.disponible).map((l) => renglonDeHoy(`${l.cantidad > 1 ? `${l.cantidad} x ` : ""}${l.nombre} — ${pesos(l.subtotal)}`));
+  if (!renglones.length || !sinFaltantes(renglones, camino)) return null;
+  const items = itemsDeRenglones(renglones);
+  const total = pesos(chat.lineas.filter((l) => l.disponible).reduce((a, l) => a + l.subtotal, 0));
+  const url = urlComprobanteSync({ t: "p", fecha: fechaLarga(ahora), items, total, entrega: entregaCorta(ahora) + " (Carlos Paz y zona)", pago: "Al recibir o por transferencia" });
+  return url ? { tipo: "imagen", url, pie: `Tu presupuesto: ${total}` } : null;
+}

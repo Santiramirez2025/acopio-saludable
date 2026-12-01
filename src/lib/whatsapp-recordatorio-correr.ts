@@ -7,6 +7,7 @@ import { cotizarCarrito } from "./tienda";
 import { leerPedido } from "./pedido-enlace";
 import { reemplazarCombos } from "./trio-sin-stock";
 import { lineasConPrecioChat } from "./precio-chat";
+import { imagenPresupuestoCamino } from "./presupuesto-firma";
 import { REEMPLAZO_HOY } from "./stock-dia";
 
 /** El combo que se propone a quien no armó nada (lo que más se vende para casa). */
@@ -65,6 +66,9 @@ export async function correrRecordatorios(ahora = new Date()): Promise<{ enHorar
     // Se reserva antes de mandar, con un id fijo por charla y último mensaje del cliente:
     // si dos corridas se pisan, solo una lo inserta y solo esa lo manda.
     if (!(await registrarRecordatorio(p.telefono, p.cliente, textoParaPanel(s)))) continue;
+    // 1/12: con carrito guardado, el presupuesto en imagen va arriba del recordatorio.
+    const foto = p.pedido?.startsWith("/carrito?p=") ? await imagenPresupuestoCamino(p.pedido).catch(() => null) : null;
+    if (foto) await enviarSaliente(p.telefono, foto).catch(() => false);
     if (await enviarSaliente(p.telefono, s)) enviados++;
     else fallidos++;
   }
