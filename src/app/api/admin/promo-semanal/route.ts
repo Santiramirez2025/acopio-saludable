@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { esAdmin } from "@/lib/admin-acceso";
-import { correrPromo, crearPlantillaPromo, guardarPromo, leerPromo, promoVigente } from "@/lib/promo-semanal";
+import { correrPromo, crearPlantillaPromo, guardarPromo, leerPromo, promoVigente, resultadosPromo } from "@/lib/promo-semanal";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -17,7 +17,8 @@ export async function GET() {
   const promo = await leerPromo();
   const sim = await correrPromo({ simular: true });
   const simLeads = await correrPromo({ simular: true, leads: true });
-  return NextResponse.json({ promo, vigente: promoVigente(promo), saldriaA: sim.candidatos ?? 0, nombres: sim.enviados.slice(0, 80), leads: simLeads.candidatos ?? 0, nombresLeads: simLeads.enviados.slice(0, 80), error: sim.error });
+  const resultados = await resultadosPromo().catch(() => []);
+  return NextResponse.json({ promo, vigente: promoVigente(promo), resultados, saldriaA: sim.candidatos ?? 0, nombres: sim.enviados.slice(0, 80), leads: simLeads.candidatos ?? 0, nombresLeads: simLeads.enviados.slice(0, 80), error: sim.error });
 }
 
 export async function POST(req: Request) {

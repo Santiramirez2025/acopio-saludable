@@ -238,3 +238,24 @@ export async function crearPlantillaPromo(imagenEjemplo: string, leads = false):
   });
   return { estado: res.status, cuerpo: await res.json().catch(() => null) };
 }
+
+/**
+ * 1/12 (Santiago: «medir cuántas ventas trae cada promo»): de los que recibieron la promo en los últimos `dias`,
+ * cuántos contestaron y cuántos hicieron un pedido en los 7 días siguientes. Separado clientes / leads.
+ */
+export async function resultadosPromo(dias = 7): Promise<{ grupo: string; enviados: number; contestaron: number; compraron: number; vendido: number }[]> {
+  const prisma = await db();
+  const filas = await prisma.$queryRaw<{ grupo: string; enviados: bigint; contestaron: bigint; compraron: bigint; vendido: number | null }[]>`
+    WITH env AS (
+      SELECT p."telefono", p."fecha", CASE WHEN p."texto" LIKE '%Nunca nos compró%' THEN 'leads' ELSE 'clientes' END AS grupo
+      FROM "WhatsappMensaje" p WHERE p."id" LIKE 'promo.%' AND p."fecha" > now() - (${dias} * interval '1 day')
+    )
+    SELECT e.grupo,
+      count(*) AS enviados,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = e."telefono" AND m."de" = 'cliente' AND m."fecha" > e."fecha" AND m."fecha" < e."fecha" + interval '3 days')) AS contestaron,
+      count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) = right(e."telefono", 10) AND o."estado" <> 'CANCELADO' AND o."createdAt" > e."fecha" AND o."createdAt" < e."fecha" + interval '7 days')) AS compraron,
+      (SELECT sum(o."total")::float FROM "Order" o JOIN env e2 ON right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) = right(e2."telefono", 10)
+         WHERE e2.grupo = e.grupo AND o."estado" <> 'CANCELADO' AND o."createdAt" > e2."fecha" AND o."createdAt" < e2."fecha" + interval '7 days') AS vendido
+    FROM env e GROUP BY e.grupo`;
+  return filas.map((f) => ({ grupo: f.grupo, enviados: Number(f.enviados), contestaron: Number(f.contestaron), compraron: Number(f.compraron), vendido: Math.round(f.vendido ?? 0) }));
+}
