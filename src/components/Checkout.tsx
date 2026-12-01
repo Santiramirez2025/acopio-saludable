@@ -17,6 +17,16 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
   const { lineas, listo, cotizacion } = useCarrito();
   const [provincia, setProvincia] = useState("");
   const [cp, setCp] = useState("");
+  const [ciudad, setCiudad] = useState("");
+  // 1/12: 4 de 4 que entraron al checkout se fueron en los datos, y 9 de cada 10 pedidos son de Carlos Paz.
+  // Un toque completa localidad, provincia y CP; el envío aparece solo. Se puede corregir a mano.
+  const soyDeCarlosPaz = () => {
+    setCiudad("Villa Carlos Paz");
+    if (provincias.includes("Córdoba")) setProvincia("Córdoba");
+    setCp("5152");
+    paso("checkout_atajo_zona");
+  };
+  const esAtajo = ciudad === "Villa Carlos Paz" && cp === "5152";
   const [envio, setEnvio] = useState<Envio | null>(null);
   const [opcionId, setOpcionId] = useState("");
   const [errorEnvio, setErrorEnvio] = useState("");
@@ -177,9 +187,14 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
 
         <fieldset className="rounded-xl border border-tierra-200 bg-white p-4">
           <legend className="px-1 font-display text-lg font-semibold">2. Entrega</legend>
+          {!esAtajo && (
+            <button type="button" onClick={soyDeCarlosPaz} className="mb-3 w-full rounded-lg border border-acopio-200 bg-acopio-50 px-3 py-2 text-left text-sm font-medium text-acopio-800">
+              📍 Soy de Villa Carlos Paz <span className="font-normal text-stone-600">· completar localidad y código postal</span>
+            </button>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label className="etiqueta" htmlFor="calle">Calle y número</label><input className="campo" id="calle" name="calle" autoComplete="street-address" required minLength={4} /></div>
-            <div><label className="etiqueta" htmlFor="ciudad">Localidad</label><input className="campo" id="ciudad" name="ciudad" autoComplete="address-level2" required /></div>
+            <div><label className="etiqueta" htmlFor="ciudad">Localidad</label><input className="campo" id="ciudad" name="ciudad" autoComplete="address-level2" required value={ciudad} onChange={(e) => setCiudad(e.target.value)} /></div>
             <div>
               <label className="etiqueta" htmlFor="provincia">Provincia</label>
               <select className="campo" id="provincia" required value={provincia} onChange={(e) => setProvincia(e.target.value)}>

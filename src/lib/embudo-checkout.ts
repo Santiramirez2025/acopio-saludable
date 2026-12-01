@@ -19,6 +19,7 @@ export const TRABAS_CHECKOUT = [
   "checkout_a_mp", // el pedido salió hacia Mercado Pago
   "checkout_transferencia", // el pedido salió por transferencia
   "checkout_whatsapp", // prefirió terminarlo por WhatsApp (caja de arriba o botón del resumen, 19/11)
+  "checkout_atajo_zona", // tocó «Soy de Carlos Paz» y se completaron localidad, provincia y CP (1/12)
 ] as const;
 
 export const EVENTOS_CHECKOUT: readonly string[] = [...PASOS_CHECKOUT, ...TRABAS_CHECKOUT];
@@ -43,6 +44,8 @@ export type EmbudoCheckout = {
   errorAlConfirmar: number;
   /** Se pasaron a WhatsApp desde el checkout con el pedido ya escrito (no es abandono: sigue en la charla). */
   pasaronAWhatsapp: number;
+  /** Tocaron «Soy de Carlos Paz» (localidad, provincia y CP en un toque). */
+  usaronAtajoZona: number;
   /** Cuántas sesiones se fueron en cada paso (entraron al paso y no pasaron al siguiente). */
   seVanEn: { paso: string; sesiones: number }[];
 };
@@ -75,6 +78,7 @@ export function embudoCheckout(sesiones: Iterable<Set<string>>): EmbudoCheckout 
     errorEnvio: cuenta("checkout_error_envio"),
     errorAlConfirmar: cuenta("checkout_error_pedido"),
     pasaronAWhatsapp: cuenta("checkout_whatsapp"),
+    usaronAtajoZona: cuenta("checkout_atajo_zona"),
     seVanEn: seVanEn.map((x) => ({ paso: x.paso === "entrar" ? "datos (entró y no completó)" : `después de ${x.paso}`, sesiones: x.sesiones })),
   };
 }
