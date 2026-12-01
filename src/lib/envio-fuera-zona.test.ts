@@ -287,3 +287,19 @@ test("30/11 Keka: «¿Qué trae?» no ofrece dátiles mientras faltan, dice la g
   assert.ok(!/Dátiles con carozo/.test(cuerpo), cuerpo);
   assert.ok(/Granola tradicional, en lugar de los dátiles/.test(cuerpo), cuerpo);
 });
+
+test("1/12 Myriam: el Trío no se describe con dátiles mientras faltan", async () => {
+  const { sinDatilesEnElTrio } = await import("./atencion-reglas");
+  assert.equal(
+    sinDatilesEnElTrio("El Trío de frutos secos son 3 kilos (mix con cajú, dátiles y pasas) por $24.000.", true),
+    "El Trío de frutos secos son 3 kilos (mix con cajú, pasas y granola) por $24.000.",
+  );
+  assert.equal(
+    sinDatilesEnElTrio("El Trío trae 1 kg de mix con cajú y girasol, 1 kg de dátiles y 1 kg de pasas: 3 kilos por $24.000", true),
+    "El Trío trae 1 kg de mix con cajú y girasol, 1 kg de pasas y 1 kg de granola: 3 kilos por $24.000",
+  );
+  const sin = "El Trío esta semana va sin dátiles: mix, pasas y granola.";
+  assert.equal(sinDatilesEnElTrio(sin, true), sin);
+  assert.equal(sinDatilesEnElTrio("Los dátiles salen $8.000 el kilo", true), "Los dátiles salen $8.000 el kilo");
+  assert.equal(sinDatilesEnElTrio("El Trío: mix, dátiles y pasas", false), "El Trío: mix, dátiles y pasas");
+});

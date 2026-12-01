@@ -210,3 +210,14 @@ export function cortarRazonamiento(texto: string): string {
   if (!m) return texto;
   return texto.slice(0, m.index).replace(/[\s/·-]+$/, "").trim();
 }
+
+/**
+ * 1/12 (Myriam): con los dátiles en falta, el modelo igual copió el aviso («mix con cajú, dátiles y pasas»).
+ * Mientras falten, el Trío se nombra con la granola que va en su lugar. Puro: recibe si faltan.
+ */
+export function sinDatilesEnElTrio(texto: string, faltanDatiles: boolean): string {
+  if (!faltanDatiles || !/d[aá]til/i.test(texto) || !/tr[ií]o/i.test(texto) || /sin d[aá]tiles|en lugar de los d[aá]tiles/i.test(texto)) return texto;
+  return texto
+    .replace(/,?\s*(1 kg de |1 de )?d[aá]tiles( con carozo)?( \(1 kg\))?\s*y\s*(1 kg de |1 de )?pasas( de uva)?/gi, (_m, a, _b, _c, d, e) => `, ${d ?? a ?? ""}pasas${e ?? ""} y ${a || d ? "1 kg de " : ""}granola`)
+    .replace(/(1 kg de |1 de )d[aá]tiles( con carozo)?/gi, "$1granola");
+}
