@@ -264,7 +264,6 @@ test("30/11 presupuesto en imagen: firmado, sin dátiles y solo con envío cotiz
   assert.equal(c?.total, "$ 34.000");
   assert.equal(c?.items.length, 2);
   assert.equal(await leerComprobante(u.searchParams.get("d"), "falsa"), null);
-  assert.equal(imagenPresupuesto({ camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos — $ 24.000"], total: "$ 24.000", envio }), null);
   assert.equal(imagenPresupuesto({ camino: "/carrito?p=p-2*1", renglones: ["Dátiles con carozo x 1 kg — $ 8.000"], total: "$ 8.000", envio }), null);
   assert.equal(imagenPresupuesto({ camino: "/carrito?p=p-1*1", renglones: ["Mix — $ 11.500"], total: "$ 11.500", envio: { ...envio, costo: null } }), null);
   delete process.env.COMPROBANTE_SECRETO;
@@ -313,4 +312,13 @@ test("1/12 promo pistachos: medio kilo $24.000, el kilo $45.000, solo hasta el 6
   assert.equal(precioPromoCantidad("LG-PISTACHO-250", 1, 14600, d), null);
   assert.equal(precioPromoCantidad("LG-PISTACHO-250", 2, 14600, new Date("2026-12-08T12:00:00-03:00")), null);
   assert.equal(precioPromoCantidad("LG-NUEZ", 2, 14600, d), null);
+});
+
+test("1/12: el Trío con granola sí va en presupuesto/recibo en imagen, con el nombre de hoy", async () => {
+  process.env.COMPROBANTE_SECRETO = "prueba";
+  const { imagenPresupuesto, renglonDeHoy } = await import("./presupuesto-firma");
+  assert.equal(renglonDeHoy("Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"), "Trío de frutos secos (mix, pasas y granola) — $ 24.000");
+  const envio = { costo: 3000, lugar: "Villa Carlos Paz", alRecibir: true, zonaPropia: true, totalConEnvio: "$ 27.000" };
+  assert.ok(imagenPresupuesto({ camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"], total: "$ 24.000", envio }));
+  delete process.env.COMPROBANTE_SECRETO;
 });

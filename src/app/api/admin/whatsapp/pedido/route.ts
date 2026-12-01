@@ -16,6 +16,9 @@ import { leerPedido } from "@/lib/pedido-enlace";
 import { guardarPedido } from "@/lib/whatsapp-memoria";
 import { urlSitio } from "@/lib/sitio";
 import { esRetiro } from "@/lib/envio-whatsapp";
+import { imagenRecibo } from "@/lib/presupuesto-firma";
+import { enviarSaliente } from "@/lib/whatsapp-cloud";
+import { registrarSalida } from "@/lib/whatsapp-memoria";
 
 export const dynamic = "force-dynamic";
 
@@ -37,5 +40,15 @@ export async function POST(req: Request) {
   });
   if (s("direccion") || s("horario")) await completarEntrega(pedido.id, { direccion: s("direccion"), horario: s("horario") });
   await guardarPedido(telefono, `orden:${pedido.id}`);
-  return NextResponse.json({ ok: true, pedido: numeroPedido(pedido.id), id: pedido.id, total: Number(pedido.total), link: `${urlSitio()}/pedido/${pedido.token}` });
+  // 1/12 (Santiago: «el presupuesto por imagen queda mucho mejor»): el pedido que carga el equipo también le llega
+  // al cliente como recibo en imagen (sin dátiles mientras faltan). Con { recibo: false } no se manda.
+  let recibo = false;
+  if (b.recibo !== false) {
+    const img = await imagenRecibo(pedido, camino, s("nombre"), medio, s("lugar"), Number.isFinite(Number(b.costoEnvio)) && b.costoEnvio !== "" ? Number(b.costoEnvio) : null).catch(() => null);
+    if (img && (await enviarSaliente(telefono, img).catch(() => false))) {
+      recibo = true;
+      await registrarSalida(telefono, "persona", `[Foto] ${img.pie}`).catch(() => undefined);
+    }
+  }
+  return NextResponse.json({ ok: true, pedido: numeroPedido(pedido.id), id: pedido.id, total: Number(pedido.total), recibo, link: `${urlSitio()}/pedido/${pedido.token}` });
 }

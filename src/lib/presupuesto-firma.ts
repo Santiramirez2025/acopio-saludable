@@ -5,6 +5,8 @@ import { fechaLarga, itemsDeRenglones, type Comprobante } from "./presupuesto-im
 import { traeFaltante } from "./galeria";
 import { avisoReparto } from "./salida-reparto";
 import { urlSitio } from "./sitio";
+import { REEMPLAZO_HOY } from "./stock-dia";
+import { lineasConPrecioChat } from "./precio-chat";
 import { pesos } from "./precios";
 
 const secreto = () => process.env.COMPROBANTE_SECRETO || process.env.NEXTAUTH_SECRET || "";
@@ -32,8 +34,54 @@ export function entregaCorta(ms: number): string {
  * Mira los nombres y los combos del carrito («c-trio-de-frutos-secos»).
  */
 export function sinFaltantes(textos: string[], camino = ""): boolean {
-  const combos = [...camino.matchAll(/c-([a-z0-9-]+)/g)].map((m) => m[1]);
-  return !traeFaltante(textos.join(" "), combos);
+  // 1/12: el Trío se vende con granola en lugar de los dátiles (REEMPLAZO_HOY): ese sí va, con el nombre de hoy.
+  const combos = [...camino.matchAll(/c-([a-z0-9-]+)/g)].map((m) => m[1]).filter((c) => !REEMPLAZO_HOY[c]);
+  return !traeFaltante(textos.map(renglonDeHoy).join(" "), combos);
+}
+
+/** «Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $24.000» → «Trío de frutos secos (mix, pasas y granola) — $24.000» mientras va con reemplazo. */
+export function renglonDeHoy(r: string): string {
+  if (!/tr[ií]o de frutos secos/i.test(r) || !REEMPLAZO_HOY["trio-de-frutos-secos"]) return r;
+  return r.replace(/(tr[ií]o de frutos secos)\s*·[^—]*?(?=\s*—|$)/i, "$1 (mix, pasas y granola)");
+}
+
+/**
+ * El recibo en imagen de un pedido recién creado (bot o equipo). null si no corresponde (sin secreto, con faltantes).
+ * 1/12: también para los pedidos que carga el equipo (antes solo salía en los que cerraba el bot).
+ */
+export async function imagenRecibo(
+  pedido: { id: number; total: unknown; envioCobrado: unknown },
+  camino: string,
+  nombre: string | null,
+  medio: "TRANSFERENCIA" | "AL_RECIBIR",
+  lugar: string,
+  costoEnvio: number | null,
+  ahora = Date.now(),
+): Promise<{ tipo: "imagen"; url: string; pie: string } | null> {
+  const { cotizarCarrito } = await import("./tienda");
+  const { leerPedido } = await import("./pedido-enlace");
+  const { numeroPedido } = await import("./pedidos");
+  const cot = await cotizarCarrito(leerPedido(camino.replace(/^\/carrito\?p=/, "")));
+  const chat = lineasConPrecioChat(cot.lineas);
+  const renglones = chat.lineas.filter((l) => l.disponible).map((l) => renglonDeHoy(`${l.cantidad > 1 ? `${l.cantidad} x ` : ""}${l.nombre} — ${pesos(l.subtotal)}`));
+  if (!renglones.length || !sinFaltantes(renglones, camino)) return null;
+  const items = itemsDeRenglones(renglones);
+  if (!items.length) return null;
+  const envioCobrado = Number(pedido.envioCobrado);
+  const cordoba = /c[oó]rdoba|malague|calera|allende/i.test(lugar);
+  const n = (nombre ?? "").trim().split(/\s+/)[0];
+  const url = urlComprobanteSync({
+    t: "r",
+    nro: numeroPedido(pedido.id),
+    para: n && /^[\p{L}]{2,}$/u.test(n) && !/cliente/i.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : undefined,
+    fecha: fechaLarga(ahora),
+    items,
+    envio: envioCobrado > 0 ? pesos(envioCobrado) : costoEnvio === 0 ? "Sin cargo" : undefined,
+    total: pesos(Number(pedido.total)),
+    entrega: medio === "AL_RECIBIR" ? (cordoba ? "En el viaje a Córdoba" : entregaCorta(ahora)) : "Cuando se acredite el pago",
+    pago: medio === "AL_RECIBIR" ? "Al recibir, efectivo o transferencia" : "Transferencia",
+  });
+  return url ? { tipo: "imagen", url, pie: `Tu pedido ${numeroPedido(pedido.id)}` } : null;
 }
 
 type EnvioP = { costo: number | null; lugar?: string; alRecibir?: boolean; zonaPropia?: boolean; propia?: boolean; totalConEnvio: string | null };
@@ -41,8 +89,9 @@ type EnvioP = { costo: number | null; lugar?: string; alRecibir?: boolean; zonaP
 /** El presupuesto en imagen para un pedido ya cotizado con envío. null si no corresponde (sin secreto, sin precios, con faltantes). */
 export function imagenPresupuesto(p: { camino: string; renglones: string[]; total: string; envio?: EnvioP | null }, ahora = Date.now()): { tipo: "imagen"; url: string; pie: string } | null {
   if (!p.envio || p.envio.costo === null) return null;
-  const items = itemsDeRenglones(p.renglones);
-  if (!items.length || !sinFaltantes(p.renglones, p.camino)) return null;
+  const renglones = p.renglones.map(renglonDeHoy);
+  const items = itemsDeRenglones(renglones);
+  if (!items.length || !sinFaltantes(renglones, p.camino)) return null;
   const total = p.envio.totalConEnvio ?? p.total;
   const cordoba = Boolean(p.envio.propia && !p.envio.zonaPropia && (p.envio.costo ?? 0) > 0) || /c[oó]rdoba|malague|calera/i.test(p.envio.lugar ?? "");
   const url = urlComprobanteSync({
