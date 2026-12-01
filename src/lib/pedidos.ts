@@ -19,7 +19,7 @@ import { enviarEmail, escaparHtml } from "./email";
 import { SITIO, urlSitio } from "./sitio";
 import { buscarPagosDelPedido, mpConfigurado } from "./mercadopago";
 import { linkSeguimiento } from "./envios/seguimiento";
-import { decisionPagoMp, ErrorPedido, envioQueSeCobra, listaDeCompra, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
+import { AL_RECIBIR_MAX_ABIERTOS_POR_TEL, decisionPagoMp, ErrorPedido, envioQueSeCobra, listaDeCompra, medioPagoWeb, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
 import { beneficioRecomendacion } from "./recomendacion-db";
 import { ORDEN_PROVEEDORES, PROVEEDORES, proveedorDe } from "./proveedores";
 
@@ -129,14 +129,26 @@ async function guardarOrigen(id: number, origen: string): Promise<void> {
 
 export async function crearPedido(args: { lineas?: unknown; cliente?: unknown; envioOpcionId?: unknown; medioPago?: unknown; origen?: unknown; mpDisponible: boolean }): Promise<Order> {
   const cliente = validarCliente(args.cliente);
-  const medioPago = args.medioPago === "MERCADOPAGO" || args.medioPago === "TRANSFERENCIA" ? args.medioPago : null;
-  if (!medioPago) throw new ErrorPedido("Elegí cómo querés pagar");
-  if (medioPago === "MERCADOPAGO" && !args.mpDisponible) throw new ErrorPedido("Mercado Pago no está disponible en este momento. Elegí transferencia.");
+  // Primero se valida lo básico (sin envío); «al recibir» se confirma contra la opción de envío cotizada acá abajo.
+  medioPagoWeb(args.medioPago, "propia", args.mpDisponible);
   const cfg = await leerConfig();
   const prep = await prepararEnvio(args.lineas, cliente.cp, cliente.provincia, cfg);
   if (!prep.cotizacion.puedePagar) throw new ErrorPedido(`El pedido no llega a la compra mínima de ${pesos(prep.cotizacion.compraMinima)} para tu zona`);
   const opcion = prep.opciones.find((o) => o.id === args.envioOpcionId);
   if (!opcion) throw new ErrorPedido("Esa opción de envío ya no está disponible. Volvé a elegir el envío.");
+  const medioPago = medioPagoWeb(args.medioPago, opcion.modalidad, args.mpDisponible);
+  if (medioPago === "AL_RECIBIR") {
+    const fin = telefonoFin(cliente.telefono);
+    const abiertos = await prisma.order.findMany({
+      where: { medioPago: "AL_RECIBIR", estado: "PENDIENTE_PAGO", createdAt: { gte: new Date(Date.now() - 3 * 86_400_000) } },
+      select: { telefono: true },
+      orderBy: { id: "desc" },
+      take: 200,
+    });
+    if (abiertos.filter((o: { telefono: string }) => telefonoFin(o.telefono) === fin).length >= AL_RECIBIR_MAX_ABIERTOS_POR_TEL) {
+      throw new ErrorPedido("Ya tenés pedidos para pagar al recibir esperando entrega. Escribinos por WhatsApp y lo sumamos a esos.");
+    }
+  }
 
   const subtotal = prep.cotizacion.subtotal;
   const origenCrudo = typeof args.origen === "string" ? args.origen : "";
@@ -312,7 +324,9 @@ async function avisarPedidoRecibido(pedido: Order, cfg: Config) {
   const pago =
     pedido.medioPago === "TRANSFERENCIA"
       ? `<p>Para confirmarlo, transferí <b>${pesos(Number(pedido.total))}</b>${cfg.transferenciaDatos ? ` a:</p><pre style="background:#f3ebdd;padding:12px;border-radius:8px;white-space:pre-wrap">${escaparHtml(cfg.transferenciaDatos)}</pre>` : ". Te pasamos los datos de la cuenta por WhatsApp.</p>"}`
-      : `<p>Total: <b>${pesos(Number(pedido.total))}</b>. Si todavía no pagaste, podés hacerlo desde el enlace de abajo.</p>`;
+      : pedido.medioPago === "AL_RECIBIR"
+        ? `<p>Total: <b>${pesos(Number(pedido.total))}</b>. Lo pagás cuando te llega, en efectivo o por transferencia. Te escribimos por WhatsApp para coordinar la entrega.</p>`
+        : `<p>Total: <b>${pesos(Number(pedido.total))}</b>. Si todavía no pagaste, podés hacerlo desde el enlace de abajo.</p>`;
   await enviarEmail({
     para: pedido.email,
     asunto: `Recibimos tu pedido ${numeroPedido(pedido.id)}`,
