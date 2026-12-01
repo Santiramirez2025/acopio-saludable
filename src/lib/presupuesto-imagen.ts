@@ -65,6 +65,18 @@ async function firma(datos: string, secreto: string): Promise<string> {
   return b64url(s).slice(0, 22);
 }
 
+/**
+ * Compara dos firmas sin cortar en el primer carácter distinto (Rodri 1/12): con `!==` el tiempo de
+ * respuesta dice cuántos caracteres del principio acertó quien prueba firmas. Sin node:crypto porque
+ * la ruta corre en edge.
+ */
+export function igualesTiempoConstante(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
+}
+
 const secretoDe = () => process.env.COMPROBANTE_SECRETO || process.env.NEXTAUTH_SECRET || "";
 
 /** La URL pública de la imagen, o null si no hay secreto configurado. */
@@ -77,7 +89,7 @@ export async function urlComprobante(c: Comprobante, base: string, secreto = sec
 /** Lee y verifica los datos de la URL. null si la firma no coincide o los datos no sirven. */
 export async function leerComprobante(d: string | null, s: string | null, secreto = secretoDe()): Promise<Comprobante | null> {
   if (!d || !s || !secreto || d.length > 6000) return null;
-  if ((await firma(d, secreto)) !== s) return null;
+  if (!igualesTiempoConstante(await firma(d, secreto), s)) return null;
   try {
     const c = JSON.parse(new TextDecoder().decode(desdeB64url(d))) as Comprobante;
     if ((c.t !== "p" && c.t !== "r") || !Array.isArray(c.items) || !c.items.length || typeof c.total !== "string") return null;
