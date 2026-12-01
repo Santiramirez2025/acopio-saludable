@@ -36,7 +36,7 @@ export type Insumo = { nombre: string; detalle: string; costo: number; precio: n
 // 29/11 noche (Santiago): «que sea entretenido y lindo para que le quieran sacar fotos, sin que se escape el precio».
 // Lo lindo sale de colores y papel, no de cajas: el total de insumos sigue en $35.000 (la balanza baja a $10.000).
 export const INSUMOS_KIT: Insumo[] = [
-  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 6000, precio: 10000 }, // SF-400: $5.200 a $12.900 por mayor
+  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 7600, precio: 10000 }, // SF-400 Advenco (tienda oficial ML, 4,7★ con 13.882 opiniones): $6.650 + 2 pilas AAA ~$950 (30/11)
   { nombre: "100 bolsas transparentes 30 × 40", detalle: "para el kilo y los combos: se ve lo que comprás", costo: 6000, precio: 7500 },
   { nombre: "100 bolsas transparentes 20 × 30", detalle: "para las de 500 g", costo: 4000, precio: 5000 },
   { nombre: "200 precintos de color", detalle: "verde y amarillo, en vez del negro de ferretería", costo: 3000, precio: 4000 },
