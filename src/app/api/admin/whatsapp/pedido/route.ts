@@ -19,6 +19,9 @@ import { esRetiro } from "@/lib/envio-whatsapp";
 import { imagenRecibo } from "@/lib/presupuesto-firma";
 import { enviarSaliente } from "@/lib/whatsapp-cloud";
 import { registrarSalida } from "@/lib/whatsapp-memoria";
+import { cotizarCarrito } from "@/lib/tienda";
+import { ErrorPedido } from "@/lib/pedido-calculos";
+import { errorNoVendibles, renglonesNoVendibles } from "@/lib/pedido-equipo";
 
 export const dynamic = "force-dynamic";
 
@@ -30,14 +33,19 @@ export async function POST(req: Request) {
   const camino = s("camino");
   if (!telefono || !camino.startsWith("/carrito?p=")) return NextResponse.json({ error: "Faltan teléfono o pedido" }, { status: 400 });
   const medio = s("medio") === "AL_RECIBIR" ? "AL_RECIBIR" : "TRANSFERENCIA";
+  const lineas = leerPedido(camino.slice("/carrito?p=".length));
+  // 1/12 (Mari, fruta escurrida): lo que no se puede vender hoy se dice con nombre, antes de crear (antes: 500 o renglón perdido).
+  const noVendibles = renglonesNoVendibles(lineas, (await cotizarCarrito(lineas)).lineas);
+  if (noVendibles.length) return NextResponse.json({ error: errorNoVendibles(noVendibles), noVendibles }, { status: 422 });
   const pedido = await crearPedidoWhatsapp({
-    lineas: leerPedido(camino.slice("/carrito?p=".length)),
+    lineas,
     medioPago: medio,
     nombre: s("nombre"),
     telefono,
     envio: { lugar: s("lugar") || "A confirmar", costo: Number.isFinite(Number(b.costoEnvio)) && b.costoEnvio !== "" ? Number(b.costoEnvio) : null, retiro: esRetiro(b) },
     mayoristaPct: Number(b.mayoristaPct) || 0,
-  });
+  }).catch((e: unknown) => (e instanceof ErrorPedido ? e : Promise.reject(e)));
+  if (pedido instanceof ErrorPedido) return NextResponse.json({ error: pedido.message }, { status: 422 });
   if (s("direccion") || s("horario")) await completarEntrega(pedido.id, { direccion: s("direccion"), horario: s("horario") });
   await guardarPedido(telefono, `orden:${pedido.id}`);
   // 1/12 (Santiago: «el presupuesto por imagen queda mucho mejor»): el pedido que carga el equipo también le llega

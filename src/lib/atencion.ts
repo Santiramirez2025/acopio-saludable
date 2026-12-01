@@ -59,7 +59,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { sinPerfecto } from "./sin-perfecto";
 import { textoSalidaReparto } from "./salida-reparto";
-import { respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
+import { montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
 
 const SALUD =
   "Entiendo, y qué bueno que te estés cuidando 💚 Sobre salud no te puedo aconsejar, eso lo ve mejor tu médico o nutricionista. " +
@@ -628,7 +628,7 @@ export async function atender(e: Entrada): Promise<void> {
         const monto =
           orden.medioPago === "TRANSFERENCIA"
             ? Number(orden.total)
-            : sub - base + (precioTransferencia(base, cfg.descuentoTransferenciaPct) ?? base) + Number(orden.envioCobrado);
+            : montoTransferenciaAlRecibir({ subtotal: sub, base, baseConDescuento: precioTransferencia(base, cfg.descuentoTransferenciaPct) ?? base, envio: Number(orden.envioCobrado), descuento: Number(orden.descuento), total: Number(orden.total) });
         const pn = e.nombre ? primerNombre(e.nombre) : null;
         const quien = pn ? `, ${pn}` : "";
         // 26/11 (María Ilda, AS-00180): en la zona y el viaje a Córdoba se paga al recibir; «te transfiero» no es «mandame el CVU ya».

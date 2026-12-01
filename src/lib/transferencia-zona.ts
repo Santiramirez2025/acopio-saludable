@@ -20,6 +20,17 @@ export function respuestaTransferencia(c: { zona: ZonaTipo; pidioDatos: boolean 
   return c.pidioDatos ? "datos_sin_apuro" : "al_recibir";
 }
 
+/**
+ * Monto a transferir de un pedido AL_RECIBIR. 1/12 (AS-00208, Cerrador 16:13): el panel decía $41.600 (Trío a $24.000
+ * por el anuncio + chía + mix de semillas + envío) y al pasar el alias el bot dijo «Son $46.400»: recalculaba desde el
+ * subtotal de lista (Trío a $30.000) y se olvidaba del descuento guardado en el pedido (precio del anuncio, promo por
+ * cantidad). Ahora ese descuento se resta, y nunca se pide más que el total del pedido.
+ */
+export function montoTransferenciaAlRecibir(c: { subtotal: number; base: number; baseConDescuento: number; envio: number; descuento: number; total: number }): number {
+  const calculado = c.subtotal - c.base + c.baseConDescuento + c.envio - Math.max(0, c.descuento);
+  return Math.min(calculado, c.total);
+}
+
 /** «Te transfiero» en la zona: se paga por transferencia cuando llega, sin alias ahora. */
 export function textoTransferirAlRecibir(c: { quien: string; monto: string; pedido: string }): string {
   return `Dale${c.quien}, lo pagás por transferencia cuando te lo llevamos: ${c.monto} (pedido ${c.pedido}). En el momento te pasamos el alias, no hace falta que transfieras antes 🙌`;
