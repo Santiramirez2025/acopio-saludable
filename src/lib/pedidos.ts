@@ -1,3 +1,4 @@
+import { precioPromoCantidad } from "./precio-chat";
 import { envioPedidoWhatsapp } from "./envio-whatsapp";
 import { randomBytes } from "node:crypto";
 import { MARCA, campaniaEnMensajes } from "./origen-web";
@@ -411,6 +412,12 @@ export async function crearPedidoWhatsapp(a: {
     const anuncio24 = /24[.,]?000/.test(charla[0]?.anuncioTitulo ?? "");
     const dicho24 = anuncio24 || (await prisma.whatsappMensaje.count({ where: { telefono: a.telefono, de: { in: ["bot", "persona"] }, fecha: { gte: new Date(Date.now() - 14 * 86_400_000) }, texto: { contains: "24.000" } } }).catch(() => 0)) > 0;
     if (dicho24) respetoTrio = (trioLinea.precioUnitario - 24000) * trioLinea.cantidad;
+  }
+  // 1/12: promo por cantidad (pistachos: medio kilo $24.000, el kilo $45.000), ver precio-chat.ts.
+  for (const l of cotizacion.lineas) {
+    if (l.tipo !== "producto") continue;
+    const promo = precioPromoCantidad(l.id, l.cantidad, l.precioUnitario);
+    if (promo !== null && promo < l.precioUnitario * l.cantidad) respetoTrio += l.precioUnitario * l.cantidad - promo;
   }
   const descuento = redondear2(calc.descuento + respetoTrio);
   const total = redondear2(calc.total - respetoTrio);

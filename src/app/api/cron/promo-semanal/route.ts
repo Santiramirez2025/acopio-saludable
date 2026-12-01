@@ -8,9 +8,14 @@ import { conRegistro } from "@/lib/salud";
 import { correrPromo } from "@/lib/promo-semanal";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function GET(req: Request) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  return NextResponse.json(await conCandado("promo-semanal", () => conRegistro("promo-semanal", () => correrPromo())));
+  // 1/12: después de los clientes, los que escribieron y nunca compraron (otra plantilla; ver candidatosLeads).
+  return NextResponse.json(
+    await conCandado("promo-semanal", () =>
+      conRegistro("promo-semanal", async () => ({ clientes: await correrPromo(), leads: await correrPromo({ leads: true }) })),
+    ),
+  );
 }

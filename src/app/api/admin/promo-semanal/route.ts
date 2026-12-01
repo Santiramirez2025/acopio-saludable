@@ -16,7 +16,8 @@ export async function GET() {
   if (!(await esAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const promo = await leerPromo();
   const sim = await correrPromo({ simular: true });
-  return NextResponse.json({ promo, vigente: promoVigente(promo), saldriaA: sim.candidatos ?? 0, nombres: sim.enviados.slice(0, 80), error: sim.error });
+  const simLeads = await correrPromo({ simular: true, leads: true });
+  return NextResponse.json({ promo, vigente: promoVigente(promo), saldriaA: sim.candidatos ?? 0, nombres: sim.enviados.slice(0, 80), leads: simLeads.candidatos ?? 0, nombresLeads: simLeads.enviados.slice(0, 80), error: sim.error });
 }
 
 export async function POST(req: Request) {
@@ -26,20 +27,27 @@ export async function POST(req: Request) {
     if (!b.titulo || !b.contexto || !b.hasta) return NextResponse.json({ error: "faltan titulo, contexto o hasta" }, { status: 400 });
     if (b.titulo.length > 120) return NextResponse.json({ error: "el título va en el mensaje: máximo 120 caracteres" }, { status: 400 });
     let imagen = b.imagen;
+    let imagenLeads = b.imagenLeads;
+    if (b.imagenLeadsBase64) {
+      const bytes = Buffer.from(b.imagenLeadsBase64.replace(/^data:[^,]+,/, ""), "base64");
+      imagenLeads = (await put(`promos/promo-leads-${b.hasta}-${Date.now()}.jpg`, bytes, { access: "public", contentType: "image/jpeg", addRandomSuffix: false })).url;
+    }
     if (b.imagenBase64) {
       const bytes = Buffer.from(b.imagenBase64.replace(/^data:[^,]+,/, ""), "base64");
       const subida = await put(`promos/promo-${b.hasta}-${Date.now()}.jpg`, bytes, { access: "public", contentType: "image/jpeg", addRandomSuffix: false });
       imagen = subida.url;
     }
     if (!imagen?.startsWith("https://")) return NextResponse.json({ error: "falta la gráfica (imagen https o imagenBase64)" }, { status: 400 });
-    return NextResponse.json(await guardarPromo({ titulo: b.titulo, contexto: b.contexto, hasta: b.hasta, camino: b.camino, imagen }));
+    return NextResponse.json(await guardarPromo({ titulo: b.titulo, contexto: b.contexto, hasta: b.hasta, camino: b.camino, imagen, ...(imagenLeads ? { imagenLeads } : {}) }));
   }
   if (b.accion === "plantilla") {
     const p = await leerPromo();
     if (!p?.imagen) return NextResponse.json({ error: "primero guardá una promo con su gráfica" }, { status: 400 });
-    return NextResponse.json(await crearPlantillaPromo(p.imagen));
+    const leads = b.leads === "1" || (b as Record<string, unknown>).leads === true;
+    return NextResponse.json(await crearPlantillaPromo((leads && p.imagenLeads) || p.imagen, leads));
   }
-  if (b.accion === "probar" && b.telefono) return NextResponse.json(await correrPromo({ solo: b.telefono.replace(/\D/g, "") }));
-  if (b.accion === "enviar") return NextResponse.json(await correrPromo());
+  const aLeads = b.leads === "1" || (b as Record<string, unknown>).leads === true;
+  if (b.accion === "probar" && b.telefono) return NextResponse.json(await correrPromo({ solo: b.telefono.replace(/\D/g, ""), leads: aLeads }));
+  if (b.accion === "enviar") return NextResponse.json(await correrPromo({ leads: aLeads }));
   return NextResponse.json({ error: "accion: guardar | plantilla | probar | enviar" }, { status: 400 });
 }

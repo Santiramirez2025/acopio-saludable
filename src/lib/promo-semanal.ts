@@ -20,8 +20,16 @@ export const BOTON_AHORA_NO = "Ahora no";
 export const BOTON_NO_PROMOS = "No me manden promos";
 export const CUERPO_PROMO =
   "¡Hola {{1}}! Te escribimos de Acopio Saludable: esta semana tenemos {{2}}. Te lo llevamos a tu casa como la vez pasada. ¿Te guardo uno?";
+// 1/12 (Santiago: «a cada persona que se contactó con nosotros le vamos a enviar cada tanto algo, de por vida… lo que
+// vendemos ahora no paga la publicidad»): la misma promo, con otra plantilla, a los que escribieron y nunca compraron.
+export const PLANTILLA_PROMO_LEADS = "acopio_promo_leads_v1";
+export const CUERPO_PROMO_LEADS =
+  "¡Hola {{1}}! Te escribimos de Acopio Saludable, de Villa Carlos Paz: esta semana tenemos {{2}}. Te lo llevamos a tu casa en Carlos Paz y la zona. ¿Te guardo uno?";
 const GRAPH = "https://graph.facebook.com/v21.0";
 const TOPE = 80;
+const TOPE_LEADS = 60;
+// Clientes con reclamo o bloqueados: nunca una promo (orden 15 y reglas de Santiago).
+const NUNCA = ["5493515642516", "5493516147881"];
 const ARCHIVO = "promos/semana.json";
 
 export type Promo = {
@@ -31,6 +39,8 @@ export type Promo = {
   contexto: string;
   /** Gráfica (https) que va arriba del mensaje. */
   imagen: string;
+  /** Gráfica para los que nunca compraron (opcional; si falta, va la misma). Ej.: el medio kilo, más fácil de probar. */
+  imagenLeads?: string;
   /** Carrito armado, ej. /carrito?p=TG-NUEZ*1 (opcional). */
   camino?: string;
   /** Hasta cuándo vale (AAAA-MM-DD). Pasada esa fecha no sale. */
@@ -89,15 +99,43 @@ export async function candidatosPromo(): Promise<Candidato[]> {
     LIMIT ${TOPE}`;
 }
 
-export function textoPromo(nombre: string, p: Promo): string {
+/**
+ * Los que escribieron alguna vez y nunca recibieron un pedido. Mismos cuidados que la promo a clientes, más:
+ * - nunca con un pedido abierto (Santiago 1/12: «las ventas que no entregamos todavía no le mandamos nada»);
+ * - nunca a quien dijo que no, que se equivocó o que no le escriban (NO_QUIERE), ni a quien pidió la baja;
+ * - ni a quien escribió hace menos de 7 días: a esos los atienden la gráfica del día siguiente y la reactivación.
+ * Dos promos seguidas sin respuesta y no se le manda más hasta que vuelva a escribir.
+ */
+export async function candidatosLeads(): Promise<Candidato[]> {
+  const prisma = await db();
+  return prisma.$queryRaw<Candidato[]>`
+    SELECT c."telefono", c."nombre" FROM "WhatsappConversacion" c
+    WHERE c."baja" = false AND c."prospecto" IS NULL AND c."telefono" ~ '^[0-9]+$' AND c."estado" <> 'persona'
+      AND NOT (c."telefono" = ANY(${NUNCA}))
+      AND EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente')
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente' AND m."fecha" > now() - interval '7 days')
+      -- Nunca le entregamos nada (los clientes van por la promo de clientes) y no tiene ningún pedido abierto.
+      AND NOT EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) = right(c."telefono", 10) AND o."estado" <> 'CANCELADO')
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" n WHERE n."telefono" = c."telefono" AND n."id" LIKE 'promo-no.%')
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'
+                        AND m."texto" ~* '(no ped[ií]|un error|me confund|no gracias|no, gracias|no me interesa|no quiero|no me escrib|no me manden|dame de baja|^ *baja *$|no estoy interesad|equivocad|deja de|dejen de|molest)')
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%' AND p."fecha" > now() - interval '6 days')
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND a."de" IN ('bot', 'persona') AND a."fecha" > now() - interval '2 days')
+      AND (SELECT count(*) FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%'
+             AND p."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch')) < 2
+    ORDER BY c."ultimoMensaje" DESC
+    LIMIT ${TOPE_LEADS}`;
+}
+
+export function textoPromo(nombre: string, p: Promo, leads = false): string {
   return (
-    `[Promo semanal] ${CUERPO_PROMO.replace("{{1}}", nombre).replace("{{2}}", p.titulo)} ` +
+    `[Promo semanal] ${(leads ? CUERPO_PROMO_LEADS : CUERPO_PROMO).replace("{{1}}", nombre).replace("{{2}}", p.titulo)} ` +
     `[Botones: ${BOTON_SI} · ${BOTON_AHORA_NO} · ${BOTON_NO_PROMOS}] ` +
-    `[Para el vendedor: ${p.contexto}${p.camino ? ` · carrito: ${p.camino}` : ""} · vale hasta el ${p.hasta}. Si dice que sí, armá el pedido con eso y confirmá la dirección de la vez pasada.]`
+    `[Para el vendedor: ${p.contexto}${p.camino ? ` · carrito: ${p.camino}` : ""} · vale hasta el ${p.hasta}. ${leads ? "Nunca nos compró: si dice que sí, armá el pedido y pedile la dirección." : "Si dice que sí, armá el pedido con eso y confirmá la dirección de la vez pasada."}]`
   );
 }
 
-async function enviarPlantilla(tel: string, nombre: string, p: Promo): Promise<{ ok: boolean; error?: string }> {
+async function enviarPlantilla(tel: string, nombre: string, p: Promo, leads = false): Promise<{ ok: boolean; error?: string }> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return { ok: false, error: "faltan WHATSAPP_TOKEN o WHATSAPP_PHONE_ID" };
@@ -109,10 +147,10 @@ async function enviarPlantilla(tel: string, nombre: string, p: Promo): Promise<{
       to: tel,
       type: "template",
       template: {
-        name: PLANTILLA_PROMO,
+        name: leads ? PLANTILLA_PROMO_LEADS : PLANTILLA_PROMO,
         language: { code: "es_AR" },
         components: [
-          { type: "header", parameters: [{ type: "image", image: { link: p.imagen } }] },
+          { type: "header", parameters: [{ type: "image", image: { link: (leads && p.imagenLeads) || p.imagen } }] },
           { type: "body", parameters: [{ type: "text", text: nombre }, { type: "text", text: p.titulo }] },
         ],
       },
@@ -123,20 +161,21 @@ async function enviarPlantilla(tel: string, nombre: string, p: Promo): Promise<{
 }
 
 /** Manda la promo de la semana. Con `solo`, a ese número nada más (prueba), salteando los filtros. */
-export async function correrPromo(opts: { solo?: string; simular?: boolean } = {}): Promise<{ enviados: string[]; fallidos: number; error?: string; candidatos?: number }> {
+export async function correrPromo(opts: { solo?: string; simular?: boolean; leads?: boolean } = {}): Promise<{ enviados: string[]; fallidos: number; error?: string; candidatos?: number }> {
   const p = await leerPromo();
   if (!promoVigente(p)) return { enviados: [], fallidos: 0, error: "no hay promo vigente de esta semana" };
-  const lista = opts.solo ? [{ telefono: opts.solo, nombre: null }] : await candidatosPromo();
+  const leads = Boolean(opts.leads);
+  const lista = opts.solo ? [{ telefono: opts.solo, nombre: null }] : leads ? await candidatosLeads() : await candidatosPromo();
   if (opts.simular) return { enviados: lista.map((c) => c.nombre ?? c.telefono.slice(-4)), fallidos: 0, candidatos: lista.length };
   const enviados: string[] = [];
   let fallidos = 0;
   let error: string | undefined;
   for (const c of lista) {
     const nombre = primerNombre(c.nombre) || "¿cómo estás?";
-    const r = await enviarPlantilla(c.telefono, nombre, p);
+    const r = await enviarPlantilla(c.telefono, nombre, p, leads);
     if (r.ok) {
       const prisma = await db();
-      await prisma.$executeRaw`INSERT INTO "WhatsappMensaje" ("id", "telefono", "de", "texto") VALUES (${`promo.${c.telefono}.${Date.now()}`}, ${c.telefono}, 'bot', ${textoPromo(nombre, p)})`;
+      await prisma.$executeRaw`INSERT INTO "WhatsappMensaje" ("id", "telefono", "de", "texto") VALUES (${`promo.${c.telefono}.${Date.now()}`}, ${c.telefono}, 'bot', ${textoPromo(nombre, p, leads)})`;
       enviados.push(c.nombre ?? c.telefono.slice(-4));
     } else {
       fallidos++;
@@ -167,7 +206,7 @@ export function esMensajeDeOferta(ultimoNuestro: string | null | undefined): boo
 }
 
 /** Crea la plantilla en Meta con la gráfica de ejemplo (la subida reanudable da el «handle» que pide Meta). */
-export async function crearPlantillaPromo(imagenEjemplo: string): Promise<unknown> {
+export async function crearPlantillaPromo(imagenEjemplo: string, leads = false): Promise<unknown> {
   const token = process.env.WHATSAPP_TOKEN;
   const waba = process.env.WHATSAPP_WABA_ID;
   const app = process.env.WHATSAPP_APP_ID;
@@ -187,12 +226,12 @@ export async function crearPlantillaPromo(imagenEjemplo: string): Promise<unknow
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: JSON.stringify({
-      name: PLANTILLA_PROMO,
+      name: leads ? PLANTILLA_PROMO_LEADS : PLANTILLA_PROMO,
       language: "es_AR",
       category: "MARKETING",
       components: [
         { type: "HEADER", format: "IMAGE", example: { header_handle: [sub.h] } },
-        { type: "BODY", text: CUERPO_PROMO, example: { body_text: [["Ana", "nuez mariposa a $15.900 el kilo (antes $18.500)"]] } },
+        { type: "BODY", text: leads ? CUERPO_PROMO_LEADS : CUERPO_PROMO, example: { body_text: [["Ana", "nuez mariposa a $15.900 el kilo (antes $18.500)"]] } },
         { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: BOTON_SI }, { type: "QUICK_REPLY", text: BOTON_AHORA_NO }, { type: "QUICK_REPLY", text: BOTON_NO_PROMOS }] },
       ],
     }),

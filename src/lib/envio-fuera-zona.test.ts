@@ -303,3 +303,14 @@ test("1/12 Myriam: el Trío no se describe con dátiles mientras faltan", async 
   assert.equal(sinDatilesEnElTrio("Los dátiles salen $8.000 el kilo", true), "Los dátiles salen $8.000 el kilo");
   assert.equal(sinDatilesEnElTrio("El Trío: mix, dátiles y pasas", false), "El Trío: mix, dátiles y pasas");
 });
+
+test("1/12 promo pistachos: medio kilo $24.000, el kilo $45.000, solo hasta el 6/12", async () => {
+  const { precioPromoCantidad } = await import("./precio-chat");
+  const d = new Date("2026-12-02T12:00:00-03:00");
+  assert.equal(precioPromoCantidad("LG-PISTACHO-250", 2, 14600, d), 24000);
+  assert.equal(precioPromoCantidad("LG-PISTACHO-250", 4, 14600, d), 45000);
+  assert.equal(precioPromoCantidad("LG-PISTACHO-250", 6, 14600, d), 69000);
+  assert.equal(precioPromoCantidad("LG-PISTACHO-250", 1, 14600, d), null);
+  assert.equal(precioPromoCantidad("LG-PISTACHO-250", 2, 14600, new Date("2026-12-08T12:00:00-03:00")), null);
+  assert.equal(precioPromoCantidad("LG-NUEZ", 2, 14600, d), null);
+});
