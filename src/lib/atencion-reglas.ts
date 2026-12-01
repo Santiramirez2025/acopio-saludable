@@ -221,3 +221,25 @@ export function sinDatilesEnElTrio(texto: string, faltanDatiles: boolean): strin
     .replace(/,?\s*(1 kg de |1 de )?d[aá]tiles( con carozo)?( \(1 kg\))?\s*y\s*(1 kg de |1 de )?pasas( de uva)?/gi, (_m, a, _b, _c, d, e) => `, ${d ?? a ?? ""}pasas${e ?? ""} y ${a || d ? "1 kg de " : ""}granola`)
     .replace(/(1 kg de |1 de )d[aá]tiles( con carozo)?/gi, "$1granola");
 }
+
+/**
+ * 1/12 (Laura Olmos): «no consumimos pasas» → el bot ofreció «higos negros o nuez mariposa» y cerró «la nuez va en
+ * lugar de las pasas, y el precio queda en $24.000». Pasas $5.900/kg contra nuez $24.500/kg: el Trío se vendía
+ * abajo del costo (costo del Trío $17.509 + ~$14.100 de diferencia). Detecta un cambio de algo barato por algo caro
+ * que no nombra ninguna diferencia de precio. Puro: el vendedor, si da true, pide la respuesta de nuevo.
+ */
+const CARO = "(nuez|nueces|almendras?|casta[ñn]as? de caj[uú]|caj[uú] w4|pistachos?|higos?|avellanas?|macadamias?)";
+const BARATO = "(pasas|granola|avena|semillas|girasol|man[ií]|d[aá]tiles)";
+const CAMBIO_CARO = [
+  new RegExp(`${CARO}[^.?!\\n]{0,40}\\b(en lugar de|en vez de|reemplaz\\w*)\\b[^.?!\\n]{0,25}${BARATO}`, "i"),
+  new RegExp(`\\b(cambi\\w*|reemplaz\\w*)\\s+(las|la|el|los)?\\s*${BARATO}[^.?!\\n]{0,15}\\bpor\\b[^.?!\\n]{0,40}${CARO}`, "i"),
+];
+export function cambioCaroSinDiferencia(texto: string): boolean {
+  if (!CAMBIO_CARO.some((r) => r.test(texto))) return false;
+  if (/diferencia|\bsuma(n|r)?\b|\bsube\b|\bm[aá]s caro|\+\s*\$/i.test(texto)) return false;
+  // Si ya da un total más alto que el combo (por ejemplo $42.600), el precio cambió: no es el error.
+  const montos = [...texto.matchAll(/\$\s?(\d{1,3}(?:\.\d{3})+|\d{4,})/g)].map((m) => Number(m[1].replace(/\./g, "")));
+  return !montos.some((n) => n > 30000);
+}
+export const NOTA_CAMBIO_CARO =
+  "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. Si vale más, el precio es el del combo + (precio por kilo del que entra − precio por kilo del que sale), redondeado a la centena, con buscar_productos. Mejor todavía: ofrecé otro combo que no traiga lo que no quiere (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";

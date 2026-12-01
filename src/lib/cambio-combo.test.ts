@@ -1,0 +1,22 @@
+// 1/12 (Laura Olmos): el bot cambió 1 kg de pasas ($5.900) por 1 kg de nuez ($24.500) y dejó el Trío en $24.000.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cambioCaroSinDiferencia } from "./atencion-reglas";
+
+test("1/12 Laura: nuez en lugar de pasas al mismo precio se detecta", () => {
+  assert.ok(cambioCaroSinDiferencia("Dale, Laura. La nuez mariposa va en lugar de las pasas, y el precio queda en $24.000. ¿De qué barrio sos así te digo el envío?"));
+  assert.ok(cambioCaroSinDiferencia("Dale, Laura. Podemos cambiar las pasas por higos negros o nuez mariposa, así no llevás uvas. ¿Cuál te sirve más?"));
+  assert.ok(cambioCaroSinDiferencia("Te pongo almendras en vez de los dátiles, mismo precio. ¿Te lo dejo listo?"));
+});
+
+test("cambios correctos o de Santiago no se tocan", () => {
+  // La granola en lugar de los dátiles es la regla de la semana.
+  assert.ok(!cambioCaroSinDiferencia("Esta semana el Trío va con 1 kg de mix con cajú y girasol, 1 kg de pasas y 1 kg de granola en lugar de dátiles. Sale $24.000."));
+  // Con la diferencia dicha, está bien.
+  assert.ok(!cambioCaroSinDiferencia("Con nuez en lugar de pasas queda en $42.600, más $3.000 de envío. ¿Te sirve?"));
+  assert.ok(!cambioCaroSinDiferencia("Se puede cambiar las pasas por nuez, se suma la diferencia: $18.600. ¿Te sirve?"));
+  // El Trío con su mix con cajú no es un cambio.
+  assert.ok(!cambioCaroSinDiferencia("El Trío trae 1 kg de mix con cajú y girasol, 1 kg de pasas y 1 kg de granola: $24.000. ¿De qué barrio sos?"));
+  // Más barato por más caro no aplica al revés (pasas en lugar de nuez baja el costo).
+  assert.ok(!cambioCaroSinDiferencia("Van pasas en lugar de la nuez, mismo precio."));
+});
