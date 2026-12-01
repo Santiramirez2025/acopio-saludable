@@ -20,3 +20,19 @@ test("cambios correctos o de Santiago no se tocan", () => {
   // Más barato por más caro no aplica al revés (pasas en lugar de nuez baja el costo).
   assert.ok(!cambioCaroSinDiferencia("Van pasas en lugar de la nuez, mismo precio."));
 });
+
+test("1/12 Ana: nuez o cajú en el Trío suma $14.000 (Trío $38.000) y no se marca", () => {
+  assert.ok(!cambioCaroSinDiferencia("Con nuez en lugar de pasas el Trío queda en $38.000, más $3.000 de envío. ¿Te lo dejo listo?"));
+  assert.ok(!cambioCaroSinDiferencia("Se puede: cajú en lugar de la granola suma $14.000, el Trío queda en $38.000. ¿Te sirve?"));
+  // Al mismo precio sigue siendo el error.
+  assert.ok(cambioCaroSinDiferencia("Te pongo cajú en lugar de la granola y queda en $24.000. ¿Te sirve?"));
+});
+
+test("1/12 Ana: la regla del Trío está en el prompt y en la nota", async () => {
+  const { NOTA_CAMBIO_CARO } = await import("./atencion-reglas");
+  assert.match(NOTA_CAMBIO_CARO, /\$14\.000/);
+  assert.match(NOTA_CAMBIO_CARO, /\$38\.000/);
+  const { readFileSync } = await import("node:fs");
+  const prompt = readFileSync(new URL("./vendedor.ts", import.meta.url), "utf8");
+  assert.match(prompt, /el Trío queda en \$38\.000/);
+});

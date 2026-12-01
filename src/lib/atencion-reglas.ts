@@ -228,7 +228,7 @@ export function sinDatilesEnElTrio(texto: string, faltanDatiles: boolean): strin
  * abajo del costo (costo del Trío $17.509 + ~$14.100 de diferencia). Detecta un cambio de algo barato por algo caro
  * que no nombra ninguna diferencia de precio. Puro: el vendedor, si da true, pide la respuesta de nuevo.
  */
-const CARO = "(nuez|nueces|almendras?|casta[ñn]as? de caj[uú]|caj[uú] w4|pistachos?|higos?|avellanas?|macadamias?)";
+const CARO = "(nuez|nueces|almendras?|casta[ñn]as? de caj[uú]|caj[uú] w4|(?<!mix con )(?<!mix tropical con )caj[uú]|pistachos?|higos?|avellanas?|macadamias?)";
 const BARATO = "(pasas|granola|avena|semillas|girasol|man[ií]|d[aá]tiles)";
 const CAMBIO_CARO = [
   new RegExp(`${CARO}[^.?!\\n]{0,40}\\b(en lugar de|en vez de|reemplaz\\w*)\\b[^.?!\\n]{0,25}${BARATO}`, "i"),
@@ -242,4 +242,4 @@ export function cambioCaroSinDiferencia(texto: string): boolean {
   return !montos.some((n) => n > 30000);
 }
 export const NOTA_CAMBIO_CARO =
-  "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. Si vale más, el precio es el del combo + (precio por kilo del que entra − precio por kilo del que sale), redondeado a la centena, con buscar_productos. Mejor todavía: ofrecé otro combo que no traiga lo que no quiere (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";
+  "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. En el Trío, nuez o cajú en lugar de pasas o granola: +$14.000, el Trío queda en $38.000. Otro cambio por algo que vale más: el precio del combo + (precio por kilo del que entra − precio por kilo del que sale), redondeado a la centena, con buscar_productos. Mejor todavía: ofrecé otro combo que no traiga lo que no quiere (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";
