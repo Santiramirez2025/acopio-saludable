@@ -66,3 +66,11 @@ test("datos completos: nombre, email válido y WhatsApp de 8 dígitos o más", (
 test("los eventos del checkout son nombres que acepta /api/medicion (letras y guion bajo)", () => {
   for (const e of EVENTOS_CHECKOUT) assert.match(e, /^checkout_[a-z_]+$/);
 });
+
+test("el atajo «Soy de Carlos Paz» se cuenta aparte y no cambia los pasos (1/12)", () => {
+  const r = embudoCheckout([s("iniciar_compra", "checkout_atajo_zona"), s("iniciar_compra", "checkout_datos", "checkout_atajo_zona", "checkout_envio"), s("iniciar_compra")]);
+  assert.equal(r.usaronAtajoZona, 2);
+  assert.equal(r.entraron, 3);
+  assert.equal(r.vieronEnvio, 1);
+  assert.ok(EVENTOS_CHECKOUT.includes("checkout_atajo_zona"));
+});
