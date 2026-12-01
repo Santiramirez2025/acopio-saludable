@@ -279,6 +279,17 @@ test("fotos: sin foto del Trío, el video del mix a quien viene del anuncio del 
   if (vn) assert.match(vn.pie, /\{precio:TG-MIXCG\} el kilo/);
 });
 
+test("1/12 Noelia y «🥰»: «Son 3 kilos por $24.000» sin decir «Trío» tampoco lleva el video con $11.500 el kilo", () => {
+  for (const respuesta of [
+    "¡Hola! Son 3 kilos por $24.000: mix con cajú y girasol, pasas y granola esta semana (en lugar de dátiles). ¿De qué ciudad sos?",
+    "Hola Noelia. Son 3 kilos (mix con cajú, pasas y granola) por $24.000, más $3.000 de envío en Carlos Paz. ¿Sos de Carlos Paz?",
+  ]) {
+    const f = fotosOportunas({ faltantes: [{ etiqueta: "dátiles" }], entrante: "Hola. ¿Puedo obtener más información sobre esto?", respuesta, historial: [] as never });
+    const v = f.find((x) => /asi-armamos/.test(x.url));
+    if (v) assert.doesNotMatch(v.pie, /el kilo|\{precio:/, respuesta);
+  }
+});
+
 test("30/11 Keka: «¿Qué trae?» no ofrece dátiles mientras faltan, dice la granola", async () => {
   const { planTrae } = await import("./whatsapp-interactivo");
   const [s] = planTrae({ slug: "despensa-4-kilos", nombre: "Despensa", precio: "$ 30.500", argumento: "", renglones: ["Avena arrollada fina (1 kg)", "Dátiles con carozo (1 kg)"] });

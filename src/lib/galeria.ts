@@ -393,7 +393,10 @@ function fotosOportunasSinTope(a: { entrante: string; respuesta: string; combos?
     // 30/11 (revisión de calidad: Alejandro, Claudio, Alicia, Bety, Liliana): sin dátiles la foto del Trío no sale y a quien
     // viene del anuncio «$24.000 = 3 kilos» le llegaba primero «Mix clásico… $11.500 el kilo»: otro precio antes del Trío.
     // Si la respuesta habla del Trío, el video va sin el precio por kilo.
-    const pieFinal = archivo.includes("asi-armamos") && /\btr[ií]o\b/i.test(a.respuesta) ? pie.split(" · ")[0] : pie;
+    // 1/12 (calidad: Noelia, «🥰»): «Son 3 kilos por $24.000: mix, pasas y granola» no dice «Trío» y el video salía con
+    // «$11.500 el kilo». «3 kilos» o «$24.000» también es hablar del Trío.
+    const hablaDelTrio = /\btr[ií]o\b|\b3 ?(kg|kilos)\b|\$\s?24\.000/i.test(a.respuesta);
+    const pieFinal = archivo.includes("asi-armamos") && hablaDelTrio ? pie.split(" · ")[0] : pie;
     if (re.test(a.entrante) || (conPrecio && re.test(a.respuesta))) return fotos.length ? [fotos[0], { url: archivo, pie: pieFinal }] : [{ url: archivo, pie: pieFinal }];
   }
   return fotos;
