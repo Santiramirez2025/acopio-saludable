@@ -333,3 +333,10 @@ test("1/12: el Trío con granola sí va en presupuesto/recibo en imagen, con el 
   assert.ok(imagenPresupuesto({ camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"], total: "$ 24.000", envio }));
   delete process.env.COMPROBANTE_SECRETO;
 });
+
+test("1/12 Señor Guía: el próximo viaje a Córdoba es martes o viernes, nunca el miércoles", async () => {
+  const { proximoViajeCordoba } = await import("./salida-reparto");
+  assert.equal(proximoViajeCordoba(new Date("2026-12-01T20:00:00-03:00").getTime()), "el viernes 4/12");
+  assert.equal(proximoViajeCordoba(new Date("2026-12-03T10:00:00-03:00").getTime()), "mañana viernes 4/12");
+  assert.equal(proximoViajeCordoba(new Date("2026-12-05T10:00:00-03:00").getTime()), "el martes 8/12");
+});

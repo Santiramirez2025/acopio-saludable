@@ -50,6 +50,21 @@ export function proximoRepartoTrasHoy(ahoraMs: number): string {
  * «si pagás antes de las 15, hoy lo tenés»). Las instrucciones dicen la regla, pero el modelo no sabe qué día ni qué
  * hora es: esta nota se la dice en cada mensaje.
  */
+/** Próximo viaje a Córdoba (martes y viernes), siempre después de hoy: «el viernes 4/12». Puro. */
+export function proximoViajeCordoba(ahoraMs: number): string {
+  const local = new Date(ahoraMs - AR_MS);
+  for (let salto = 1; salto <= 7; salto++) {
+    const d = new Date(local.getTime() + salto * 86_400_000);
+    if (d.getUTCDay() === 2 || d.getUTCDay() === 5) return `${salto === 1 ? "mañana" : "el"} ${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  }
+  return "el martes";
+}
+
+/** 1/12 (Señor Guía, Yofre Norte): el bot le prometió «mañana miércoles» a Córdoba capital. Córdoba va en el viaje. */
+export function notaViajeCordoba(ahoraMs: number): string {
+  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje de los martes y viernes desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}. A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje.)`;
+}
+
 export function notaRepartoDeHoy(ahoraMs: number): string {
   const local = new Date(ahoraMs - AR_MS);
   const hoy = DIAS[local.getUTCDay()];

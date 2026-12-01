@@ -19,7 +19,7 @@ import { claves, palabrasDeRespaldo } from "./lista-palabras";
 import { bloqueLeccionesVendedor } from "./organico";
 import { bloqueTemporada } from "./temporada";
 import { leerConfig } from "./config";
-import { notaPedidoEnCamino, notaRepartoDeHoy, plazoZonaPropia, proximoRepartoTrasHoy } from "./salida-reparto";
+import { notaPedidoEnCamino, notaRepartoDeHoy, notaViajeCordoba, plazoZonaPropia, proximoRepartoTrasHoy } from "./salida-reparto";
 import { prisma } from "./prisma";
 import { SALUDO_GENERAL } from "./whatsapp-saludo";
 import { catalogo, comboPedidoAgotado, hallarCombos, hallarProductos, hallarSinStock } from "./asistente-catalogo";
@@ -880,7 +880,7 @@ export async function responderComoVendedor(
   // el bot prometía «sale hoy» y «el reparto de las 16» porque no sabía qué día era.
   {
     const ultimo = mensajes[mensajes.length - 1];
-    ultimo.content = `${notaRepartoDeHoy(Date.now())}\n\n${ultimo.content}`;
+    ultimo.content = `${notaRepartoDeHoy(Date.now())}\n${notaViajeCordoba(Date.now())}\n\n${ultimo.content}`;
     // Si su pedido ya salió en el reparto, eso manda sobre la nota del día (16/11: Graciela AS-85 canceló porque el
     // bot le dijo «sale mañana» con el pedido en la camioneta).
     if (ctx.ordenId) {
