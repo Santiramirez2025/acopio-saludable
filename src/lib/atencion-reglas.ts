@@ -243,3 +243,19 @@ export function cambioCaroSinDiferencia(texto: string): boolean {
 }
 export const NOTA_CAMBIO_CARO =
   "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. En el Trío, nuez o cajú en lugar de pasas o granola: +$14.000, el Trío queda en $38.000. Otro cambio por algo que vale más: el precio del combo + (precio por kilo del que entra − precio por kilo del que sale), redondeado a la centena, con buscar_productos. Mejor todavía: ofrecé otro combo que no traiga lo que no quiere (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";
+
+/** La charla queda para después o la respuesta ya es una despedida: no se le cuelga «¿Me pasás calle y número…?». */
+export function cierraLaCharla(entrante: string, respuesta: string): boolean {
+  return /\b(chau|por ahora no|m[aá]s adelante|despu[eé]s (te|le) (escribo|aviso|llamo)|te aviso|le aviso|te escribo|ya no me interesa|no me interesa|no[\s.,!]+gracias|otra oportunidad|otro momento|por ahora nada|ahora no|solo los? agend[eé]|despu[eé]s me comunico|consulto y (te )?contesto|cuando vaya|otro d[ií]a|lo pienso|lo charlo|le pregunto|te confirmo|prefiero (pasar|ir|comprar|retirar)|pas(o|ar) (a buscar|por)|ir a comprar|me gusta ir|(que|cuando) cobre|dame unos d[ií]as)\b/i.test(entrante)
+    // 23/11: Monica («prefiero pasar a buscar yo») recibió dos veces la despedida del bot + «¿Me pasás calle y número…?». Si la respuesta ya es una despedida, no se le cuelga la pregunta.
+    || /\b(cuando (quieras|quieran|necesites|puedas|llegues|lo combines)|si m[aá]s adelante|gracias por (escribir|la charla)|no pasa nada|que tengas? (una )?(linda|buena)|que disfrutes|gracias por (la|tu) compra|buen viaje|buenas noches)\b/i.test(respuesta)
+    // 25/11 noche: Romina («Gracias a vos!!! Saludos!!») y Roberto («Te llamo cuando esté en Carlos Paz») recibieron la despedida + la pregunta de cierre pegada.
+    || /\b(te llamo|los? llamo|saludos|gracias a (vos|ustedes)|ya (lo )?combino|te aviso|les aviso|vemos (el|y)|hasta (luego|ma[ñn]ana|pronto))\b/i.test(entrante)
+    // 27/11 (Bety: «Buen finde para ustedes también» / «Bendiciones») → le llegó «¿De qué barrio o ciudad sos?» pegado a la despedida.
+    || /\b(bendicion(es)?|buen (finde|fin de semana|d[ií]a)|igualmente|un abrazo|besos|nos hablamos|cuando me organice)\b/i.test(entrante)
+    || /\b(nos escrib[ií]s|cuando te organices|buen finde|igual para vos)\b/i.test(respuesta)
+    // 2/12 (calidad: Eva «Después te respondo», Virginia «Cuando lo defina te lo digo»): les llegó «¿Me pasás calle y número…?»
+    // pegado a «tomate el tiempo». Lo deja para después o la respuesta ya lo despide → sin pregunta de cierre.
+    || /\b(despu[eé]s (te|le|les) (respondo|contesto|digo|confirmo)|te lo digo|cuando lo (defina|decida|piense)|(me|nos) (estar[eé] |estaremos )?comunic(o|amos|ando|ar[eé])|lo veo y te|m[aá]s tarde te)\b/i.test(entrante)
+    || /\b(t[oó]mate (el|tu)|t[oó]mese (el|su)|cuando quiera|cuando lo tengas)\b/i.test(respuesta);
+}

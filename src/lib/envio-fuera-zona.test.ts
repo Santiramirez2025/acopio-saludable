@@ -357,3 +357,15 @@ test("cerrador: se dispara con el botón, la duda, la traba o pedir una persona"
   assert.ok(pideHumano("puedo hablar con el dueño?"));
   assert.ok(!pideHumano("es para una persona mayor? no, para mi"));
 });
+
+// 2/12 (calidad: Eva y Virginia): lo dejaron para después y el bot les colgó «¿Me pasás calle y número…?».
+import { cierraLaCharla } from "./atencion-reglas";
+test("2/12: «después te respondo» / «cuando lo defina te lo digo» no reciben la pregunta de cierre", () => {
+  assert.ok(cierraLaCharla("Después  te respondo  querido", "Dale, Eva, tómese su tiempo. Cuando quiera me escribe y lo armamos."));
+  assert.ok(cierraLaCharla("Cuando lo defina te lo digo!!!!", "Dale, Virginia, tomate el tiempo que necesites."));
+  assert.ok(cierraLaCharla("mañana me estaré comunicando", "Dale."));
+  assert.ok(cierraLaCharla("ok", "Dale, tomate el tiempo que necesites."));
+  // Una pregunta de venta normal sigue recibiendo la pregunta de cierre.
+  assert.ok(!cierraLaCharla("cuánto sale el trío?", "El Trío sale $24.000."));
+  assert.ok(!cierraLaCharla("soy de carlos paz", "Son $24.000 más $3.000 de envío."));
+});
