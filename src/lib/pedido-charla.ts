@@ -74,3 +74,21 @@ export function pideCambioDePedido(texto: string): boolean {
   if (t.includes("?") || /\bsi te pido\b/.test(t)) return false;
   return /\b(\d|dos|tres|cuatro|otro|otra|uno mas|una mas)\b.{0,25}\b(trios?|combos?|kilos?|kg|bolsas?|paquetes?|alacenas?|despensas?|kits?)\b|\b(sumame|agregame|agrega|suma|poneme|quiero tambien|tambien quiero|en vez de|cambiame|sacame|saca (el|la|los|las)|mejor que sean)\b/.test(t);
 }
+
+/**
+ * 2/12 (AS-00210, Argüello): desde el 22/11 Córdoba Capital y Malagueño también pagan al recibir (viaje a
+ * Córdoba, $9.000), pero clienteNombraFueraDeZona (16/11, cuando Capital pagaba antes) trata a Capital como «fuera»:
+ * dio calle y número, tocó «Sí, dejalo listo» y el bot repreguntó «¿Cómo preferís pagarlo?» tres veces hasta que Nico
+ * lo cargó a mano. La zona que vale es la ÚLTIMA que nombró el cliente (de lo más nuevo a lo más viejo):
+ * «propia» (Carlos Paz y la zona), «capital» (viaje a Córdoba) o «fuera» (correo, otra provincia). null si no nombró. Puro.
+ */
+export type ZonaCliente = "propia" | "capital" | "fuera" | null;
+export function zonaQueDijoElCliente(historial: { de: "yo" | "acopio"; texto: string }[], textoActual = ""): ZonaCliente {
+  const delCliente = [textoActual, ...historial.filter((h) => h.de === "yo").map((h) => h.texto).reverse()].filter(Boolean).map(sinCallesConNombreDeLugar);
+  for (const t of delCliente) {
+    const z = zonaDeLugar(t, null);
+    if (z) return z.tipo === "correo" ? "fuera" : z.tipo;
+    if (hablaDeFueraDeZona(t)) return "fuera";
+  }
+  return null;
+}

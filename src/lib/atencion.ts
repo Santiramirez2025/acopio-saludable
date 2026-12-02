@@ -6,7 +6,7 @@
 // Lo único que cambia por canal es cómo se manda la respuesta.
 
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes } from "./cordoba-viaje";
+import { barrioPagoAntes, ENVIO_CORDOBA_AL_RECIBIR, textoViajeCordoba } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -22,7 +22,7 @@ import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsa
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
-import { clienteNombraFueraDeZona, envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas } from "./pedido-charla";
+import { envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { completarEntrega, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { avisarCambioNoCargado } from "./sumar-pedido";
@@ -216,6 +216,23 @@ function recibeEnZonaPropia(lugar: string | undefined | null): boolean {
   return z === "propia" || z === "capital";
 }
 
+/**
+ * 2/12: ¿la zona que nombró el cliente deja cerrar al recibir? «fuera» (correo) nunca; Capital sí, salvo los barrios
+ * donde Santiago pide la transferencia antes (BARRIOS_PAGO_ANTES). Si es Capital, el envío es el del viaje ($9.000 al
+ * recibir): antes el cierre caía en «Villa Carlos Paz» o en un costo 0 y el pedido salía sin envío.
+ */
+function cierreAlRecibirPorZona(
+  hist: { de: "yo" | "acopio"; texto: string }[],
+  texto: string,
+): { permite: boolean; capital: boolean } {
+  const zona = zonaQueDijoElCliente(hist, texto);
+  if (zona === "fuera") return { permite: false, capital: false };
+  if (zona !== "capital") return { permite: true, capital: false };
+  const barrio = barrioPagoAntes([texto, ...hist.filter((h) => h.de === "yo").map((h) => h.texto)].join(" \n "));
+  return { permite: !barrio, capital: true };
+}
+const esCapital = (lugar: string | null | undefined) => Boolean(lugar) && zonaDeLugar(String(lugar), null)?.tipo === "capital";
+
 async function cerrarVenta(
   clave: string,
   nombre: string | null,
@@ -256,13 +273,17 @@ async function cerrarVenta(
   const baseA = baseTransferencia(pedido.items.map((i) => ({ comboSlug: i.comboSlug, importe: Number(i.precioUnitario) * i.cantidad })));
   const antes = medio === "AL_RECIBIR" && baseA > 0 ? subA - baseA + (precioTransferencia(baseA, cfg.descuentoTransferenciaPct) ?? baseA) : null;
   const ahorroAntes = antes && antes < subA ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(Math.round((antes + Number(pedido.envioCobrado)) / 100) * 100)}: decime y te paso el alias` : "";
+  // 2/12: Córdoba Capital no sale en el reparto de las 16: va en el viaje a Córdoba (martes y viernes). No se le promete
+  // el envío de $6.000 por transferir: el pedido ya quedó con $9.000 y el alias cobraría ese total (no otro número).
+  const viajeCba = medio === "AL_RECIBIR" && envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordoba(new Date()) : null;
+  const ahorroCba = "";
   // Ya pasó la dirección: no se le vuelve a pedir nada. Se confirma y listo.
   if (direccion) await completarEntrega(pedido.id, { direccion });
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"
           ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccion.slice(0, 120)}: apenas se acredita la transferencia, sale en el próximo reparto 🙌`
-          : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccion.slice(0, 120)}: ${textoSalidaReparto(Date.now())} y lo pagás ahí, en efectivo o por transferencia${ahorroAntes} 🙌`,
+          : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccion.slice(0, 120)}: ${viajeCba ?? textoSalidaReparto(Date.now())} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
         medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto.",
       ]
     : medio === "TRANSFERENCIA"
@@ -272,7 +293,7 @@ async function cerrarVenta(
           "Para mandártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo. Cuando transfieras, mandame el comprobante por acá 🙌",
         ]
       : [
-          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Lo pagás cuando lo recibís, en efectivo o por transferencia${ahorroAntes}.`,
+          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${viajeCba ? `. ${viajeCba[0].toUpperCase()}${viajeCba.slice(1)}` : ""}. Lo pagás cuando lo recibís, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes}.`,
           "Para llevártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo 🙌",
         ];
   // 30/11 (Santiago): la venta cerrada sale también como recibo en imagen, con fecha, entrega y pago. Nada con dátiles
@@ -549,14 +570,21 @@ export async function atender(e: Entrada): Promise<void> {
   const histRecibir = PAGO_AL_RECIBIR && guardado?.startsWith("/carrito?p=") && pagaAlRecibir(texto) ? await historialDe(e.clave, 12) : [];
   // 15/11 (seguridad): si en la charla quedó una ciudad fuera de la zona propia («Córdoba capital»), no hay pago al recibir.
   const lugarCharla = histRecibir.length ? lugarDelHistorial(histRecibir) : null;
+  const zonaRecibir = cierreAlRecibirPorZona(histRecibir, texto);
   const ofrecimosRecibir =
-    aceptamosAlRecibir([...histRecibir].reverse().find((h) => h.de === "acopio")?.texto ?? "") && (!lugarCharla || recibeEnZonaPropia(lugarCharla)) && !clienteNombraFueraDeZona(histRecibir, texto);
+    aceptamosAlRecibir([...histRecibir].reverse().find((h) => h.de === "acopio")?.texto ?? "") && (!lugarCharla || recibeEnZonaPropia(lugarCharla)) && zonaRecibir.permite;
   if (PAGO_AL_RECIBIR && guardado?.startsWith("/carrito?p=") && pagaAlRecibir(texto) && (ultimoEnvio ? recibeEnZonaPropia(ultimoEnvio) : ofrecimosRecibir)) {
     const crudo = tieneDireccion(texto)
       ? sinFrasePago(texto)
       : [...histRecibir].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
     const direccion = crudo ? soloDireccion(crudo) : undefined;
     console.log("chat: paga al recibir, se cierra sin preguntar zona", cola(e.clave));
+    // 2/12: Capital (lo dijo el cliente o se le cotizó) va en el viaje a Córdoba con $9.000 al recibir.
+    const capitalPR = esCapital(ultimoEnvio) || (!ultimoEnvio && (esCapital(lugarCharla) || (!lugarCharla && zonaRecibir.capital)));
+    if (capitalPR) {
+      const lugarCap = esCapital(ultimoEnvio) ? String(ultimoEnvio) : esCapital(lugarCharla) ? String(lugarCharla) : "Córdoba Capital";
+      return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
+    }
     const lugarPR = ultimoEnvio ?? lugarCharla ?? "Villa Carlos Paz";
     // Sin lugar dicho, vale el envío que ya le cotizamos en la charla (Bialet, Tanti…): no se le promete «sin cargo» después de cotizarle $3.000.
     // 28/11 (Carlos, AS-193): sin lugar dicho, «Villa Carlos Paz» por defecto tapaba el «Cabalango» de la dirección ($3.000 en vez de $4.000).
@@ -583,11 +611,17 @@ export async function atender(e: Entrada): Promise<void> {
     // 19/11 (Marcos, Tanti): el último mensaje era «Anotamos la dirección… ¿Lo dejamos así?» y el «al recibir» se había
     // ofrecido antes; vale el último mensaje nuestro que habla de cómo se paga.
     const ofertaPago = [...hist].reverse().slice(0, 8).find((h) => h.de === "acopio" && /recib|contra ?entrega|transferencia|pago anticipado|por adelantado/i.test(h.texto))?.texto ?? previo;
-    if ((aceptamosAlRecibir(previo) || aceptamosAlRecibir(ofertaPago)) && (!ultimoEnvio || recibeEnZonaPropia(ultimoEnvio)) && (!lugarHist || recibeEnZonaPropia(lugarHist)) && !clienteNombraFueraDeZona(hist, texto)) {
+    const zonaAR = cierreAlRecibirPorZona(hist, texto);
+    if ((aceptamosAlRecibir(previo) || aceptamosAlRecibir(ofertaPago)) && (!ultimoEnvio || recibeEnZonaPropia(ultimoEnvio)) && (!lugarHist || recibeEnZonaPropia(lugarHist)) && zonaAR.permite) {
       const crudoAR = [...hist].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
       const direccion = crudoAR ? soloDireccion(crudoAR) : undefined;
       console.log("chat: confirma el pedido al recibir, se cierra", cola(e.clave));
       // 19/11: a las vecinas con cargo (Tanti, Bialet…) el envío se cobra también al recibir.
+      // 2/12 (AS-00210): Capital va en el viaje a Córdoba, $9.000 al recibir (nunca «Villa Carlos Paz» ni $0).
+      if (esCapital(ultimoEnvio) || (!ultimoEnvio && (esCapital(lugarHist) || (!lugarHist && zonaAR.capital)))) {
+        const lugarCap = esCapital(ultimoEnvio) ? String(ultimoEnvio) : esCapital(lugarHist) ? String(lugarHist) : "Córdoba Capital";
+        return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
+      }
       const lugarAR = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";
       const cargoAR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarHist ? lugarAR : (direccion ?? lugarAR)), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0));
       return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoAR, lugar: lugarAR }, direccion || undefined);
