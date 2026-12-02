@@ -135,7 +135,7 @@ export default async function GuiaPagina({ params }: Props) {
         <section id="armalo" className="scroll-mt-24 space-y-3">
           <TituloSeccion>Todo lo que necesitás, por kilo</TituloSeccion>
           <p className="max-w-xl text-[15px] text-stone-700">
-            {obligatorias.map((p) => `${p.producto}: ${pesos(p.precio)}`).join(" · ")}. Con {armalo.items.filter((i) => !i.opcional).map((i) => `${i.gramosPorUnidad} g`).join(" y ")} por pan, alcanzan para unos {rindeSueltos} {armalo.unidad} (cerca de {pesos(precioObligatorias / rindeSueltos)} de relleno por pan).
+            {obligatorias.map((p) => `${p.producto}: ${pesos(p.precio)}`).join(" · ")}. Con {armalo.items.filter((i) => !i.opcional).map((i) => `${i.gramosPorUnidad} g de ${nombreCorto(obligatorias.find((p) => p.codigo === i.codigo)?.producto ?? "").split(" ")[0].toLowerCase()}`).join(" y ")} por pan, alcanzan para unos {rindeSueltos} {armalo.unidad} (cerca de {pesos(Math.round(precioObligatorias / rindeSueltos))} de relleno por pan).
             {opcionales.map((p) => (conRendimiento(p) > 0 ? ` Si le sumás chips: ${p.producto}, ${pesos(p.precio)}, para unos ${conRendimiento(p)} panes.` : "")).join("")} Precios de hoy.
           </p>
           <RielProductos productos={piezas} columnas={3} />
