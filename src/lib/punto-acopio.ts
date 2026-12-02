@@ -24,6 +24,10 @@ export const PRODUCTOS_PUNTO: ProductoPunto[] = [
   { codigo: "PA-CIRUELA", nombre: "Ciruelas sin carozo", costoNuestro: 9180, mayorista: 11000, sugerido: 16000, sugerido500: 8500 },
 ];
 
+// 2/12 (Santiago): reposición por el link privado /punto-de-acopio/lista. Mínimo por pedido para que el viaje
+// y el fraccionado nos dejen ganancia con el precio mayorista.
+export const MINIMO_REPOSICION_KG = 5;
+
 // Opcionales importados: se suman al pedido cuando hay stock y precio (no son la base del negocio).
 export const OPCIONALES_PUNTO: ProductoPunto[] = [
   { codigo: "LG-DATIL", nombre: "Dátiles", costoNuestro: 8067, mayorista: 9800, sugerido: 15000, sugerido500: 8000 },
