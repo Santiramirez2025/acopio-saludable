@@ -40,6 +40,12 @@ export async function candidatosGrafica(): Promise<Candidato[]> {
       -- 26/11 (Lily dijo «Lo quiero» al Desayuno 30 días y le llegó el kit de alfajores): con carrito guardado le toca
       -- el recordatorio de SU pedido, no una promo de otra cosa.
       AND (c."pedido" IS NULL OR c."pedido" NOT LIKE '/carrito%')
+      -- 2/12 (Marita, Elva, Gabriel, America: reactivación a las 9:30 y esta gráfica a las 11:20, dos mensajes sin
+      -- respuesta en la misma mañana): si ya le salió otro mensaje automático (reactivación, recordatorio, promo)
+      -- después de su último mensaje, no va otro. Un mensaje por persona.
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND a."de" = 'bot'
+                        AND (a."id" LIKE 'react.%' OR a."id" LIKE 'rec.%' OR a."id" LIKE 'promo.%')
+                        AND a."fecha" > (SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'))
       -- Esta gráfica, una vez por semana.
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" g WHERE g."telefono" = c."telefono" AND g."id" LIKE 'graf.%' AND g."fecha" > now() - interval '7 days')
       -- Si una persona del equipo ya le hizo el seguimiento (escribió después del último mensaje del cliente), no va otro.
