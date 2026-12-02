@@ -30,6 +30,13 @@ test("los crons que le escriben a clientes pasan por el candado", () => {
   }
 });
 
+test("los crons que escriben a terceros (prospección por WhatsApp, Mercado Libre) también pasan por el candado", () => {
+  for (const n of ["organico", "ml"]) {
+    const src = readFileSync(`src/app/api/cron/${n}/route.ts`, "utf8");
+    assert.ok(src.includes(`conCandado("${n}"`), `${n} sin candado`);
+  }
+});
+
 test("publicaciones (cada 15 min, hasta 5 min por corrida) pasa por un candado más corto que su intervalo", () => {
   const src = readFileSync("src/app/api/cron/publicaciones/route.ts", "utf8");
   assert.ok(src.includes('conCandado(\n    "publicaciones"') || src.includes('conCandado("publicaciones"'), "publicaciones sin candado");
