@@ -1,3 +1,4 @@
+import { hostReferer } from "./origen-host";
 /** Avisa un evento a Meta y a Analytics, si están cargados. Nunca rompe la compra. */
 type W = Window & { fbq?: (...a: unknown[]) => void; gtag?: (...a: unknown[]) => void };
 const META: Record<string, string> = { contacto: "Contact", ver_producto: "ViewContent", agregar: "AddToCart", iniciar_compra: "InitiateCheckout", compra: "Purchase", lead_sistema: "Lead" };
@@ -30,7 +31,7 @@ function origen(): string | null {
     const guardado = sessionStorage.getItem("acopio-origen");
     if (guardado) return guardado;
   } catch {}
-  return document.referrer ? new URL(document.referrer).hostname.slice(0, 60) : null;
+  return document.referrer ? hostReferer(document.referrer) : null;
 }
 
 /** Registro propio en el panel (visitas, carritos, clics a WhatsApp): no depende de Meta ni de Analytics. */

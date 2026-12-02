@@ -5,6 +5,7 @@
 // compradores y cuál no, sin suponer que un clic terminó en venta.
 
 import { useEffect } from "react";
+import { esBuscadorGoogle, hostReferer } from "@/lib/origen-host";
 
 const PRIMERO = "acopio_origen";
 const ULTIMO = "acopio_origen_ult";
@@ -18,9 +19,12 @@ function describir(url: URL, referrer: string): string | null {
   if (q.get("ref")) return `link: ${q.get("ref")!.slice(0, 40)}`;
   if (!referrer) return null;
   try {
-    const host = new URL(referrer).hostname.replace(/^www\./, "");
+    const completo = hostReferer(referrer);
+    if (!completo) return null;
+    const host = completo.replace(/^www\./, "");
     if (host === url.hostname.replace(/^www\./, "")) return null;
-    if (/google\./.test(host)) return "google (orgánico)";
+    if (esBuscadorGoogle(completo)) return "google (orgánico)";
+    if (host === "app:com.google.android.gm") return "gmail";
     if (/instagram\./.test(host)) return "instagram";
     if (/facebook\.|fb\./.test(host)) return "facebook";
     if (/whatsapp\.|wa\.me/.test(host)) return "whatsapp (link)";
