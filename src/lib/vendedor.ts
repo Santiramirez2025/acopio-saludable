@@ -9,6 +9,7 @@
 // 3) Las instrucciones y las herramientas van con cache_control: son idénticas en cada mensaje,
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
+import { enModoCerrador, NOTA_CERRADOR } from "./cerrador";
 import { faltaHoy, REEMPLAZO_HOY } from "./stock-dia";
 // El precio del Trío en el chat ($24.000 del anuncio) vive en precio-chat.ts (también lo usa el resumen del carrito).
 import { PRECIO_CHAT, precioEnChat } from "./precio-chat";
@@ -890,6 +891,14 @@ export async function responderComoVendedor(
       if (enCamino) ultimo.content = `${enCamino}\n\n${ultimo.content}`;
     }
   }
+  // 2/12 (Santiago): botón «Armame el pedido», «Tengo una duda», traba o pedido de persona → agente cerrador:
+  // la nota va pegada al mensaje (no rompe el caché) y contesta un modelo más fuerte.
+  const cerrador = canal === "whatsapp" && enModoCerrador(mensaje, historial.filter((t) => t.de === "yo").map((t) => t.texto));
+  if (cerrador) {
+    const ultimo = mensajes[mensajes.length - 1];
+    ultimo.content = `${ultimo.content}\n\n${NOTA_CERRADOR}`;
+  }
+  const modelo = cerrador ? process.env.CERRADOR_MODELO || "claude-sonnet-5-5" : MODELO;
   // Lista de productos: se le marca al modelo para que no conteste solo algunos (el 28/10, a Sara 3 de 8).
   const lista = listaDeProductos(mensaje);
   if (lista.length) {
@@ -913,7 +922,7 @@ export async function responderComoVendedor(
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": clave, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
-          model: MODELO,
+          model: modelo,
           // Las respuestas son de tres frases: un techo bajo corta las que se van de largo.
           max_tokens: lista.length ? 1100 : 500,
           // El cache_control al final del system cubre las herramientas y las instrucciones:

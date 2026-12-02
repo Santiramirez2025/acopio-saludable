@@ -13,6 +13,7 @@ import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
 import { detectar, esRespuestaAutomatica, pidePersona } from "./asistente";
+import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
 import { argumentoCombo } from "./combos-tema";
@@ -1115,8 +1116,17 @@ export async function pensar(c: {
     };
   }
 
-  // Pedir una persona deriva siempre, conteste la IA o el buscador.
-  const derivar = Boolean(respuesta.derivar) || pidePersona(c.texto);
+  // Pedir una persona: la primera vez contesta el cerrador con la verdad («soy el asistente; te lo armo ya o te
+  // escribe alguien del equipo»). Si insiste (ya lo había pedido antes), pasa a una persona como siempre (2/12).
+  const anterioresCliente = c.historial.filter((h) => h.de === "yo").map((h) => h.texto);
+  const insistePersona = pidePersona(c.texto) && anterioresCliente.slice(-6).some((t) => pidePersona(t) || pideHumano(t));
+  const derivar = Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp");
+  // Botón «Armame el pedido» en los momentos justos: la primera respuesta y cuando tocó «Tengo una duda».
+  if (c.canal === "whatsapp" && !derivar && !respuesta.opciones?.length && !estadoOrden && respuesta.texto) {
+    const primera = !c.historial.some((h) => h.de === "acopio");
+    const duda = /^\s*tengo una duda\s*$/i.test(c.texto);
+    if (primera || duda) respuesta = { ...respuesta, opciones: [BOTON_CERRADOR] };
+  }
   // 22/11: «Hola, quiero el Trío» → «El Trío sale $24.000: …» y nada más. Andrés, Alejandra, Sil y Verónica quedaron
   // sin una pregunta que contestar y la charla murió. Si todavía no hay pedido ni sabemos de dónde es, la respuesta
   // termina con la pregunta que lleva a la venta (salvo que el cliente solo haya agradecido o despedido).

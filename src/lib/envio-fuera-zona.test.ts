@@ -340,3 +340,20 @@ test("1/12 Señor Guía: el próximo viaje a Córdoba es martes o viernes, nunca
   assert.equal(proximoViajeCordoba(new Date("2026-12-03T10:00:00-03:00").getTime()), "mañana viernes 4/12");
   assert.equal(proximoViajeCordoba(new Date("2026-12-05T10:00:00-03:00").getTime()), "el martes 8/12");
 });
+
+// 2/12: agente cerrador (botón «Armame el pedido», traba o pedido de persona).
+import { disparaCerrador, enModoCerrador, pideHumano, BOTON_CERRADOR } from "./cerrador";
+test("cerrador: se dispara con el botón, la duda, la traba o pedir una persona", () => {
+  assert.ok(BOTON_CERRADOR.length <= 20);
+  assert.ok(disparaCerrador("Armame el pedido 🛒"));
+  assert.ok(disparaCerrador("Tengo una duda"));
+  assert.ok(disparaCerrador("ya te dije que soy de Tanti"));
+  assert.ok(disparaCerrador("quiero hablar con una persona"));
+  assert.ok(disparaCerrador("me hacés lío"));
+  assert.ok(!disparaCerrador("Soy de Carlos Paz"));
+  assert.ok(!disparaCerrador("¿Cuánto sale el Trío?"));
+  assert.ok(enModoCerrador("Barrio Centro", ["hola", "Armame el pedido 🛒"]));
+  assert.ok(!enModoCerrador("Barrio Centro", ["hola", "cuánto sale"]));
+  assert.ok(pideHumano("puedo hablar con el dueño?"));
+  assert.ok(!pideHumano("es para una persona mayor? no, para mi"));
+});
