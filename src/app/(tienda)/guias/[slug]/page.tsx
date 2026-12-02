@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GUIAS, fechaLarga } from "@/lib/guias";
+import { GUIAS, fechaLarga, rindeArmalo } from "@/lib/guias";
+import { comboConFaltante, nombreFaltaHoy } from "@/lib/faltante-web";
 import { combosTienda, productosTienda } from "@/lib/tienda";
 import { pesos } from "@/lib/precios";
 import { SITIO, urlSitio } from "@/lib/sitio";
@@ -27,12 +28,29 @@ export default async function GuiaPagina({ params }: Props) {
   const { slug } = await params;
   const g = GUIAS.find((x) => x.slug === slug);
   if (!g) notFound();
-  const [productos, combos] = await Promise.all([
-    productosTienda({ where: { categoria: g.gondola }, take: 8 }),
+  const codigosArmalo = g.armalo?.items.map((i) => i.codigo) ?? [];
+  const [productosGondola, combos, sueltos] = await Promise.all([
+    productosTienda({ where: { categoria: g.gondola }, take: 12 }),
     g.combo ? combosTienda({ slug: g.combo.slug }) : Promise.resolve([]),
+    codigosArmalo.length ? productosTienda({ where: { codigo: { in: codigosArmalo } } }) : Promise.resolve([]),
   ]);
+  // Lo que falta hoy (stock-dia.ts) no se ofrece: ni el combo que lo trae ni el producto suelto. Cuando vuelve, todo vuelve solo.
+  const productos = productosGondola.filter((p) => !nombreFaltaHoy(p.producto)).slice(0, 8);
   // Rinde del combo con el contenido y el precio vigentes (no se escribe a mano en la guía).
-  const combo = combos.find((c) => c.disponible);
+  const combo = combos.find((c) => c.disponible && !comboConFaltante(c));
+  // Sin el combo, se arma con sueltos (mismo orden que la guía y solo si están todos los obligatorios).
+  const armalo = !combo && g.armalo ? g.armalo : null;
+  const piezas = armalo ? codigosArmalo.map((c) => sueltos.find((p) => p.codigo === c)).filter((p): p is (typeof sueltos)[number] => Boolean(p) && !nombreFaltaHoy(p!.producto)) : [];
+  const rindeSueltos = armalo ? rindeArmalo(armalo, piezas) : 0;
+  const obligatorias = armalo ? piezas.filter((p) => !armalo.items.find((i) => i.codigo === p.codigo)?.opcional) : [];
+  const opcionales = armalo ? piezas.filter((p) => armalo.items.find((i) => i.codigo === p.codigo)?.opcional) : [];
+  const precioObligatorias = obligatorias.reduce((s, p) => s + p.precio, 0);
+  const nombreCorto = (n: string) => n.replace(/\s+x\s+[\d.,]+\s*(kg|g)\b.*$/i, "").trim();
+  const conRendimiento = (o: { codigo: string; contenido: number | null }) => {
+    const it = armalo?.items.find((i) => i.codigo === o.codigo);
+    return it && o.contenido ? Math.floor(o.contenido / it.gramosPorUnidad) : 0;
+  };
+  const mostrarArmalo = Boolean(armalo && rindeSueltos > 0);
   const gramosCombo = combo ? combo.items.reduce((s, i) => s + (i.producto.contenido ?? 0) * i.cantidad, 0) : 0;
   const rinde = combo && g.combo && gramosCombo > 0 ? Math.floor(gramosCombo / g.combo.gramosPorUnidad) : 0;
   const base = urlSitio();
@@ -69,6 +87,22 @@ export default async function GuiaPagina({ params }: Props) {
             </div>
           </div>
         )}
+        {mostrarArmalo && armalo && (
+          <div className="mt-4 flex max-w-2xl flex-col gap-3 rounded-2xl border border-tierra-200 bg-white p-4 shadow-ficha sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[15px] text-stone-800">
+              <span className="font-semibold">¿Lo querés resuelto?</span> {obligatorias.map((p) => nombreCorto(p.producto)).join(" y ")} por kilo: {pesos(precioObligatorias)}, alcanzan para unos {rindeSueltos} {armalo.unidad}.
+            </p>
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+              <a href="#armalo" className="btn">Ver y agregar</a>
+              <EnlaceWhatsapp
+                mensaje={`Hola! Vengo de la guía «${g.titulo}». Quiero ${obligatorias.map((p) => p.producto).join(" y ")}.`}
+                className="min-h-[48px] text-sm font-semibold text-acopio-900 underline underline-offset-4"
+              >
+                Pedirlo por WhatsApp
+              </EnlaceWhatsapp>
+            </div>
+          </div>
+        )}
       </div>
       <Prosa>
         {g.secciones.map((s) => (
@@ -95,6 +129,16 @@ export default async function GuiaPagina({ params }: Props) {
             </p>
           </div>
           <TarjetaCombo c={combo} />
+        </section>
+      )}
+      {mostrarArmalo && armalo && (
+        <section id="armalo" className="scroll-mt-24 space-y-3">
+          <TituloSeccion>Todo lo que necesitás, por kilo</TituloSeccion>
+          <p className="max-w-xl text-[15px] text-stone-700">
+            {obligatorias.map((p) => `${p.producto}: ${pesos(p.precio)}`).join(" · ")}. Con {armalo.items.filter((i) => !i.opcional).map((i) => `${i.gramosPorUnidad} g`).join(" y ")} por pan, alcanzan para unos {rindeSueltos} {armalo.unidad} (cerca de {pesos(precioObligatorias / rindeSueltos)} de relleno por pan).
+            {opcionales.map((p) => (conRendimiento(p) > 0 ? ` Si le sumás chips: ${p.producto}, ${pesos(p.precio)}, para unos ${conRendimiento(p)} panes.` : "")).join("")} Precios de hoy.
+          </p>
+          <RielProductos productos={piezas} columnas={3} />
         </section>
       )}
       {productos.length > 0 && (

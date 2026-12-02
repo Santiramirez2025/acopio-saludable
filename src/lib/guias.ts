@@ -10,7 +10,26 @@ export type Guia = {
   fuentes?: { nombre: string; url: string }[];
   /** Combo que resuelve la guía: se muestra con su precio vigente y cuánto rinde (gramos del combo ÷ gramosPorUnidad). */
   combo?: { slug: string; gramosPorUnidad: number; unidad: string };
+  /**
+   * Para armarlo con productos sueltos cuando el combo hoy no se puede ofrecer (trae algo de SIN_STOCK_HOY o no está
+   * disponible). 2/12: la guía del pan dulce ofrecía el kit «pasas y dátiles» sin dátiles, en plena temporada.
+   * Los opcionales se muestran pero no limitan el rinde.
+   */
+  armalo?: { unidad: string; items: { codigo: string; gramosPorUnidad: number; opcional?: boolean }[] };
 };
+
+/** Cuántas unidades salen con un envase de cada producto obligatorio (el que menos rinde manda). 0 si falta alguno o no tiene peso. */
+export function rindeArmalo(armalo: NonNullable<Guia["armalo"]>, productos: { codigo: string; contenido: number | null }[]): number {
+  const obligatorios = armalo.items.filter((i) => !i.opcional);
+  if (obligatorios.length === 0) return 0;
+  let rinde = Infinity;
+  for (const i of obligatorios) {
+    const p = productos.find((x) => x.codigo === i.codigo);
+    if (!p || !p.contenido || p.contenido <= 0 || i.gramosPorUnidad <= 0) return 0;
+    rinde = Math.min(rinde, Math.floor(p.contenido / i.gramosPorUnidad));
+  }
+  return Number.isFinite(rinde) ? rinde : 0;
+}
 
 const CAA = { nombre: "Código Alimentario Argentino (ANMAT)", url: "https://www.argentina.gob.ar/anmat/codigoalimentario" };
 const ALG = { nombre: "Listado Integrado de Alimentos Libres de Gluten (ANMAT)", url: "https://listadoalg.anmat.gob.ar/" };
@@ -20,9 +39,11 @@ export const GUIAS: Guia[] = [
     slug: "cuanto-relleno-lleva-el-pan-dulce-casero",
     titulo: "Pan dulce casero: cuánta nuez, pasas y chips lleva",
     descripcion: "Cuánto relleno ponerle a cada pan dulce casero, en qué proporción mezclar nuez, pasas y chips de chocolate, cuánto comprar según cuántos panes hacés y cómo evitar que se vaya al fondo.",
-    actualizada: "2026-10-30",
+    actualizada: "2026-12-02",
     gondola: "Frutos secos y mix",
     combo: { slug: "pan-dulce-casero", gramosPorUnidad: 175, unidad: "panes de medio kilo" },
+    // Misma proporción que la guía: 70 g de nuez, 70 g de pasas y 35 g de chips por pan.
+    armalo: { unidad: "panes de medio kilo", items: [{ codigo: "TG-NUEZ", gramosPorUnidad: 70 }, { codigo: "TG-PASAS", gramosPorUnidad: 70 }, { codigo: "LG-GOTAS-250", gramosPorUnidad: 35, opcional: true }] },
     resumen: ["Para un pan de unos 500 g, entre 150 y 200 g de relleno.", "Una mezcla pareja: 70 g de nuez, 70 g de pasas y 35 g de chips por pan.", "Pasas hidratadas y todo pasado por harina: así no se va al fondo."],
     secciones: [
       { titulo: "La cuenta rápida", parrafos: ["Las recetas caseras más publicadas ponen entre 150 y 200 gramos de relleno por cada pan dulce de medio kilo. Por ejemplo, con un kilo de harina salen seis panes medianos y se usa más o menos un kilo de relleno entre todos. Con mucho menos queda un pan de masa con alguna nuez suelta; con mucho más, a la masa le cuesta levar y se desarma al cortar."] },
