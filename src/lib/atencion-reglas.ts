@@ -239,13 +239,14 @@ const CAMBIO_CARO = [
 ];
 export function cambioCaroSinDiferencia(texto: string): boolean {
   if (!CAMBIO_CARO.some((r) => r.test(texto))) return false;
-  if (/diferencia|\bsuma(n|r)?\b|\bsube\b|\bm[aá]s caro|\+\s*\$/i.test(texto)) return false;
-  // Si ya da un total más alto que el combo (por ejemplo $42.600), el precio cambió: no es el error.
+  // 2/12 (Ana, finanzas): el Trío con nuez o cajú a $38.000 deja 12-21% y con la diferencia por kilo ($42.600) 17%,
+  // debajo del piso del 25%. Solo deja de ser el error si el total que se dice ya es el de la Alacena ($44.000) o más
+  // (por ejemplo, el Trío más 1 kg de nuez suelta a precio de lista, $48.500).
   const montos = [...texto.matchAll(/\$\s?(\d{1,3}(?:\.\d{3})+|\d{4,})/g)].map((m) => Number(m[1].replace(/\./g, "")));
-  return !montos.some((n) => n > 30000);
+  return !montos.some((n) => n >= 44000);
 }
 export const NOTA_CAMBIO_CARO =
-  "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. En el Trío, nuez o cajú en lugar de pasas o granola: +$14.000, el Trío queda en $38.000. Otro cambio por algo que vale más: el precio del combo + (precio por kilo del que entra − precio por kilo del que sale), redondeado a la centena, con buscar_productos. Mejor todavía: ofrecé otro combo que no traiga lo que no quiere (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";
+  "(Ojo: cambiaste algo barato del combo por algo más caro sin cobrar la diferencia. El combo mantiene su precio solo si lo que entra vale lo mismo o menos por kilo que lo que sale. Por algo que vale más (nuez, cajú, almendras, pistachos, higos) no se cambia dentro del combo: el Trío con nuez a $38.000 o a $42.600 queda debajo del 25% (Ana, 2/12). Si quiere nuez, ofrecé la Alacena de frutos secos ($44.000: nuez, mix con cajú y pasas, 1 kg de cada uno) o el combo como está más el kilo suelto a precio de lista, con buscar_productos. Si no quiere algo, ofrecé otro combo que no lo traiga (por ejemplo el Trío de la mañana). Reescribí la respuesta al cliente: corta, con el número correcto y una pregunta.)";
 
 /** La charla queda para después o la respuesta ya es una despedida: no se le cuelga «¿Me pasás calle y número…?». */
 export function cierraLaCharla(entrante: string, respuesta: string): boolean {
