@@ -1005,7 +1005,7 @@ export async function pensar(c: {
   const promoYaDicha = c.historial.some((h) => h.de === "acopio" && /promo de la semana/i.test(h.texto));
   const promoTxt =
     promo && promoVigente(promo) && !promoYaDicha
-      ? `<promo_semana>PROMO DE LA SEMANA (el foco de ventas, hasta ${promo.hasta}): ${promo.titulo}. ${promo.contexto} Nombrala UNA vez en esta charla, con las palabras «promo de la semana», cuando venga al caso: al pasar precios, si pregunta qué hay o qué conviene, o, SOBRE TODO, apenas el cliente confirma su pedido, como agregado en el mismo envío (1/12, Santiago: subir el ticket): ofrecé la opción más chica de la promo, con su precio («¿Te sumo la promo de la semana? El medio kilo de pistachos sale $24.000 y va en el mismo envío»). Sin insistir: si no le interesa, no se vuelve a nombrar.</promo_semana>\n`
+      ? `<promo_semana>PROMO DE LA SEMANA (el foco de ventas, hasta ${promo.hasta}): ${promo.titulo}. ${promo.contexto} Nombrala UNA vez en esta charla, con las palabras «promo de la semana», cuando venga al caso: al pasar precios, si pregunta qué hay o qué conviene,. Al confirmar el pedido NO la ofrezcas como agregado: ahí va el agregado barato de la regla UN AGREGADO AL CERRAR (2/12: la promo cara como agregado tuvo 0 de 5). Sin insistir: si no le interesa, no se vuelve a nombrar.</promo_semana>\n`
       : "";
   // 26/11 (Laura, P1): sin dátiles, el Trío no se promete con día (ver trio-sin-stock.ts).
   const trioSinStock = !web && hablaDelTrio([c.texto, textoAnuncio, ...c.historial.slice(-6).map((h) => h.texto)])
