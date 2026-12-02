@@ -1017,7 +1017,7 @@ export function preguntaDondeEstan(texto: string): boolean {
   );
 }
 
-/** Quiere ir a buscarlo (no solo saber dónde estamos): se le ofrece la YPF del centro además del envío (26/11, Teresita). */
+/** Quiere ir a buscarlo (no solo saber dónde estamos): no hay retiro; se le ofrece llevárselo a un domicilio (1/12, Santiago: sin YPF). */
 export function quiereRetirar(texto: string): boolean {
   const t = sinTildes(texto);
   return /\b(retirar|retiro|lo retiro|paso a buscar|voy a buscar|vamos a buscar|ir a buscar|lo busco|voy personalmente|voy yo|vamos nosotros|pasar a buscar|pasamos a buscar|pasa a buscar|para buscarl[oa]|a buscarl[oa]|paso por el (negocio|local)|pasar por el (negocio|local))\b/.test(t);
@@ -1027,7 +1027,7 @@ export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: 
   if (c.texto && quiereRetirar(c.texto)) {
     return [
       `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Villa Carlos Paz y el reparto lo hacemos nosotros, de lunes a sábado desde las 16. Local a la calle todavía no tenemos.`,
-      `Te lo llevamos a tu casa${c.envioZona ? ` (envío ${c.pesos(c.envioZona)} en Carlos Paz)` : ""} o, si te queda cómodo pasar por el centro, te lo dejamos en la YPF del centro coordinando día y hora, y lo pagás ahí. ¿Qué te sirve más?`,
+      `Te lo llevamos a tu casa o a donde estés en Carlos Paz${c.envioZona ? ` (envío ${c.pesos(c.envioZona)})` : ""} y lo pagás cuando te llega. ¿Me pasás calle y número?`,
     ].join("\n");
   }
   return [

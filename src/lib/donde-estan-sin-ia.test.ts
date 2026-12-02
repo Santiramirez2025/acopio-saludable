@@ -99,10 +99,10 @@ test("27/11: «¿de dónde son?» se contesta con hechos, no con «no tenemos lo
   const local = src.split("\n").find((l) => l.includes("LOCAL (Santiago, 19/11)")) ?? "";
   assert.match(local, /NO arranques por «no tenemos local»/);
   assert.match(local, /«Somos de Villa Carlos Paz y el reparto lo hacemos nosotros, de lunes a sábado desde las 16/);
-  assert.match(local, /YPF del centro/);
+  assert.match(local, /Nunca ofrezcas la YPF/);
   assert.doesNotMatch(src, /«Todavía no tenemos local, el reparto/);
   assert.doesNotMatch(src, /trabajamos online desde Villa Carlos Paz, sin local a la calle/);
   const retira = textoDondeEstanSinIA({ nombre: "Ana", sinCargoDesde: 0, envioZona: 3000, pesos, texto: "Me pasás la dirección que paso a buscarlo" });
   assert.match(retira, /^¡Hola Ana! Somos de Villa Carlos Paz/);
-  assert.match(retira, /YPF del centro/);
+  assert.doesNotMatch(retira, /YPF/);
 });

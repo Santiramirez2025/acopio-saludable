@@ -29,11 +29,12 @@ test("26/11 Ester y Teresita: el video de los dátiles solo cuando viene al caso
   assert.ok(!f.some((x) => /lg-datil-mudo/.test(x.url)));
 });
 
-test("26/11 Teresita: «lo paso a retirar» recibe la YPF del centro, nunca «no damos dirección»", () => {
+test("26/11 Teresita / 1/12: «lo paso a retirar» recibe el envío a domicilio (sin YPF), nunca «no damos dirección»", () => {
   assert.equal(quiereRetirar("Pásame dirección lo paso a retirar"), true);
   assert.equal(quiereRetirar("¿Dónde están ubicados?"), false);
   const t = textoDondeEstanSinIA({ nombre: "Teresita", sinCargoDesde: 20000, envioZona: 3000, pesos, texto: "Pásame dirección lo paso a retirar" });
-  assert.match(t, /YPF del centro/);
+  assert.doesNotMatch(t, /YPF/);
+  assert.match(t, /calle y número/);
   assert.doesNotMatch(t, /no damos/i);
   const s = textoDondeEstanSinIA({ nombre: null, sinCargoDesde: 20000, envioZona: 3000, pesos, texto: "dónde están?" });
   assert.doesNotMatch(s, /YPF/);
