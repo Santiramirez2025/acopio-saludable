@@ -5,11 +5,24 @@
 
 import { zonaDeLugar, type Zona } from "./envio-zona";
 
+// 2/12 (Nico, gráfica de las 11:20): a quien preguntó «Reparto en Córdoba?» le salió «Te lo mandamos por correo»,
+// porque «Córdoba» solo matcheaba la provincia. En el chat, «soy de Córdoba» es la ciudad (el bot ya le había
+// ofrecido el viaje del viernes). Solo cuando el mensaje no nombra otra localidad: «Villa María, Córdoba» sigue
+// siendo correo.
+const RELLENO = new Set(["hola", "buenas", "buen", "dia", "dias", "soy", "yo", "vivo", "estoy", "d", "de", "del", "desde", "en", "a", "al", "para", "la", "el", "reparto", "reparten", "repartis", "envio", "envios", "envian", "hacen", "llegan", "llegas", "llevan", "mandan", "y", "ciudad", "aca", "aqui", "si", "ok", "gracias", "tambien", "hasta"]);
+
+function esCordobaSola(texto: string): boolean {
+  const palabras = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-zñ]+/).filter(Boolean);
+  if (!palabras.includes("cordoba")) return false;
+  return palabras.every((w) => w === "cordoba" || RELLENO.has(w) || /^hola+$/.test(w));
+}
+
 /** La zona de la última localidad que nombró la persona (mensajes separados por « | », del más viejo al más nuevo). */
 export function zonaDeLoDicho(dicho: string | null | undefined): Zona {
   const partes = (dicho ?? "").split(" | ").reverse();
   for (const t of partes) {
     const z = zonaDeLugar(t, null);
+    if (z?.tipo === "correo" && esCordobaSola(t)) return { tipo: "capital" };
     if (z) return z;
   }
   return null;

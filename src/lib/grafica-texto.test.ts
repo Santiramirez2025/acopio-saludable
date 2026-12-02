@@ -37,3 +37,16 @@ test("sin zona conocida no promete Carlos Paz ni al recibir: pregunta la ciudad"
   assert.match(t, /de qué ciudad sos/);
   assert.doesNotMatch(textoPromoGrafica("", "Navidad dulce", null), /Carlos Paz|cuando te llega/);
 });
+
+test("«Córdoba» solo es la ciudad: va en el viaje, no por correo (2/12)", () => {
+  for (const dicho of ["Hola. ¿Puedo obtener más información sobre esto? | Reparto en Córdoba?", "Holaa!!! Soy d Córdoba", "cordoba"]) {
+    const z = zonaDeLoDicho(dicho);
+    assert.equal(z?.tipo, "capital", dicho);
+    assert.doesNotMatch(textoPromoGrafica("", "pistachos", z), /correo/);
+  }
+});
+
+test("otra localidad de la provincia de Córdoba sigue yendo por correo", () => {
+  assert.equal(zonaDeLoDicho("soy de Villa María, Córdoba")?.tipo, "correo");
+  assert.equal(zonaDeLoDicho("Río Cuarto Córdoba")?.tipo, "correo");
+});
