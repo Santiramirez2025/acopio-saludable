@@ -16,3 +16,9 @@ test("¿Cómo pago?: sin descuentos ni promesas que contradigan el precio único
     assert.doesNotMatch(t, /descuento|22\.000|antes de pagar/i);
   }
 });
+
+test("2/12: el texto dice que la web también ofrece «Pagás cuando te llega» con nuestro reparto (#622)", () => {
+  const zona = textoComoPagar();
+  assert.match(zona, /Pagás cuando te llega/);
+  assert.doesNotMatch(zona, /Si comprás por la web, pagás con Mercado Pago/);
+});
