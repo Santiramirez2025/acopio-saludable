@@ -26,6 +26,15 @@ export function lugarDelHistorial(historial: { de: "yo" | "acopio"; texto: strin
 }
 
 /**
+ * 2/12 (Angélica: dijo «soy de La Falda» dos veces y el bot le volvió a preguntar «¿De qué barrio o ciudad sos?»
+ * dos veces más → «No, no nos estamos entendiendo»). Un lugar que no está en la lista de zonas igual es un lugar:
+ * «soy de X», «vivo en X», «somos de X», «estoy en X (ciudad)». Puro.
+ */
+export function dijoDeDonde(texto: string): boolean {
+  return /\b(soy de|somos de|vivo en|vivimos en|soy del barrio|estoy en el barrio|es (para|en) (el barrio|la ciudad de))\s+\S+/i.test(texto ?? "");
+}
+
+/**
  * 16/11 (seguridad): el cliente nombró en la charla un lugar fuera de la zona propia (Córdoba Capital, Malagueño,
  * otra provincia o «por correo»). Desde el 15/11 una dirección o un «los espero» cierran un pedido Cobrar al entregar,
  * y una dirección como «Av. Colón 1234, Córdoba» no la detecta lugarDelHistorial (solo mira el botón y «Envío a X:»).

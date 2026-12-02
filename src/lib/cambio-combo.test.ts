@@ -46,3 +46,10 @@ test("cambio caro: confirmación de un agente que describe el Trío con nuez al 
   assert.ok(!cambioCaroSinDiferencia("Tu pedido AS-00206: 2 Tríos con mix con cajú y girasol, pasas y granola. Son $53.000 con el envío."));
   assert.ok(!cambioCaroSinDiferencia("El Trío con mix con cajú y girasol, pasas y granola sale $24.000."));
 });
+
+import { dijoDeDonde } from "./pedido-charla";
+test("ya dijo de dónde es aunque no sea de la zona (Angélica, La Falda)", () => {
+  assert.ok(dijoDeDonde("Lo que pasa es que soy de La Falda"));
+  assert.ok(dijoDeDonde("vivo en Cosquín"));
+  assert.ok(!dijoDeDonde("¿Cuánto sale el Trío?"));
+});
