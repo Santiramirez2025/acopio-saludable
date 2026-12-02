@@ -36,3 +36,9 @@ test("1/12 Ana: la regla del Trío está en el prompt y en la nota", async () =>
   const prompt = readFileSync(new URL("./vendedor.ts", import.meta.url), "utf8");
   assert.match(prompt, /el Trío queda en \$38\.000/);
 });
+
+test("cambio caro: confirmación de un agente que describe el Trío con nuez al precio de siempre", () => {
+  assert.ok(cambioCaroSinDiferencia("¡Listo, Laura! Te escribe Nico, de Acopio 🙂 Tu pedido es el AS-00205: el trío con mix con cajú, nuez mariposa y granola a Malvinas Argentinas 510, San Antonio, hoy en el reparto de la tarde (desde las 16). Son $27.000 con el envío y lo pagás cuando te llega."));
+  assert.ok(!cambioCaroSinDiferencia("Tu pedido AS-00206: 2 Tríos con mix con cajú y girasol, pasas y granola. Son $53.000 con el envío."));
+  assert.ok(!cambioCaroSinDiferencia("El Trío con mix con cajú y girasol, pasas y granola sale $24.000."));
+});

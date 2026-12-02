@@ -21,11 +21,17 @@ import { urlSitio } from "@/lib/sitio";
 import { leerConfig } from "@/lib/config";
 import { argumentoCombo } from "@/lib/combos-tema";
 import { montoSinSigno } from "@/lib/monto-sin-signo";
+import { cambioCaroSinDiferencia, NOTA_CAMBIO_CARO } from "@/lib/atencion-reglas";
 import { decidirLoPidio, detalleLoPidio, hashTelefono, LO_PIDIO_TOPE_24H, motivoLoPidio } from "@/lib/lo-pidio";
 
 // Solo a los agentes (curl con la clave): en el panel una persona escribe el texto tal cual.
 function frenoMonto(req: Request, texto: string) {
   if (!req.headers.get("x-agente-clave")) return null;
+  // 2/12 (Santiago, por Laura AS-205: 1 kg de pasas cambiado por 1 kg de nuez al mismo precio, «casi 3 veces más
+  // caro… que no pase más»): un agente tampoco confirma un cambio caro en un combo sin cobrar la diferencia.
+  if (cambioCaroSinDiferencia(texto)) {
+    return NextResponse.json({ error: `No salió: ${NOTA_CAMBIO_CARO}` }, { status: 422 });
+  }
   const m = montoSinSigno(texto);
   if (!m) return null;
   return NextResponse.json(

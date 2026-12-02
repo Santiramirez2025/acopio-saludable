@@ -233,6 +233,9 @@ const BARATO = "(pasas|granola|avena|semillas|girasol|man[ií]|d[aá]tiles)";
 const CAMBIO_CARO = [
   new RegExp(`${CARO}[^.?!\\n]{0,40}\\b(en lugar de|en vez de|reemplaz\\w*)\\b[^.?!\\n]{0,25}${BARATO}`, "i"),
   new RegExp(`\\b(cambi\\w*|reemplaz\\w*)\\s+(las|la|el|los)?\\s*${BARATO}[^.?!\\n]{0,15}\\bpor\\b[^.?!\\n]{0,40}${CARO}`, "i"),
+  // 2/12 (confirmación de un agente a Laura: «el trío con mix con cajú, nuez mariposa y granola… $27.000»): el Trío
+  // descripto con algo caro adentro, sin decir «en lugar de».
+  new RegExp(`\\btr[ií]o\\b[^.?!\\n]{0,40}\\bcon\\b[^.?!\\n]{0,60}(?<!mix con )(?<!mix clásico con )(?<!mix clasico con )${CARO}`, "i"),
 ];
 export function cambioCaroSinDiferencia(texto: string): boolean {
   if (!CAMBIO_CARO.some((r) => r.test(texto))) return false;
