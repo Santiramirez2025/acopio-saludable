@@ -42,3 +42,9 @@ export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
   const dd = `${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
   return `Envío a ${lugar}: $6.000 si transferís antes del viaje, o $9.000 pagando cuando te llega. Te lo llevamos nosotros en el viaje a Córdoba del ${v.dia} ${dd} (viajamos martes y viernes).`;
 }
+
+/** «va en el viaje a Córdoba del viernes 4/12»: lo que se le dice al cerrar un pedido de Capital (2/12). */
+export function textoViajeCordoba(ahora = new Date()): string {
+  const v = proximoViajeCordoba(ahora);
+  return `va en el viaje a Córdoba del ${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
+}
