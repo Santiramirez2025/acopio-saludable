@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const RAPIDAS = [
   ["Saludo", "¡Hola! Gracias por escribir a Acopio. ¿En qué te puedo ayudar?"],
   ["Envío", "En Villa Carlos Paz y el sur de Punilla te lo llevamos por $3.000 y lo pagás al recibir. Al resto del país va por correo y el costo se ve en el carrito con tu código postal."],
-  ["Mínimo", "En Villa Carlos Paz y la zona no hay compra mínima: el envío cuesta $3.000 en cualquier pedido. Para otras localidades el mínimo es $60.000."],
+  ["Mínimo", "En Villa Carlos Paz y la zona no hay compra mínima: el envío cuesta $3.000 en cualquier pedido. Al resto del país va por correo desde $20.000, con pago anticipado y el envío a cargo tuyo."],
   ["Pago", "Podés pagar con Mercado Pago (tarjeta, débito o dinero en cuenta) o por transferencia, que tiene descuento."],
   ["Link", "Te paso el link con el pedido armado, así lo pagás directo: "],
   ["Gracias", "¡Gracias por tu compra! Cualquier cosa escribime por acá."],
