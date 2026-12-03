@@ -80,7 +80,7 @@ export type Recarga = { slug: string; nombre: string; bajada: string; kilos: Rec
 export const RECARGAS: Recarga[] = [
   { slug: "recarga-5", nombre: "Recarga 5 kg", bajada: "Para reponer lo que más salió", kilos: { "PA-MIXNAC": 2, "PA-MANI": 1, "TG-PASAS": 1, "PA-GRANOLA": 1 }, precio: 26000 },
   { slug: "recarga-10", nombre: "Recarga 10 kg", bajada: "La de todas las semanas, con nuez", kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 }, precio: 56900 },
-  { slug: "recarga-20", nombre: "Recarga 20 kg", bajada: "Para el que ya vende fuerte: el mejor precio por kilo", kilos: { "PA-MIXNAC": 8, "PA-MANI": 4, "TG-PASAS": 4, "PA-GRANOLA": 3, "TG-NUEZ": 1 }, precio: 109900 },
+  { slug: "recarga-20", nombre: "Recarga 20 kg", bajada: "Para el que ya vende fuerte: más barata que dos de 10", kilos: { "PA-MIXNAC": 8, "PA-MANI": 4, "TG-PASAS": 4, "PA-GRANOLA": 3, "TG-NUEZ": 1 }, precio: 109900 },
 ];
 
 const porCodigo = (c: string) => [...PRODUCTOS_PUNTO, ...OPCIONALES_PUNTO].find((p) => p.codigo === c)!;

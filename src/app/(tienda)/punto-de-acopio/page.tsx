@@ -380,7 +380,7 @@ export default function PuntoDeAcopio() {
       {/* Recargas (3/12) */}
       <section id="recargas">
         <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Recargas: cuando se te termina, te reponemos</h2>
-        <p className="mt-2 max-w-2xl text-stone-700">Elegí el tamaño según lo que vendés. Cuantos más kilos, mejor precio por kilo. Si preferís armarla a tu gusto, usá la <a className="font-bold text-acopio-600 underline" href="/punto-de-acopio/lista">lista de reposición</a>.</p>
+        <p className="mt-2 max-w-2xl text-stone-700">Elegí el tamaño según lo que vendés. La de 20 kg te sale más barata que dos de 10. Si preferís armarla a tu gusto, usá la <a className="font-bold text-acopio-600 underline" href="/punto-de-acopio/lista">lista de reposición</a>.</p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {RECARGAS.map((r, i) => {
             const c = cuentasPaquete(r.kilos, r.precio);
@@ -390,7 +390,6 @@ export default function PuntoDeAcopio() {
                 <h3 className="font-display text-2xl font-black">{r.nombre}</h3>
                 <p className={i === 1 ? "text-white/80" : "text-stone-600"}>{r.bajada}</p>
                 <div className="mt-4 font-display text-4xl font-black tabular-nums">{pesos(r.precio)}</div>
-                <div className={`text-sm ${i === 1 ? "text-white/75" : "text-stone-500"}`}>{pesos(c.porKilo)} el kilo</div>
                 <ul className={`mt-4 flex-1 space-y-1 text-sm ${i === 1 ? "text-white/85" : "text-stone-700"}`}>
                   {Object.entries(r.kilos).map(([cod, kg]) => (
                     <li key={cod}>• {String(kg).replace(".", ",")} kg de {nombreProducto(cod).toLowerCase()}</li>
