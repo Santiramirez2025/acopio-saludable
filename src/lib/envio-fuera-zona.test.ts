@@ -369,3 +369,15 @@ test("2/12: «después te respondo» / «cuando lo defina te lo digo» no recibe
   assert.ok(!cierraLaCharla("cuánto sale el trío?", "El Trío sale $24.000."));
   assert.ok(!cierraLaCharla("soy de carlos paz", "Son $24.000 más $3.000 de envío."));
 });
+
+// 3/12: la promo semanal saludó «¡Hola ¿cómo estás?!» a Nancy y el seguimiento no reconocía a «NURIA OCHOA»:
+// faltaban nombres de pila comunes en la lista.
+test("nombres de pila comunes que faltaban (Nancy, Nuria, Mirtha…)", async () => {
+  const { primerNombre } = await import("./whatsapp-interactivo");
+  assert.equal(primerNombre("Nancy"), "Nancy");
+  assert.equal(primerNombre("NURIA OCHOA"), "Nuria");
+  assert.equal(primerNombre("Mirtha Gómez"), "Mirtha");
+  assert.equal(primerNombre("Osvaldo"), "Osvaldo");
+  // Los alias siguen sin nombre.
+  assert.equal(primerNombre("margaritanavarro506"), null);
+});
