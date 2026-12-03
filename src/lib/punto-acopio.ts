@@ -40,7 +40,8 @@ export type Insumo = { nombre: string; detalle: string; costo: number; precio: n
 // 29/11 noche (Santiago): «que sea entretenido y lindo para que le quieran sacar fotos, sin que se escape el precio».
 // Lo lindo sale de colores y papel, no de cajas: el total de insumos sigue en $35.000 (la balanza baja a $10.000).
 export const INSUMOS_KIT: Insumo[] = [
-  { nombre: "Balanza digital", detalle: "hasta 10 kg, precisión de 1 g, con tara", costo: 7600, precio: 10000 }, // SF-400 Advenco (tienda oficial ML, 4,7★ con 13.882 opiniones): $6.650 + 2 pilas AAA ~$950 (30/11)
+  // 3/12 (Santiago): balanza Ultracomb con bowl, de mejor calidad, «queremos clientes conformes que nos recompren».
+  { nombre: "Balanza de cocina Ultracomb con bowl", detalle: "hasta 5 kg al gramo, con tara", costo: 25900, precio: 27000 }, // SF-400 Advenco (tienda oficial ML, 4,7★ con 13.882 opiniones): $6.650 + 2 pilas AAA ~$950 (30/11)
   { nombre: "100 bolsas transparentes 30 × 40", detalle: "para el kilo y los combos: se ve lo que comprás", costo: 6000, precio: 7500 },
   { nombre: "100 bolsas transparentes 20 × 30", detalle: "para las de 500 g", costo: 4000, precio: 5000 },
   { nombre: "200 precintos de color", detalle: "verde y amarillo, en vez del negro de ferretería", costo: 3000, precio: 4000 },
@@ -54,7 +55,32 @@ export type Kit = { slug: string; nombre: string; bajada: string; kilos: Record<
 export const KITS_PUNTO: Kit[] = [
   { slug: "arranque", nombre: "Kit Arranque", bajada: "Para probar con tu familia, el trabajo y los vecinos", kilos: { "PA-MIXNAC": 5, "TG-PASAS": 4, "PA-MANI": 3, "PA-GRANOLA": 2, "TG-NUEZ": 1 }, conInsumos: true },
   { slug: "emprendedor", nombre: "Kit Emprendedor", bajada: "Para vender todas las semanas, con nuez y ciruelas para las fiestas", kilos: { "PA-MIXNAC": 10, "TG-PASAS": 8, "PA-MANI": 5, "PA-GRANOLA": 4, "TG-NUEZ": 3, "PA-CIRUELA": 2 }, conInsumos: true },
-  { slug: "reposicion", nombre: "Reposición", bajada: "Cuando ya vendiste: elegís los kilos, desde 10 kg", kilos: { "PA-MIXNAC": 4, "TG-PASAS": 3, "PA-MANI": 2, "PA-GRANOLA": 1 }, conInsumos: false },
+];
+
+// 3/12 (Santiago): Kit Regalo de Navidad, «vendemos por valor percibido»: $99.000 con 10 kg, balanza
+// Ultracomb con bowl ($25.900 en el súper) y packaging del Rey del Descartable (recibo 2/12, $48.800).
+export const KIT_REGALO = {
+  nombre: "Kit Regalo · Tu primer negocio",
+  precio: 99000,
+  extraCaja: 5000,
+  kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 } as Record<string, number>,
+  balanza: { nombre: "Balanza de cocina Ultracomb con bowl", detalle: "pesa hasta 5 kg al gramo, con tara", costo: 25900, valor: 25900 },
+  packagingCosto: 3263, // 7 bolsas 30×40 + precintos + moños de cinta + bolsa roja + tarjeta + viruta + 20 bolsas 20×30, 10 de 30×40 y 30 precintos para vender
+  cajaCosto: 4200,
+  incluye: [
+    "Balanza de cocina Ultracomb con bowl (en el súper sale $25.900)",
+    "30 bolsas transparentes y 30 precintos para fraccionar",
+    "Moños de colores, tarjeta de regalo y bolsa roja para entregar",
+    "Lista de reposición con precio de revendedor",
+  ],
+};
+
+/** Recargas para el que ya tiene su Punto: varios tamaños, más kilos = mejor precio por kilo. */
+export type Recarga = { slug: string; nombre: string; bajada: string; kilos: Record<string, number>; precio: number };
+export const RECARGAS: Recarga[] = [
+  { slug: "recarga-5", nombre: "Recarga 5 kg", bajada: "Para reponer lo que más salió", kilos: { "PA-MIXNAC": 2, "PA-MANI": 1, "TG-PASAS": 1, "PA-GRANOLA": 1 }, precio: 26000 },
+  { slug: "recarga-10", nombre: "Recarga 10 kg", bajada: "La de todas las semanas, con nuez", kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 }, precio: 56900 },
+  { slug: "recarga-20", nombre: "Recarga 20 kg", bajada: "Para el que ya vende fuerte: el mejor precio por kilo", kilos: { "PA-MIXNAC": 8, "PA-MANI": 4, "TG-PASAS": 4, "PA-GRANOLA": 3, "TG-NUEZ": 1 }, precio: 109900 },
 ];
 
 const porCodigo = (c: string) => [...PRODUCTOS_PUNTO, ...OPCIONALES_PUNTO].find((p) => p.codigo === c)!;
@@ -114,3 +140,16 @@ export const LINDO_PUNTO: [string, string, string][] = [
   ["🍪", "Tarjetita con receta", "Barritas, granola casera, budín con pasas: el cliente la guarda, la fotografía y la comparte."],
   ["🧺", "El combo en fila", "Tres bolsas paradas, de menor a mayor, con la etiqueta al frente. La foto que más vende, paso a paso en el kit de contenido."],
 ];
+
+/** Lo que vende el Punto con una recarga o el kit regalo (en bolsas de 500 g) y lo que nos queda a nosotros. */
+export function cuentasPaquete(kilos: Record<string, number>, precio: number, costosFijos = 0) {
+  let costo = costosFijos, venta500 = 0, kg = 0;
+  for (const [c, k] of Object.entries(kilos)) {
+    const p = porCodigo(c);
+    costo += p.costoNuestro * k;
+    venta500 += p.sugerido500 * 2 * k;
+    kg += k;
+  }
+  return { kilos: kg, venta500, gananciaNuestra: Math.round(precio - costo), porKilo: Math.round(precio / kg) };
+}
+export const nombreProducto = (c: string) => porCodigo(c).nombre;

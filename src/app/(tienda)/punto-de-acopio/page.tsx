@@ -3,7 +3,7 @@
 // precinto), una página increíble que vas deslizando». BORRADOR: noindex y sin link en el menú hasta que
 // Santiago apruebe los precios de lib/punto-acopio.ts. Nunca se nombra al proveedor.
 import type { Metadata } from "next";
-import { KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, LINDO_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo } from "@/lib/punto-acopio";
+import { KITS_PUNTO, OPCIONALES_PUNTO, PRODUCTOS_PUNTO, LINDO_PUNTO, REGLAS_PUNTO, cuentasKit, gananciaPorKilo, KIT_REGALO, RECARGAS, cuentasPaquete, nombreProducto } from "@/lib/punto-acopio";
 import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
@@ -28,7 +28,7 @@ const PASOS = [
     id: "balanza",
     icono: "⚖️",
     titulo: "Pesás en tu mesa de la cocina",
-    texto: "Una balanza digital de 1 g de precisión con tara. Ponés la bolsa, tarás, cargás 500 g o 1 kg. Sin local, sin habilitaciones complicadas para arrancar: tu mesa alcanza.",
+    texto: "Una balanza de cocina Ultracomb con bowl, de 1 g de precisión y con tara. Ponés la bolsa, tarás, cargás 500 g o 1 kg. Sin local, sin habilitaciones complicadas para arrancar: tu mesa alcanza.",
   },
   {
     id: "bolsas",
@@ -58,7 +58,7 @@ const PASOS = [
 
 const ITEMS = [
   { icono: "🥜", nombre: "15 kg de mercadería argentina", detalle: "mix · pasas · maní · granola · nuez", desde: 0 },
-  { icono: "⚖️", nombre: "Balanza digital", detalle: "10 kg · precisión 1 g · tara", desde: 1 },
+  { icono: "⚖️", nombre: "Balanza Ultracomb con bowl", detalle: "5 kg · precisión 1 g · tara", desde: 1 },
   { icono: "🛍️", nombre: "200 bolsas transparentes", detalle: "30 × 40 y 20 × 30", desde: 2 },
   { icono: "🎀", nombre: "200 precintos de color", detalle: "cierre rápido, sin selladora", desde: 2 },
   { icono: "🏷️", nombre: "100 etiquetas de colores", detalle: "un color por producto, con tu nombre", desde: 3 },
@@ -88,9 +88,54 @@ const FAQ = [
 export default function PuntoDeAcopio() {
   const arranque = cuentasKit(KITS_PUNTO[0]);
   const porKilo = gananciaPorKilo();
+  const regalo = cuentasPaquete(KIT_REGALO.kilos, KIT_REGALO.precio, KIT_REGALO.balanza.costo + KIT_REGALO.packagingCosto);
 
   return (
     <div className="space-y-16">
+      {/* Navidad: Kit Regalo (3/12) */}
+      <section id="regalo" className="relative overflow-hidden rounded-3xl bg-[#8f0d22] p-6 text-white md:p-12">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+          <div className="min-w-0">
+            <div className="text-sm font-bold uppercase tracking-widest text-amber-200">🎄 Regalo de Navidad</div>
+            <h2 className="mt-3 max-w-3xl text-balance font-display text-4xl font-black leading-[1.05] md:text-6xl">Regalale su primer negocio</h2>
+            <p className="mt-5 max-w-2xl text-pretty text-lg text-white/90">
+              Este año, en vez de otra remera: 10 kilos de frutos secos, una balanza con bowl y todo para fraccionar y vender. Vendiéndolo en bolsitas recupera {pesos(regalo.venta500)} y se queda con la balanza para seguir.
+            </p>
+            <ul className="mt-5 space-y-1 text-white/90">
+              {Object.entries(KIT_REGALO.kilos).map(([c, kg]) => (
+                <li key={c}>• {String(kg).replace(".", ",")} kg de {nombreProducto(c).toLowerCase()}</li>
+              ))}
+              {KIT_REGALO.incluye.map((t) => (
+                <li key={t}>• {t}</li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div>
+                <div className="font-display text-5xl font-black tabular-nums text-amber-200">{pesos(KIT_REGALO.precio)}</div>
+                <div className="text-sm text-white/80">+ envío · en caja de regalo {pesos(KIT_REGALO.precio + KIT_REGALO.extraCaja)}</div>
+              </div>
+              <a href={WA(`Hola, quiero el Kit Regalo de Navidad (${pesos(KIT_REGALO.precio)}). ¿Cómo lo pido? #kit-regalo`)} className="inline-flex min-h-[52px] items-center rounded-full bg-amber-200 px-7 font-bold text-[#5c0815]">
+                Quiero regalarlo
+              </a>
+            </div>
+            <p className="mt-3 text-sm text-white/75">Entrega en Carlos Paz y Córdoba. Pesa unos 11 kg: para el resto del país, consultanos.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 text-center">
+            {[
+              ["10 kg", "de mercadería"],
+              [pesos(KIT_REGALO.balanza.valor), "vale la balanza en el súper"],
+              [pesos(regalo.venta500), "recupera vendiendo en bolsitas"],
+              ["30", "bolsas y precintos para vender"],
+            ].map(([a, b]) => (
+              <div key={b} className="rounded-2xl bg-white/10 p-4">
+                <div className="font-display text-2xl font-black tabular-nums text-amber-200">{a}</div>
+                <div className="text-sm text-white/85">{b}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Portada */}
       <section className="relative overflow-hidden rounded-3xl bg-acopio-900 p-6 text-white md:p-12">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
@@ -300,7 +345,7 @@ export default function PuntoDeAcopio() {
       {/* Kits */}
       <section>
         <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Elegí cómo arrancás</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
           {KITS_PUNTO.map((k, i) => {
             const c = cuentasKit(k);
             return (
@@ -330,6 +375,37 @@ export default function PuntoDeAcopio() {
           })}
         </div>
         <p className="mt-4 text-sm text-stone-600">Precios de esta semana. El envío fuera de Carlos Paz y Córdoba va aparte.</p>
+      </section>
+
+      {/* Recargas (3/12) */}
+      <section id="recargas">
+        <h2 className="text-balance font-display text-3xl font-black text-acopio-900 md:text-4xl">Recargas: cuando se te termina, te reponemos</h2>
+        <p className="mt-2 max-w-2xl text-stone-700">Elegí el tamaño según lo que vendés. Cuantos más kilos, mejor precio por kilo. Si preferís armarla a tu gusto, usá la <a className="font-bold text-acopio-600 underline" href="/punto-de-acopio/lista">lista de reposición</a>.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {RECARGAS.map((r, i) => {
+            const c = cuentasPaquete(r.kilos, r.precio);
+            return (
+              <article key={r.slug} className={`flex flex-col rounded-3xl p-6 ${i === 1 ? "bg-acopio-900 text-white" : "border border-stone-200 bg-white"}`}>
+                {i === 1 && <div className="mb-2 w-fit rounded-full bg-sol px-3 py-1 text-xs font-bold text-acopio-900">La más pedida</div>}
+                <h3 className="font-display text-2xl font-black">{r.nombre}</h3>
+                <p className={i === 1 ? "text-white/80" : "text-stone-600"}>{r.bajada}</p>
+                <div className="mt-4 font-display text-4xl font-black tabular-nums">{pesos(r.precio)}</div>
+                <div className={`text-sm ${i === 1 ? "text-white/75" : "text-stone-500"}`}>{pesos(c.porKilo)} el kilo</div>
+                <ul className={`mt-4 flex-1 space-y-1 text-sm ${i === 1 ? "text-white/85" : "text-stone-700"}`}>
+                  {Object.entries(r.kilos).map(([cod, kg]) => (
+                    <li key={cod}>• {String(kg).replace(".", ",")} kg de {nombreProducto(cod).toLowerCase()}</li>
+                  ))}
+                </ul>
+                <div className={`mt-4 rounded-2xl p-3 text-sm ${i === 1 ? "bg-white/10" : "bg-acopio-50"}`}>
+                  Vendiéndola en bolsitas de 500 g: <b>{pesos(c.venta500)}</b> · te quedan <b>{pesos(c.venta500 - r.precio)}</b>
+                </div>
+                <a href={WA(`Hola, quiero la ${r.nombre} para mi Punto de Acopio (${pesos(r.precio)}). #recarga`)} className={`mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full px-6 font-bold ${i === 1 ? "bg-sol text-acopio-900" : "bg-acopio-600 text-white"}`}>
+                  Pedir recarga
+                </a>
+              </article>
+            );
+          })}
+        </div>
       </section>
 
       {/* Reglas claras */}
