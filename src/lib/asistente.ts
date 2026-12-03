@@ -82,8 +82,17 @@ const VACIAS = new Set("a al algo algun alguna busco buscando con cual cuales cu
  */
 const MAL_ESCRITAS: Record<string, string> = { cagu: "caju", cayu: "caju", kaju: "caju", cashu: "caju", cajus: "caju", cagus: "caju", nues: "nuez", almendr: "almendra", almendas: "almendras", dactiles: "datiles" };
 
+/**
+ * 2/12 (Eduardo, La Calera, cliente que ya compró): «necesito pasas de higos» → «No tenemos pasas de higos», con los
+ * higos negros secos publicados ($22.500 el kilo). «Pasa(s) de X» se buscaba como «pasa» Y «higo»: ningún producto trae
+ * las dos palabras y en el respaldo las pasas de uva llenaban los resultados. Para el cliente, «pasa de higo» es el higo
+ * seco (igual con ciruela, damasco o arándano): se busca la fruta. «Pasas de uva» queda como está.
+ */
+const PASA_DE_FRUTA = /\bpasas? de (higos?|ciruelas?|damascos?|arandanos?|duraznos?)\b/g;
+
 export function palabrasClave(texto: string): string[][] {
   return normalizar(texto)
+    .replace(PASA_DE_FRUTA, "$1")
     .split(" ")
     .map((p) => MAL_ESCRITAS[p] ?? p)
     .filter((p) => p.length > 2 && !VACIAS.has(p))
