@@ -45,6 +45,21 @@ export function esRespuestaAutomatica(texto: string): boolean {
 }
 
 /**
+ * Instagram y Messenger (30/11, Martín: @elbajobar y @elverraco.vcp): los negocios que prospectamos tienen
+ * su propia respuesta automática («reservas únicamente por…») y la repiten cada vez que les escribimos.
+ * Si el vendedor les contesta, es bot contra bot. Es autorespuesta si lo dice el texto, o si es el mismo
+ * mensaje que ya mandaron en las últimas 24 h (`anteriores`). Solo para redes: en WhatsApp un cliente que
+ * repite «hola» o «precio» es una persona y se lo atiende.
+ */
+export function esAutorespuestaEnRedes(texto: string, anteriores: string[] = []): boolean {
+  if (esRespuestaAutomatica(texto)) return true;
+  const t = normalizar(texto).replace(/\s+/g, " ").trim();
+  if (/\b(reservas?|pedidos|turnos|consultas) (unicamente|solamente|solo|exclusivamente) (por|al|a traves|via|en)\b|\b(unicamente|solamente|exclusivamente) (por|al|via) (whatsapp|wpp|wsp|telefono|llamada|mail|correo|dm|privado|web)\b|\b(no (tomamos|aceptamos|respondemos)|no se (toman|aceptan|responden)) (reservas|pedidos|consultas|mensajes) (por|en) (aca|este medio|instagram|ig|dm|mensaje)|\bpara (reservas|pedidos|consultas)[ ,]+(comunicate|comuniquese|escribinos|escribenos|llamanos|contactanos)\b/.test(t)) return true;
+  if (t.length < 12) return false; // «hola», «precio?»: dos veces seguidas lo dice una persona
+  return anteriores.some((a) => normalizar(a).replace(/\s+/g, " ").trim() === t);
+}
+
+/**
  * Lugares de Córdoba cuyo nombre contiene una palabra de salud. 15/11: Atilio, del anuncio del Trío,
  * mandó su dirección («Avenida Cura Brochero 728, San Antonio de Arredondo») y el bot le contestó
  * «sobre salud no te puedo aconsejar»: una venta lista frenada por el nombre de una calle.

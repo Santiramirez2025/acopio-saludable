@@ -826,6 +826,22 @@ test("whatsapp: no se le contesta a otro bot", () => {
   assert.ok(!esRespuestaAutomatica("Hola, somos 20 habitaciones, qué tienen para el desayuno?"));
 });
 
+import { esAutorespuestaEnRedes } from "./asistente";
+test("instagram: no se le contesta a la autorespuesta de un negocio", () => {
+  assert.ok(esAutorespuestaEnRedes("¡Hola! Reservas únicamente por WhatsApp al 3541 123456 🍔"));
+  assert.ok(esAutorespuestaEnRedes("Para reservas comunicate al 3541-000000. ¡Gracias!"));
+  assert.ok(esAutorespuestaEnRedes("No tomamos pedidos por acá, escribinos al WhatsApp"));
+  assert.ok(esAutorespuestaEnRedes("Gracias por tu mensaje. En breve te responderemos."));
+  const bienvenida = "Hola! Bienvenido a El Verraco 🐷 Abrimos de martes a domingo desde las 20 hs";
+  assert.ok(!esAutorespuestaEnRedes(bienvenida, []));
+  assert.ok(esAutorespuestaEnRedes(bienvenida, ["hola! bienvenido a el verraco 🐷  abrimos de martes a domingo desde las 20 hs"]));
+  // Una persona que repite algo corto o pregunta de verdad se atiende.
+  assert.ok(!esAutorespuestaEnRedes("Hola", ["Hola"]));
+  assert.ok(!esAutorespuestaEnRedes("Precio?", ["Precio?"]));
+  assert.ok(!esAutorespuestaEnRedes("Hola, cuánto sale el kilo de nuez?", ["Hola"]));
+  assert.ok(!esAutorespuestaEnRedes("Lo quiero, me lo mandás solo por la tarde?"));
+});
+
 import { quiereVer, planVer } from "./whatsapp-interactivo";
 test("whatsapp: «ver los productos» muestra, no pregunta", () => {
   for (const t of ["Ver los productos", "Ver combos", "Ver otros combos", "Ver otro combo", "ver otras opciones", "¿Qué tienen?", "catálogo", "pasame la lista"]) assert.ok(quiereVer(t), t);

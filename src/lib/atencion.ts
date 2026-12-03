@@ -12,7 +12,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esRespuestaAutomatica, pidePersona } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -44,7 +44,7 @@ import { cargoVecinaPorLugar } from "./envios/vecinas";
 const transferenciaAlCien = (precio: number, pct: number) => (pct > 0 ? Math.round((precio * (1 - pct / 100)) / 100) * 100 : null);
 import { urlSitio } from "./sitio";
 import { canalDe, enviarMeta, marcarVistoMeta } from "./meta-mensajes";
-import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida } from "./whatsapp-memoria";
+import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, entrantesRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida } from "./whatsapp-memoria";
 import { bajaDePromos, esMensajeDeOferta, leerPromo, pideNoPromos, promoVigente } from "./promo-semanal";
 import { contextoProspecto, darDeBaja, datosProspecto, enviarProspecto, esBaja } from "./whatsapp-prospectos";
 import { derivacion } from "./derivacion";
@@ -510,6 +510,15 @@ export async function atender(e: Entrada): Promise<void> {
   if (esRespuestaAutomatica(texto)) {
     console.log("chat: respuesta automática, no se contesta", cola(e.clave));
     return;
+  }
+  // Instagram y Messenger: la autorespuesta de un negocio («reservas únicamente por…») o el mismo texto
+  // repetido en 24 h tampoco se contesta (30/11, Martín: bot contra bot con @elbajobar y @elverraco.vcp).
+  if (canal !== "whatsapp" && e.texto !== null) {
+    const anteriores = await entrantesRecientes(e.clave, 24, e.idMensaje).catch(() => [] as string[]);
+    if (esAutorespuestaEnRedes(texto, anteriores)) {
+      console.log("chat: autorespuesta en redes, no se contesta", cola(e.clave));
+      return;
+    }
   }
   // Freno de bucles: 40 mensajes en 10 minutos es que algo se trabó. Se calla en silencio y retoma
   // solo a las RETOMA_HORAS (antes le llegaba un aviso a Santiago por cada una y molestaba).
