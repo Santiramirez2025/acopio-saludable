@@ -4,12 +4,9 @@
 import { prisma } from "@/lib/prisma";
 import { paginaMeta } from "@/lib/meta-mensajes";
 import { combosTienda } from "@/lib/tienda";
-import { pesos } from "@/lib/precios";
 import { ignorar, mensajePrivado, respuestaPublica, tieneIntencion, tipoComentario, type Comentario } from "@/lib/comentarios";
 import { avisarSantiago } from "@/lib/avisos";
-import { leerConfig } from "@/lib/config";
-import { precioTransferencia, renglonCombo } from "@/lib/precios";
-import { pctTransferenciaCombo } from "@/lib/precio-fijo";
+import { ofertaTrioComentario, TRIO_COMENTARIOS } from "@/lib/comentarios-oferta";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
@@ -43,12 +40,7 @@ export async function atenderComentarios(lista: Comentario[]): Promise<void> {
   const ofertaDelDia = async (): Promise<string | null> => {
     if (oferta !== undefined) return oferta;
     const combos = await combosTienda({ activo: true, tipo: "COMBO" }).catch(() => []);
-    const trio = combos.find((x) => x.slug === "trio-de-frutos-secos");
-    if (!trio) return (oferta = null);
-    const cfg = await leerConfig().catch(() => null);
-    const antes = cfg ? precioTransferencia(Math.round(trio.precio), pctTransferenciaCombo(trio.slug, cfg.descuentoTransferenciaPct)) : null;
-    const trae = trio.items.map((i) => renglonCombo(i.producto, i.cantidad)).join(", ");
-    return (oferta = `El Trío son 3 kg (${trae}): ${antes ? `${pesos(antes)} pagando antes por transferencia o ${pesos(Math.round(trio.precio))} al recibir` : pesos(Math.round(trio.precio))}, más $3.000 de envío en Carlos Paz; lo pagás al recibir.`);
+    return (oferta = ofertaTrioComentario(combos.find((x) => x.slug === TRIO_COMENTARIOS)));
   };
   for (const c of lista) {
     // Lo que comenta la propia cuenta (nuestras respuestas) y las respuestas dentro de un hilo no se contestan.
