@@ -147,6 +147,17 @@ export async function respuestasRecientes(telefono: string, minutos = 10): Promi
   return Number(f[0]?.n ?? 0);
 }
 
+/** Lo que escribió del otro lado en las últimas `horas`, sin contar el mensaje `salvo` (el que se está atendiendo). */
+export async function entrantesRecientes(telefono: string, horas: number, salvo: string): Promise<string[]> {
+  const f = await prisma.$queryRaw<{ texto: string }[]>`
+    SELECT "texto" FROM "WhatsappMensaje"
+    WHERE "telefono" = ${telefono} AND "de" = 'cliente' AND "id" <> ${salvo} AND "fecha" > now() - (${horas} * interval '1 hour')
+    ORDER BY "fecha" DESC
+    LIMIT 20
+  `;
+  return f.map((x: { texto: string }) => x.texto);
+}
+
 /** El pedido armado en la charla (camino del carrito), o null. */
 export async function pedidoGuardado(telefono: string): Promise<string | null> {
   const f = await prisma.$queryRaw<{ pedido: string | null }[]>`SELECT "pedido" FROM "WhatsappConversacion" WHERE "telefono" = ${telefono}`;
