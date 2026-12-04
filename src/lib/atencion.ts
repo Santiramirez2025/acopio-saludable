@@ -28,6 +28,7 @@ import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado } from "./sumar-pedido";
+import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
 import { fotosOportunas } from "./galeria";
@@ -804,6 +805,23 @@ export async function atender(e: Entrada): Promise<void> {
       console.log("chat: pide los datos para transferir, se cierra por transferencia", cola(e.clave));
       return cerrarVenta(e.clave, e.nombre, "TRANSFERENCIA", guardado, envio);
     }
+  }
+
+  // 4/12 (Rodri): tope de mensajes por cliente antes de llamar al modelo (tope-ia.ts). Pasado el tope, la charla
+  // pasa a una persona y a Santiago le llega un aviso por día; el modelo no contesta (gasto sin límite).
+  const conteo = await prisma.$queryRaw<{ hora: number; dia: number }[]>`
+    SELECT count(*) FILTER (WHERE "fecha" > now() - interval '1 hour')::int AS hora, count(*)::int AS dia
+    FROM "WhatsappMensaje" WHERE "telefono" = ${e.clave} AND "de" = 'cliente' AND "fecha" > now() - interval '24 hours'`.catch(() => []);
+  if (superaTopeIA({ hora: conteo[0]?.hora ?? 0, dia: conteo[0]?.dia ?? 0 })) {
+    console.warn("chat: tope de mensajes al modelo, pasa a una persona", cola(e.clave), conteo[0]);
+    await cambiarEstado(e.clave, "persona");
+    if (await primeraVezHoy(`aviso-tope-ia-${e.clave}`)) {
+      await avisarSantiago(
+        `Charla pasada a mano: ${e.nombre ?? cola(e.clave)}`,
+        `Este cliente mandó ${conteo[0]?.hora ?? 0} mensajes en la última hora y ${conteo[0]?.dia ?? 0} en 24 h. El bot dejó de contestar para no gastar de más: contestale a mano si es una charla real. ${urlSitio()}/admin/whatsapp?c=${e.clave}`,
+      ).catch(() => false);
+    }
+    return;
   }
 
   // El historial se lee sin el mensaje recién guardado: el vendedor lo recibe aparte.
