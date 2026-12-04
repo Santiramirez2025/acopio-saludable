@@ -58,9 +58,10 @@ export default async function TiendaLayout({ children }: { children: React.React
         <p className="bg-acopio-700 px-4 py-2 text-center text-[13px] leading-snug text-white">
           {zonaSinMinimo(cfg) ? (
             <>
-              {/* Martín 19/11: sin cargo solo en Carlos Paz y San Antonio de Arredondo; el resto de la zona paga un fijo. */}
-              <b className="font-bold text-sol">Sin compra mínima</b> en Carlos Paz y la zona · Carlos Paz y San Antonio: envío <b className="font-bold text-sol">{pesos(barra.bajoUmbral)}</b>, pagás al recibir · <Link href="/envios" className="underline underline-offset-2">resto de la zona, desde {pesos(barra.vecinasDesde)}</Link>
-              <span className="hidden sm:inline"> · Envíos a todo el país desde {pesos(barra.paisDesde)}</span>
+              {/* 3/12 (Santiago: «no hablemos de costo de envío… el que entra de otra provincia y ve Carlos Paz se va»):
+                  primero todo el país; el costo del envío se ve en /envios y en el carrito. */}
+              🎄 <b className="font-bold text-sol">Enviamos a todo el país</b> · Fraccionado en el día
+              <span className="hidden sm:inline"> · En Carlos Paz y Córdoba lo pagás cuando te llega</span> · <Link href="/envios" className="underline underline-offset-2">Cómo llega</Link>
             </>
           ) : (
             <>
