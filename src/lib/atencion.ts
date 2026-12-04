@@ -412,7 +412,11 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.
   // Solo si veníamos hablando del kit (nuestros dos últimos mensajes) y no hay un carrito de otra cosa armado.
   const hablandoDelKit = /\bkit\b|agendad/i.test(historial.filter((h) => h.de === "acopio").slice(-2).map((h) => h.texto).join(" "));
-  if (quiereElKit(texto) && hablandoDelKit && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
+  // Un «ok», «dale» o «listo» suelto solo vale como sí si le acabamos de preguntar «¿Te lo dejo agendado?»; si no, es
+  // una despedida (Angélica, 4/12: «Ok» después de «te aviso cuando cobre» y le volvimos a preguntar a dónde).
+  const explicito = /\b(lo quiero|quiero (el|un|ese) kit|me lo llevo|lo llevo|agendalo|reservalo|separalo|cerremoslo)\b/i.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+  const preguntamos = /agendad[oa]\?|lo quer[eé]s\?|lo llev[aá]s\?/i.test(ultimoNuestro);
+  if (quiereElKit(texto) && (explicito || preguntamos) && hablandoDelKit && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
     if (!cotizado) {
       await responderWhatsapp(e.clave, planPreguntaZonaKit());
       return true;
