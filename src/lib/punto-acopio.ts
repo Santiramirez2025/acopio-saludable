@@ -65,12 +65,12 @@ export const KIT_REGALO = {
   extraCaja: 5000,
   kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 } as Record<string, number>,
   balanza: { nombre: "Balanza de cocina Ultracomb con bowl", detalle: "pesa hasta 5 kg al gramo, con tara", costo: 25900, valor: 25900 },
-  packagingCosto: 3263, // 7 bolsas 30×40 + precintos + moños de cinta + bolsa roja + tarjeta + viruta + 20 bolsas 20×30, 10 de 30×40 y 30 precintos para vender
+  packagingCosto: 3263, // 7 bolsas 30×40 + precintos + moños de cinta + 3 bolsas rojas + tarjeta + viruta + 20 bolsas 20×30, 10 de 30×40 y 30 precintos para vender
   cajaCosto: 4200,
   incluye: [
     "Balanza de cocina Ultracomb con bowl (en el súper sale $25.900)",
     "30 bolsas transparentes y 30 precintos para fraccionar",
-    "Moños de colores, tarjeta de regalo y bolsa roja para entregar",
+    "Moños de colores, tarjeta de regalo y bolsas rojas para entregar",
     "Lista de reposición con precio de revendedor",
   ],
 };

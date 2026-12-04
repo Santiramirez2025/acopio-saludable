@@ -164,7 +164,7 @@ const botonesZona = [
   { id: `${ID_KIT}zona|otra`, titulo: "Otra ciudad" },
 ];
 
-export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
+export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=2`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
 
 /**
  * Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. Contesta de entrada las dos preguntas
@@ -233,7 +233,7 @@ export function planTraeKit(zona: ZonaKit | null): Saliente[] {
     "• ½ kg de nuez mariposa",
     "• Balanza de cocina con bowl",
     "• 30 bolsas y 30 precintos",
-    "• Moño, tarjeta y bolsa roja de regalo",
+    "• Moño, tarjeta y bolsas rojas de regalo (o caja, +$5.000)",
     "",
     "Se fracciona en bolsitas y se vende: así se recupera lo pagado y la balanza queda.",
   ].join("\n");
@@ -319,5 +319,9 @@ export function notasKit(e: EstadoKit, ahoraMs = Date.now()): string {
   const kilos = Object.entries(KIT_REGALO.kilos)
     .map(([c, kg]) => `${String(kg).replace(".", ",")} kg ${PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.nombre ?? c}`)
     .join(" · ");
-  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · balanza Ultracomb con bowl · 30 bolsas y 30 precintos · moño, tarjeta y bolsa roja · entrega ${entregaKit(e.zona, ahoraMs).corta}`;
+  // 4/12 (Santiago): cómo se arma, igual para todos los kits. La mercadería va en bolsas grandes 30×40 con precinto, una
+  // por producto (el mix en dos de 2 kg); aparte, las 30 vacías para que fraccione. Sin caja, el kit se entrega en 3
+  // bolsas rojas; con caja (+$5.000), en la caja.
+  const entrega = e.caja ? "CAJA de regalo con moño y tarjeta" : "3 BOLSAS ROJAS con moño y tarjeta";
+  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · mercadería en bolsas 30×40 con precinto, una por producto (mix en 2 de 2 kg), etiquetadas · balanza Ultracomb con bowl · para fraccionar, aparte con gomita: 20 bolsas de 500 g (20×30) + 10 de 1 kg (30×40) + 30 precintos · entrega: ${entrega} · ${entregaKit(e.zona, ahoraMs).corta}`;
 }
