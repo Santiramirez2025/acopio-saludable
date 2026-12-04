@@ -7,6 +7,7 @@ import { pesos } from "@/lib/precios";
 import { textoEntregaZona, textoZonaSinMinimo, umbralZona, zonaSinMinimo } from "@/lib/minimo-zona";
 import { textoComoPagar } from "@/lib/como-pagar";
 import { urlSitio } from "@/lib/sitio";
+import { KIT_REGALO, nombreProducto } from "@/lib/punto-acopio";
 import { EnlaceWhatsapp } from "@/components/Whatsapp";
 import { GrillaProductos, TarjetaCombo, Titulo, TituloSeccion } from "@/components/Tienda";
 
@@ -18,7 +19,7 @@ const PRODUCTOS_NAVIDAD = ["TG-NUEZ", "LG-ALMNP-500", "TG-CAJU", "LG-DATIL", "TG
 export const metadata: Metadata = {
   title: "Regalos navideños en Córdoba: frutos secos y kits",
   description:
-    "Regalos de Navidad con frutos secos en Córdoba y Carlos Paz: bolsa regalo navideña, kit pan dulce casero y combos para la mesa. Pedidos para empresas por WhatsApp.",
+    "Regalos de Navidad con frutos secos en Córdoba y Carlos Paz: el Kit Regalo con 10 kilos y balanza para arrancar a vender, combos para la mesa y regalos para empresas por WhatsApp.",
   alternates: { canonical: "/regalos-navidenos-cordoba" },
 };
 
@@ -42,11 +43,19 @@ export default async function RegalosNavidenosCordoba() {
   const sinMinimo = zonaSinMinimo(cfg);
   const bolsa = combos.find((c) => c.slug === "regalo-navideno");
   const kit = combos.find((c) => c.slug === "pan-dulce-casero");
+  // 4/12 (Mateo): el Kit Regalo es el producto de Navidad de Santiago (3/12) y esta página, la de «regalos
+  // navideños», no lo mostraba. Precio y contenido salen de lib/punto-acopio.ts, lo mismo que la portada y el bot.
+  const kilosKit = Object.entries(KIT_REGALO.kilos).map(([c, kg]) => `${kg.toLocaleString("es-AR")} kg de ${nombreProducto(c).replace(/ \(.*\)$/, "").toLowerCase()}`).join(", ");
+  const kgKit = Object.values(KIT_REGALO.kilos).reduce((a, b) => a + b, 0);
 
   const preguntas: [string, string][] = [
     [
       "¿Hacen regalos navideños para empresas en Córdoba?",
       "Sí. Escribinos por WhatsApp con cuántos regalos necesitás, el presupuesto por persona y la fecha en que los querés tener. Te armamos una propuesta con los combos de la tienda o con una bolsa a medida y te pasamos el total.",
+    ],
+    [
+      "¿Qué trae el Kit Regalo de Navidad?",
+      `${kilosKit}, ${KIT_REGALO.balanza.nombre.charAt(0).toLowerCase()}${KIT_REGALO.balanza.nombre.slice(1)} (${KIT_REGALO.balanza.detalle}), 30 bolsas y 30 precintos para fraccionar, moños, tarjeta y bolsa roja para entregarlo. Sale ${pesos(KIT_REGALO.precio)} más el envío. Es para regalarle a alguien la posibilidad de arrancar a vender frutos secos en bolsitas desde su casa.`,
     ],
     ...(bolsa ? [["¿Qué trae la Bolsa regalo navideña?", `${queTrae(bolsa)}. Sale ${pesos(bolsa.precio)}${bolsa.ahorro > 0 ? `, ${pesos(bolsa.ahorro)} menos que comprando cada producto por separado` : ""}.`] as [string, string]] : []),
     ...(kit ? [["¿Qué trae el Kit Pan Dulce casero?", `${queTrae(kit)}: lo que va adentro del pan dulce o del budín, en una sola bolsa. Sale ${pesos(kit.precio)}.`] as [string, string]] : []),
@@ -95,6 +104,25 @@ export default async function RegalosNavidenosCordoba() {
         ))}
       </section>
 
+      <section aria-labelledby="kit-regalo" className="rounded-2xl bg-[#8f0d22] p-5 text-white shadow-ficha sm:p-7">
+        <span className="chip bg-amber-200 text-[#5c0815]">El regalo distinto de esta Navidad</span>
+        <h2 id="kit-regalo" className="mt-3 font-display text-2xl font-extrabold sm:text-3xl">Kit Regalo: su primer negocio</h2>
+        <p className="mt-2 max-w-2xl text-[15px] text-white/90">
+          {kgKit.toLocaleString("es-AR")} kilos de frutos secos y granola, una balanza con bowl y las bolsas y precintos para fraccionar y vender en bolsitas desde casa. Para quien siempre dijo «algún día pongo algo».
+        </p>
+        <ul className="mt-3 grid gap-1 text-sm text-white/85 sm:grid-cols-2">
+          {KIT_REGALO.incluye.map((t) => <li key={t}>· {t}</li>)}
+        </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div>
+            <div className="font-display text-4xl font-extrabold tabular-nums text-amber-200">{pesos(KIT_REGALO.precio)}</div>
+            <div className="text-sm text-white/80">+ envío · Carlos Paz y Córdoba</div>
+          </div>
+          <EnlaceWhatsapp mensaje={`Hola, quiero el Kit Regalo de Navidad (${pesos(KIT_REGALO.precio)}). ¿Cómo lo pido? #kit-regalo`} medirComo="kit_regalo_regalos" className="min-h-[48px] rounded-full bg-amber-200 px-6 font-bold text-[#5c0815]">Lo quiero regalar</EnlaceWhatsapp>
+          <Link href="/punto-de-acopio" className="inline-flex min-h-[48px] items-center text-sm font-semibold underline-offset-4 hover:underline">Ver qué trae y cuánto rinde →</Link>
+        </div>
+      </section>
+
       {combos.length > 0 && (
         <section id="combos" className="scroll-mt-24">
           <TituloSeccion href="/combos" enlace="Todos los combos">Combos para regalar y para la mesa</TituloSeccion>
@@ -123,6 +151,7 @@ export default async function RegalosNavidenosCordoba() {
         <TituloSeccion>También te puede servir</TituloSeccion>
         <ul className="flex flex-wrap gap-2">
           {[
+            ["/punto-de-acopio", "Kit Regalo: su primer negocio"],
             ["/mesa-dulce-navidad", "Mesa dulce: cuánto comprar"],
             ["/frutos-secos-carlos-paz", "Frutos secos por kilo"],
             ["/combos", "Combos"],
