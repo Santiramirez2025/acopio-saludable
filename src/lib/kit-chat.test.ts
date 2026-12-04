@@ -55,15 +55,20 @@ test("kit: las cuentas no pierden plata", () => {
   assert.ok(cba.costo - vcp.costo < 5000); // la caja deja margen
 });
 
-test("kit: la entrega deja 48 horas", () => {
-  // Jueves 3/12 a las 23:30 → sábado 5/12.
-  assert.match(entregaKit("vcp", ms("2026-12-04T02:30:00Z")).frase, /sábado 5\/12 desde las 16/);
-  // Viernes → domingo no hay reparto → lunes 7/12.
-  assert.match(entregaKit("vcp", ms("2026-12-04T15:00:00Z")).frase, /lunes 7\/12/);
-  // Córdoba: jueves a la noche → martes 8/12 (el viernes 4 no deja 48 h).
-  assert.match(entregaKit("cba", ms("2026-12-04T02:30:00Z")).frase, /martes 8\/12/);
-  // Lunes a la mañana → viernes 11/12.
-  assert.match(entregaKit("cba", ms("2026-12-07T13:00:00Z")).frase, /viernes 11\/12/);
+test("kit: llega el mismo día o al siguiente, también a Córdoba (4/12)", () => {
+  // Viernes 4/12 a las 10:20 → hoy.
+  assert.match(entregaKit("cba", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 a la tarde$/);
+  assert.match(entregaKit("vcp", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 desde las 16$/);
+  // Viernes a las 15 → mañana sábado.
+  assert.match(entregaKit("cba", ms("2026-12-04T18:00:00Z")).frase, /^mañana sábado 5\/12 a la tarde$/);
+  // Sábado a las 15 → domingo no hay → lunes.
+  assert.match(entregaKit("cba", ms("2026-12-05T18:00:00Z")).frase, /^el lunes 7\/12 a la tarde$/);
+  // Domingo a la mañana → lunes.
+  assert.match(entregaKit("vcp", ms("2026-12-06T13:00:00Z")).frase, /^mañana lunes 7\/12 desde las 16$/);
+  // Jueves a las 23:30 → mañana viernes.
+  assert.match(entregaKit("cba", ms("2026-12-04T02:30:00Z")).frase, /^mañana viernes 4\/12/);
+  // Nunca nombra el viaje de martes y viernes.
+  assert.ok(!/viaje/i.test(JSON.stringify(planPresupuestoKit("cba", ms("2026-12-04T18:00:00Z")))));
 });
 
 test("kit: todo lo que sale respeta los topes de WhatsApp", () => {
@@ -85,7 +90,7 @@ test("kit: el presupuesto dice el total y el día; nunca un nombre propio ni pro
   const b = planPresupuestoKit("vcp", ms("2026-12-04T02:30:00Z")).find((s) => s.tipo === "botones");
   assert.ok(b && b.tipo === "botones");
   assert.match(b.cuerpo, /Total: \$\s?102\.000/);
-  assert.match(b.cuerpo, /sábado 5\/12/);
+  assert.match(b.cuerpo, /mañana viernes 4\/12 desde las 16/);
   const todo = [...planPresentaKit(null), ...planPresupuestoKit("cba"), ...planTraeKit(null), ...planOtraCiudadKit()].map((s) => JSON.stringify(s)).join(" ") + textoPideDireccionKit({ zona: "cba", caja: true }) + notasKit({ zona: "vcp", caja: false });
   assert.ok(!/santiago|granja|marcilli|nico\b/i.test(todo));
   assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /113\.000/);

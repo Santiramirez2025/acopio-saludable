@@ -8,7 +8,7 @@
 // provincia) lo sigue el vendedor, que conoce el kit (vendedor.ts, KIT REGALO DE NAVIDAD).
 
 import { KIT_REGALO, PRODUCTOS_PUNTO } from "./punto-acopio";
-import { ENVIO_CORDOBA_AL_RECIBIR, proximoViajeCordoba } from "./cordoba-viaje";
+import { ENVIO_CORDOBA_AL_RECIBIR } from "./cordoba-viaje";
 import { SIN_REPARTO } from "./salida-reparto";
 import { cargoVecinaPorLugar } from "./envios/vecinas";
 import { zonaDeLugar } from "./envio-zona";
@@ -98,22 +98,25 @@ export function cuentasKitChat(e: EstadoKit, lugar = "") {
   return { subtotal, envio, total: subtotal + envio, costo };
 }
 
+/** Hasta esta hora (Argentina) el kit confirmado sale el mismo día. */
+export const CORTE_KIT_HOY = 13;
+
 /**
- * El día que llega. Se arma a pedido: 48 horas. En Carlos Paz, el reparto de las 16 de pasado mañana (sin domingos ni
- * feriados sin reparto). En Córdoba, el primer viaje (martes o viernes) que deje ese margen.
+ * El día que llega. 4/12 (Santiago, por Lidia, que se enredó entre martes y miércoles): «el kit lo llevo yo: si es a
+ * Córdoba lo prometemos el mismo día o el día siguiente. Los viajes de martes y viernes son para los pedidos de Acopio».
+ * El kit no espera ningún viaje: confirmado antes de las 13 llega hoy a la tarde; después, mañana (sin domingos ni
+ * feriados sin reparto). Vale igual para Carlos Paz, que sale en el reparto de las 16.
  */
-export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string; frase: string } {
-  if (zona === "cba") {
-    const v = proximoViajeCordoba(new Date(ahoraMs + 24 * 3_600_000));
-    const f = `${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
-    return { corta: `${v.dia.charAt(0).toUpperCase()}${v.dia.slice(1)} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}, viaje a Córdoba`, frase: `el ${f}, en el viaje a Córdoba` };
-  }
-  let salto = 2;
+export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string; frase: string; hoy: boolean } {
+  const local = new Date(ahoraMs - AR_MS);
+  let salto = local.getUTCHours() < CORTE_KIT_HOY ? 0 : 1;
   const dia = () => new Date(ahoraMs - AR_MS + salto * 86_400_000);
   while (dia().getUTCDay() === 0 || SIN_REPARTO.has(dia().toISOString().slice(0, 10))) salto++;
   const d = dia();
   const f = `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
-  return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, desde las 16 h`, frase: `el ${f} desde las 16` };
+  const cuando = salto === 0 ? `hoy ${f}` : salto === 1 ? `mañana ${f}` : `el ${f}`;
+  const hora = zona === "vcp" ? "desde las 16" : "a la tarde";
+  return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, ${zona === "vcp" ? "desde las 16 h" : "a la tarde"}`, frase: `${cuando} ${hora}`, hoy: salto === 0 };
 }
 
 const VECINAS = ["Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];
@@ -203,7 +206,7 @@ export function planPresupuestoKit(zona: ZonaKit, ahoraMs = Date.now(), lugar = 
     `Envío a ${vecina ?? (zona === "vcp" ? "Carlos Paz" : "Córdoba")}: ${pesos(c.envio)}`,
     `Total: ${pesos(c.total)}`,
     "",
-    `Lo armamos para vos y te llega ${e.frase}. Lo pagás cuando te llega 🙌`,
+    `Te lo llevamos ${e.frase} y lo pagás cuando te llega 🙌`,
   ].join("\n");
   return [
     ...(url ? [{ tipo: "imagen" as const, url, pie: `Tu presupuesto: ${pesos(c.total)}` }] : []),

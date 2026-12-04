@@ -373,12 +373,29 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   if (!presentado || (await kitAbierto(e.clave).catch(() => null))) return false;
   const ultimoNuestro = [...historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
   // Le preguntamos a dónde y lo escribió en vez de tocar el botón («soy de Tanti», «Córdoba capital», «de Rosario»).
-  if (ultimoNuestro.includes(MARCA_PRESENTACION) && texto.length <= 80) {
+  // También si la pregunta la repitió el vendedor (botones «Carlos Paz y zona · Córdoba Capital · Otra ciudad») y
+  // todavía no le cotizamos: Irma (4/12) tocó «Carlos Paz y zona» y siguió el modelo en vez del presupuesto.
+  if ((ultimoNuestro.includes(MARCA_PRESENTACION) || (!cotizado && /Carlos Paz y zona/.test(ultimoNuestro))) && texto.length <= 80) {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
       await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit() : planPresupuestoKit(z, Date.now(), texto));
       return true;
+    }
+  }
+  // Ya tiene su presupuesto y manda la dirección sin tocar «Lo quiero»: es un sí. Se crea el pedido.
+  if (cotizado && tieneDireccion(texto) && /\bkit\b|agendad/i.test(historial.filter((h) => h.de === "acopio").slice(-3).map((h) => h.texto).join(" ")) && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
+    const direccion = soloDireccion(sinFrasePago(texto));
+    const est = { zona: cotizado.zona, caja: /\bcon (la )?caja\b/i.test(texto) };
+    try {
+      const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: est.zona, caja: est.caja, lugar: cotizado.lugar });
+      await guardarPedido(e.clave, `orden:${pedido.id}`);
+      console.log("kit: pedido creado con la dirección directa", cola(e.clave), pedido.id);
+      await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+      return true;
+    } catch (x) {
+      console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
+      return false;
     }
   }
   // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.

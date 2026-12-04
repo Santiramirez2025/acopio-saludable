@@ -637,7 +637,7 @@ export async function kitAbierto(telefono: string): Promise<Order | null> {
 /**
  * 3/12 (campaña del Kit Regalo publicada): el kit no es un producto del catálogo (lleva balanza y packaging), así que el
  * pedido se crea acá, con un solo renglón y lo que hay que armar en las notas. Se paga al recibir, en Carlos Paz y zona
- * o en el viaje a Córdoba. Si la dirección nombra una localidad vecina con cargo, el envío es el de esa localidad.
+ * o en Córdoba (el kit no espera el viaje de martes y viernes: va el mismo día o al siguiente). Si la dirección nombra una localidad vecina con cargo, el envío es el de esa localidad.
  */
 export async function crearPedidoKit(a: { telefono: string; nombre: string | null; direccion: string; zona: "vcp" | "cba"; caja: boolean; lugar?: string }): Promise<{ pedido: Order; repetido: boolean }> {
   const { CODIGO_KIT, LUGAR_KIT, PESO_KIT_G, cuentasKitChat, entregaKit, notasKit } = await import("./kit-chat");
@@ -669,7 +669,7 @@ export async function crearPedidoKit(a: { telefono: string; nombre: string | nul
       comisionPago: 0,
       costoPackaging: 0,
       envioOpcionId: "propia",
-      envioNombre: a.zona === "cba" ? "Viaje a Córdoba" : "Entrega propia",
+      envioNombre: "Entrega propia",
       envioPlazo: entregaKit(a.zona).corta,
       envioOrigen: "propia",
       pesoTotalG: PESO_KIT_G,
