@@ -25,7 +25,8 @@ import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido,
 import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { completarEntrega, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
+import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
+import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado } from "./sumar-pedido";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
@@ -305,6 +306,96 @@ async function cerrarVenta(
   await guardarPedido(clave, `orden:${pedido.id}`);
 }
 
+/**
+ * El Kit Regalo, de punta a punta con botones e imágenes: presentación con foto → zona → presupuesto en imagen →
+ * «Lo quiero» → dirección → pedido creado con su recibo. Devuelve true si contestó; false, y sigue el vendedor.
+ */
+async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
+  const nombre = primerNombre(e.nombre);
+  const t = leerToqueKit(e.toque);
+  if (t?.paso === "zona") {
+    console.log("kit: eligió zona", cola(e.clave), t.zona);
+    await responderWhatsapp(e.clave, t.zona === "otra" ? planOtraCiudadKit() : planPresupuestoKit(t.zona));
+    return true;
+  }
+  if (t?.paso === "trae") {
+    await responderWhatsapp(e.clave, planTraeKit(t.zona));
+    return true;
+  }
+  if (t?.paso === "quiero") {
+    console.log("kit: lo quiere", cola(e.clave), t.zona, t.caja);
+    // Ya tiene su pedido (tocó dos veces o volvió a un botón viejo): no se le pide de nuevo la dirección.
+    const ya = await kitAbierto(e.clave).catch(() => null);
+    if (ya) {
+      await responder(e.clave, `Tu Kit Regalo ya está agendado: es el pedido ${numeroPedido(ya.id)}. Si querés cambiar algo, decime y lo ajusto.`);
+      return true;
+    }
+    await guardarPedido(e.clave, guardadoKit(t));
+    await responder(e.clave, textoPideDireccionKit(t, zonaKitDelHistorial(await historialDe(e.clave, 12))?.lugar ?? ""));
+    return true;
+  }
+  if (e.toque && !e.toque.startsWith("op|")) return false;
+  if (e.texto === null) return false;
+  const estado = leerGuardadoKit(await pedidoGuardado(e.clave));
+  const historial = (await historialDe(e.clave, 12)).slice(0, -1);
+  const cotizado = zonaKitDelHistorial(historial);
+  // Ya dijo «Lo quiero» y ahora pasa la dirección: se crea el pedido.
+  if (estado && tieneDireccion(texto)) {
+    const direccion = soloDireccion(sinFrasePago(texto));
+    try {
+      const { pedido, repetido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: estado.zona, caja: estado.caja, lugar: cotizado?.lugar });
+      await guardarPedido(e.clave, `orden:${pedido.id}`);
+      console.log("kit: pedido creado", cola(e.clave), pedido.id, { repetido });
+      await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+    } catch (x) {
+      console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
+      await responder(e.clave, "¡Genial! Ya le paso tu pedido al equipo y te escribimos enseguida para confirmarlo 🙌");
+      await avisarSantiago("Kit Regalo sin pedido", `No se pudo crear el pedido del Kit Regalo de ${e.nombre ?? e.clave} (+${e.clave}). Dirección: ${direccion}. Cargalo a mano: ${urlSitio()}/admin/whatsapp?c=${e.clave}`);
+      await cambiarEstado(e.clave, "persona");
+    }
+    return true;
+  }
+  // Dijo que sí (o tocó «Sí, cerrémoslo» del recordatorio) pero todavía no pasó la dirección: se le pide de nuevo, corto.
+  if (estado && (confirmaPedido(texto) || quiereElKit(texto))) {
+    await responder(e.clave, "¡Dale! Pasame calle y número y barrio, y te lo dejo agendado 🎁");
+    return true;
+  }
+  if (estado) return false;
+  // Llega por el anuncio del kit o lo nombra, y todavía no se lo presentamos: foto y tres botones.
+  if (tocaPresentarKit({ texto, anuncio: e.anuncio, historial })) {
+    console.log("kit: presentación", cola(e.clave));
+    await responderWhatsapp(e.clave, planPresentaKit(nombre));
+    return true;
+  }
+  // De acá para abajo, solo charlas donde el kit ya se presentó y todavía no hay pedido.
+  const presentado = historial.some((h) => h.de === "acopio" && h.texto.includes(MARCA_PRESENTACION));
+  if (!presentado || (await kitAbierto(e.clave).catch(() => null))) return false;
+  const ultimoNuestro = [...historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+  // Le preguntamos a dónde y lo escribió en vez de tocar el botón («soy de Tanti», «Córdoba capital», «de Rosario»).
+  if (ultimoNuestro.includes(MARCA_PRESENTACION) && texto.length <= 80) {
+    const z = zonaKitDeTexto(texto);
+    if (z) {
+      console.log("kit: escribió la zona", cola(e.clave), z);
+      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit() : planPresupuestoKit(z, Date.now(), texto));
+      return true;
+    }
+  }
+  // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.
+  // Solo si veníamos hablando del kit (nuestros dos últimos mensajes) y no hay un carrito de otra cosa armado.
+  const hablandoDelKit = /\bkit\b|agendad/i.test(historial.filter((h) => h.de === "acopio").slice(-2).map((h) => h.texto).join(" "));
+  if (quiereElKit(texto) && hablandoDelKit && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
+    if (!cotizado) {
+      await responderWhatsapp(e.clave, planPreguntaZonaKit());
+      return true;
+    }
+    const caja = /\bcaja\b/i.test(texto);
+    await guardarPedido(e.clave, guardadoKit({ zona: cotizado.zona, caja }));
+    await responder(e.clave, textoPideDireccionKit({ zona: cotizado.zona, caja }, cotizado.lugar));
+    return true;
+  }
+  return false;
+}
+
 export async function atender(e: Entrada): Promise<void> {
   const canal = canalDe(e.clave);
   let texto = e.texto !== null ? e.texto.trim().slice(0, 1200) : `[${e.tipo}]`;
@@ -562,9 +653,14 @@ export async function atender(e: Entrada): Promise<void> {
   // Un botón viejo de «Pago al recibir» fuera de Carlos Paz y alrededores se cierra por transferencia: se cobra antes de salir.
   if (toque?.tipo === "recibir") return cerrarVenta(e.clave, e.nombre, PAGO_AL_RECIBIR && recibeEnZonaPropia(toque.envio?.lugar) ? "AL_RECIBIR" : "TRANSFERENCIA", toque.camino, toque.envio);
 
+  // 3/12 (campaña del Kit Regalo publicada): el kit se vende con foto y botones, sin modelo (kit-chat.ts).
+  if (canal === "whatsapp" && (await atenderKit(e, texto))) return;
+
   // «Pago aquí» con el pedido armado: se cierra al recibir, sin preguntar zona (pagar al recibir
   // es solo en Carlos Paz y alrededores). Si en el mismo mensaje viene la dirección, queda anotada.
   let guardado = canal === "whatsapp" ? await pedidoGuardado(e.clave) : null;
+  // El estado del kit («kit:vcp:0») no es un carrito: si llegó hasta acá, lo sigue el vendedor sin carrito.
+  if (leerGuardadoKit(guardado)) guardado = null;
   // 26/11 (Bety, Comuna San Roque): pidió el Trío del anuncio, dio la dirección y tocó «Sí, dejalo listo» dos veces, pero
   // nunca había tocado «Lo quiero» y no había carrito guardado: el pedido no se creó y el bot siguió preguntando.
   // Si la charla es del Trío y no hay nada guardado, lo que confirma es el Trío.

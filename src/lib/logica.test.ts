@@ -698,11 +698,14 @@ test("whatsapp: productos van en lista para tocar, pedido con botón a la web, s
   assert.deepEqual(tarjeta.botones.map((b) => b.id), ["quiero|c|despensa"]);
   assert.ok(!tarjeta.cuerpo.includes("http"));
 
-  // Productos sueltos: sin lista. Botones solo si la pregunta final es de cierre; una pregunta para conocer al cliente va en texto.
+  // Productos sueltos: sin lista. 3/12 (Santiago: «más con botones»): toda pregunta con opciones va con botones,
+  // también la de conocer al cliente; lo que hay que escribir (calle y número) sigue en texto.
   const nuez = [{ href: "/producto/9", nombre: "Nuez Mariposa Extra Light", detalle: "x 1 kg", precio: "$ 22.937", foto: null }];
   assert.equal(planWhatsapp({ texto: "La nuez sale $ 22.937 el kilo.", fichas: nuez, opciones: ["Para mi casa"] }, null)[0].tipo, "texto");
   const conPregunta = planWhatsapp({ texto: "La nuez sale $ 22.937. ¿Para tu casa o un negocio?", fichas: nuez, opciones: ["Para mi casa", "Para un negocio"] }, null);
-  assert.equal(conPregunta[0].tipo, "texto");
+  assert.equal(conPregunta[0].tipo, "botones");
+  assert.deepEqual((conPregunta[0] as { botones: { titulo: string }[] }).botones.map((b) => b.titulo), ["Para mi casa", "Para un negocio"]);
+  assert.equal(planWhatsapp({ texto: "Dale. ¿Me pasás calle y número?", opciones: ["Armame el pedido 🛒"] }, null)[0].tipo, "texto");
   const deCierre = planWhatsapp({ texto: "La nuez sale $ 22.937 el kilo. ¿Te la separo?", fichas: nuez, opciones: ["Sí, separala", "Tengo una duda"] }, null);
   assert.equal(deCierre[0].tipo, "botones");
   assert.deepEqual((deCierre[0] as { botones: { titulo: string }[] }).botones.map((b) => b.titulo), ["Sí, separala", "Tengo una duda"]);

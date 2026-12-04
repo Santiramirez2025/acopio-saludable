@@ -1,0 +1,128 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit } from "./kit-chat";
+import { cuerpoGraph, type Saliente } from "./whatsapp-interactivo";
+
+const ms = (iso: string) => new Date(iso).getTime();
+
+test("kit: reconoce el mensaje del anuncio, el de la portada y lo que escribe la gente", () => {
+  for (const t of ["Hola, quiero el Kit Regalo de Navidad", "Hola, quiero el Kit Regalo de Navidad ($ 99.000). ¿Cómo lo pido? #kit-regalo", "info del kit de navidad", "el kit regalo cuanto sale", "quiero regalarle su primer negocio"]) assert.ok(nombraElKit(t), t);
+  for (const t of ["Hola", "quiero el trío", "kit semanal", "precio de las almendras", "Kit por correo"]) assert.ok(!nombraElKit(t), t);
+});
+
+test("kit: los tres anuncios de la campaña se reconocen", () => {
+  assert.ok(anuncioDelKit({ titulo: "Kit Regalo: 10 kg + balanza · $99.000" }));
+  assert.ok(anuncioDelKit({ titulo: "El regalo que se paga solo · $99.000" }));
+  assert.ok(anuncioDelKit({ titulo: "Regalá un negocio · Kit $99.000" }));
+  assert.ok(anuncioDelKit({ titulo: null, texto: "🎄 ¿Otra remera para Navidad? Este año regalá algo que le sirva." }));
+  assert.ok(!anuncioDelKit({ titulo: "3 kilos por $24.000" }));
+  assert.ok(!anuncioDelKit(null));
+});
+
+test("kit: se presenta una sola vez", () => {
+  const anuncio = { titulo: "El regalo que se paga solo · $99.000" };
+  assert.ok(tocaPresentarKit({ texto: "Hola, quiero el Kit Regalo de Navidad", historial: [] }));
+  assert.ok(tocaPresentarKit({ texto: "info", anuncio, historial: [] }));
+  // Cliente de antes que llega por el anuncio con «hola»: lo sigue el vendedor.
+  assert.ok(!tocaPresentarKit({ texto: "hola", anuncio, historial: [{ de: "acopio", texto: "Tu pedido AS-00100" }] }));
+  // …pero si nombra el kit, se le presenta.
+  assert.ok(tocaPresentarKit({ texto: "quiero el kit regalo", anuncio, historial: [{ de: "acopio", texto: "Tu pedido AS-00100" }] }));
+  // Ya presentado: no se repite aunque lo vuelva a nombrar.
+  assert.ok(!tocaPresentarKit({ texto: "el kit regalo trae nuez?", anuncio, historial: [{ de: "acopio", texto: `🎄 ¡Hola! … ${MARCA_PRESENTACION}` }] }));
+});
+
+test("kit: botones y estado van y vuelven", () => {
+  assert.deepEqual(leerToqueKit("kit|zona|vcp"), { paso: "zona", zona: "vcp" });
+  assert.deepEqual(leerToqueKit("kit|zona|otra"), { paso: "zona", zona: "otra" });
+  assert.deepEqual(leerToqueKit("kit|quiero|cba|1"), { paso: "quiero", zona: "cba", caja: true });
+  assert.deepEqual(leerToqueKit("kit|quiero|vcp|0"), { paso: "quiero", zona: "vcp", caja: false });
+  assert.deepEqual(leerToqueKit("kit|trae|vcp"), { paso: "trae", zona: "vcp" });
+  assert.equal(leerToqueKit("quiero|c|trio"), null);
+  assert.equal(leerToqueKit("kit|quiero|otra|0"), null);
+  assert.deepEqual(leerGuardadoKit(guardadoKit({ zona: "cba", caja: true })), { zona: "cba", caja: true });
+  assert.equal(leerGuardadoKit("/carrito?p=c-trio*1"), null);
+  assert.equal(leerGuardadoKit("orden:12"), null);
+});
+
+test("kit: las cuentas no pierden plata", () => {
+  const vcp = cuentasKitChat({ zona: "vcp", caja: false });
+  assert.deepEqual([vcp.subtotal, vcp.envio, vcp.total], [99000, 3000, 102000]);
+  const cba = cuentasKitChat({ zona: "cba", caja: true });
+  assert.deepEqual([cba.subtotal, cba.envio, cba.total], [104000, 9000, 113000]);
+  assert.ok(vcp.costo > 65000 && vcp.costo < 80000, String(vcp.costo));
+  assert.ok(vcp.subtotal - vcp.costo > 20000);
+  assert.ok(cba.costo - vcp.costo < 5000); // la caja deja margen
+});
+
+test("kit: la entrega deja 48 horas", () => {
+  // Jueves 3/12 a las 23:30 → sábado 5/12.
+  assert.match(entregaKit("vcp", ms("2026-12-04T02:30:00Z")).frase, /sábado 5\/12 desde las 16/);
+  // Viernes → domingo no hay reparto → lunes 7/12.
+  assert.match(entregaKit("vcp", ms("2026-12-04T15:00:00Z")).frase, /lunes 7\/12/);
+  // Córdoba: jueves a la noche → martes 8/12 (el viernes 4 no deja 48 h).
+  assert.match(entregaKit("cba", ms("2026-12-04T02:30:00Z")).frase, /martes 8\/12/);
+  // Lunes a la mañana → viernes 11/12.
+  assert.match(entregaKit("cba", ms("2026-12-07T13:00:00Z")).frase, /viernes 11\/12/);
+});
+
+test("kit: todo lo que sale respeta los topes de WhatsApp", () => {
+  const todos: Saliente[] = [...planPresentaKit("Ana María"), ...planPresupuestoKit("vcp"), ...planPresupuestoKit("cba"), ...planTraeKit("vcp"), ...planTraeKit(null), ...planOtraCiudadKit()];
+  for (const s of todos) {
+    if (s.tipo !== "botones") continue;
+    assert.ok(s.cuerpo.length <= 1024);
+    assert.ok(s.botones.length >= 1 && s.botones.length <= 3);
+    for (const b of s.botones) {
+      assert.ok(b.titulo.length <= 20, `${b.titulo} (${b.titulo.length})`);
+      assert.ok(b.id.length <= 200);
+    }
+    assert.equal(new Set(s.botones.map((b) => b.id)).size, s.botones.length);
+    assert.ok(cuerpoGraph(s, "5493541000000"));
+  }
+});
+
+test("kit: el presupuesto dice el total y el día; nunca un nombre propio ni proveedor", () => {
+  const b = planPresupuestoKit("vcp", ms("2026-12-04T02:30:00Z")).find((s) => s.tipo === "botones");
+  assert.ok(b && b.tipo === "botones");
+  assert.match(b.cuerpo, /Total: \$\s?102\.000/);
+  assert.match(b.cuerpo, /sábado 5\/12/);
+  const todo = [...planPresentaKit(null), ...planPresupuestoKit("cba"), ...planTraeKit(null), ...planOtraCiudadKit()].map((s) => JSON.stringify(s)).join(" ") + textoPideDireccionKit({ zona: "cba", caja: true }) + notasKit({ zona: "vcp", caja: false });
+  assert.ok(!/santiago|granja|marcilli|nico\b/i.test(todo));
+  assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /113\.000/);
+});
+
+test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () => {
+  assert.equal(zonaKitDeTexto("soy de carlos paz"), "vcp");
+  assert.equal(zonaKitDeTexto("Tanti"), "vcp");
+  assert.equal(zonaKitDeTexto("Córdoba capital"), "cba");
+  assert.equal(zonaKitDeTexto("soy de Rosario, Santa Fe"), "otra");
+  assert.equal(zonaKitDeTexto("otra ciudad"), "otra");
+  assert.equal(zonaKitDeTexto("cuanto pesa?"), null);
+  // Vecina con cargo: el presupuesto dice su envío y su nombre.
+  const b = planPresupuestoKit("vcp", Date.now(), "soy de Tanti").find((s) => s.tipo === "botones");
+  assert.ok(b && b.tipo === "botones");
+  assert.match(b.cuerpo, /Envío a Tanti: \$\s?5\.000/);
+  assert.match(b.cuerpo, /Total: \$\s?104\.000/);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 5000);
+  assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 9000);
+});
+
+test("kit: la zona ya cotizada se lee de la charla", () => {
+  const h = [
+    { de: "acopio", texto: "🎄 ¡Hola! El Kit Regalo trae… ¿A dónde te lo llevamos?\n[Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]" },
+    { de: "yo", texto: "Córdoba Capital" },
+    { de: "acopio", texto: "[Foto] Tu presupuesto: $108.000" },
+    { de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Córdoba: $9.000\nTotal: $108.000\n\nLo armamos…\n[Botones: Lo quiero 🎁 · Con caja +$5.000 · ¿Qué trae?]" },
+  ];
+  assert.deepEqual(zonaKitDelHistorial(h), { zona: "cba", lugar: "Córdoba" });
+  assert.equal(zonaKitDelHistorial(h.slice(0, 2)), null);
+  assert.deepEqual(zonaKitDelHistorial([{ de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Tanti: $5.000" }]), { zona: "vcp", lugar: "Tanti" });
+  // Un envío de otra charla (el Trío) no cuenta.
+  assert.equal(zonaKitDelHistorial([{ de: "acopio", texto: "Envío a Córdoba Capital: $6.000" }]), null);
+});
+
+test("kit: «lo quiero» escrito cuenta; una duda no", () => {
+  for (const t of ["Lo quiero", "lo quiero 🎁", "Sí", "dale", "si lo quiero con caja", "Sí, cerrémoslo", "quiero el kit"]) assert.ok(quiereElKit(t), t);
+  for (const t of ["si pero tengo una duda", "¿trae almendras?", "no gracias", "cuanto sale el envio a tanti", "lo quiero pero mas adelante, ahora no"]) assert.ok(!quiereElKit(t), t);
+  const z = planPreguntaZonaKit()[0];
+  assert.ok(z.tipo === "botones" && z.cuerpo.includes(MARCA_PRESENTACION) && z.botones.length === 3);
+});

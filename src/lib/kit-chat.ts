@@ -1,0 +1,288 @@
+// Kit Regalo de Navidad por WhatsApp, con botones e imágenes y sin modelo (Santiago, 3/12 a la noche, con la campaña
+// ya publicada: «el chat quiero que sea más con botones e imágenes, no tanto texto… atentos a no tener errores y ser
+// prácticos con la gente»).
+//
+// El camino entero son cuatro toques: llega del anuncio → foto del kit y «¿a dónde te lo llevamos?» → presupuesto en
+// imagen con el total y el día → «Lo quiero» → pasa la dirección y queda el pedido creado (AS-…) con su recibo.
+// Los precios, el envío y el día salen de acá, nunca del modelo. Lo que se sale del camino (una duda escrita, otra
+// provincia) lo sigue el vendedor, que conoce el kit (vendedor.ts, KIT REGALO DE NAVIDAD).
+
+import { KIT_REGALO, PRODUCTOS_PUNTO } from "./punto-acopio";
+import { ENVIO_CORDOBA_AL_RECIBIR, proximoViajeCordoba } from "./cordoba-viaje";
+import { SIN_REPARTO } from "./salida-reparto";
+import { cargoVecinaPorLugar } from "./envios/vecinas";
+import { zonaDeLugar } from "./envio-zona";
+import { fechaLarga } from "./presupuesto-imagen";
+import { urlComprobanteSync } from "./presupuesto-firma";
+import { pesos } from "./precios";
+import { urlSitio } from "./sitio";
+import type { Saliente } from "./whatsapp-interactivo";
+
+export const ID_KIT = "kit|";
+export const CODIGO_KIT = "KIT-REGALO";
+export const ENVIO_KIT_VCP = 3000;
+/** Lo que pesa armado: 10 kg de mercadería, la balanza y el packaging. */
+export const PESO_KIT_G = 12000;
+
+export type ZonaKit = "vcp" | "cba";
+export type EstadoKit = { zona: ZonaKit; caja: boolean };
+
+const AR_MS = 3 * 3_600_000;
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const sinAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export const LUGAR_KIT: Record<ZonaKit, string> = { vcp: "Villa Carlos Paz", cba: "Córdoba Capital" };
+
+// ---------- Estado: va en el campo «pedido» de la charla, como el carrito ----------
+
+export const guardadoKit = (e: EstadoKit) => `kit:${e.zona}:${e.caja ? 1 : 0}`;
+
+export function leerGuardadoKit(g: string | null | undefined): EstadoKit | null {
+  const m = /^kit:(vcp|cba):([01])$/.exec(g ?? "");
+  return m ? { zona: m[1] as ZonaKit, caja: m[2] === "1" } : null;
+}
+
+// ---------- Qué tocó ----------
+
+export type ToqueKit =
+  | { paso: "zona"; zona: ZonaKit | "otra" }
+  | { paso: "quiero"; zona: ZonaKit; caja: boolean }
+  | { paso: "trae"; zona: ZonaKit | null }
+  | null;
+
+export function leerToqueKit(id: string | null | undefined): ToqueKit {
+  if (!id?.startsWith(ID_KIT)) return null;
+  const [, paso, a, b] = id.split("|");
+  if (paso === "zona" && (a === "vcp" || a === "cba" || a === "otra")) return { paso, zona: a };
+  if (paso === "quiero" && (a === "vcp" || a === "cba")) return { paso, zona: a, caja: b === "1" };
+  if (paso === "trae") return { paso, zona: a === "vcp" || a === "cba" ? a : null };
+  return null;
+}
+
+// ---------- Cuándo arranca ----------
+
+/** El mensaje nombra el kit: el texto que deja escrito el anuncio, el de la portada («#kit-regalo») o lo que escriba. */
+export function nombraElKit(texto: string): boolean {
+  const t = sinAcento(texto);
+  return /#kit-regalo|\bkit\s+(de\s+)?(regalo|navid)|\bkit\b.*\b99(\.|\s)?000|\bregal\w*\s+(su|tu|un)\s+(primer\s+)?negocio/.test(t);
+}
+
+/** El anuncio por el que llegó es el del kit. */
+export function anuncioDelKit(a: { titulo?: string | null; texto?: string | null } | null | undefined): boolean {
+  const t = sinAcento(`${a?.titulo ?? ""} ${a?.texto ?? ""}`);
+  return /kit regalo|regal\w* (su|un) (primer )?negocio|se paga solo|otra remera/.test(t);
+}
+
+/** Frase fija de la presentación: con ella en la charla, el kit ya se mostró y no se vuelve a presentar. */
+export const MARCA_PRESENTACION = "¿A dónde te lo llevamos?";
+
+/**
+ * ¿Hay que presentar el kit ahora? Cuando lo nombra o llega por su anuncio, y todavía no se lo presentamos en esta
+ * charla. Si ya se presentó, lo que escriba lo sigue el vendedor (o los botones).
+ */
+export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string | null; texto?: string | null } | null; historial: { de: string; texto: string }[] }): boolean {
+  if (c.historial.some((h) => h.de !== "yo" && h.texto.includes(MARCA_PRESENTACION))) return false;
+  if (nombraElKit(c.texto)) return true;
+  // Del anuncio del kit con cualquier primer mensaje («info», «precio», «hola»).
+  return anuncioDelKit(c.anuncio) && !c.historial.some((h) => h.de !== "yo");
+}
+
+// ---------- Cuentas y fechas ----------
+
+/** `lugar`: la localidad que nombró (o la dirección). En las vecinas con cargo (Tanti, Bialet…) el envío es el de ahí. */
+export function cuentasKitChat(e: EstadoKit, lugar = "") {
+  const subtotal = KIT_REGALO.precio + (e.caja ? KIT_REGALO.extraCaja : 0);
+  const envio = e.zona === "vcp" ? Math.max(ENVIO_KIT_VCP, cargoVecinaPorLugar(lugar)) : ENVIO_CORDOBA_AL_RECIBIR;
+  const mercaderia = Object.entries(KIT_REGALO.kilos).reduce((s, [c, kg]) => s + (PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.costoNuestro ?? 0) * kg, 0);
+  const costo = Math.round(mercaderia + KIT_REGALO.balanza.costo + KIT_REGALO.packagingCosto + (e.caja ? KIT_REGALO.cajaCosto : 0));
+  return { subtotal, envio, total: subtotal + envio, costo };
+}
+
+/**
+ * El día que llega. Se arma a pedido: 48 horas. En Carlos Paz, el reparto de las 16 de pasado mañana (sin domingos ni
+ * feriados sin reparto). En Córdoba, el primer viaje (martes o viernes) que deje ese margen.
+ */
+export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string; frase: string } {
+  if (zona === "cba") {
+    const v = proximoViajeCordoba(new Date(ahoraMs + 24 * 3_600_000));
+    const f = `${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
+    return { corta: `${v.dia.charAt(0).toUpperCase()}${v.dia.slice(1)} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}, viaje a Córdoba`, frase: `el ${f}, en el viaje a Córdoba` };
+  }
+  let salto = 2;
+  const dia = () => new Date(ahoraMs - AR_MS + salto * 86_400_000);
+  while (dia().getUTCDay() === 0 || SIN_REPARTO.has(dia().toISOString().slice(0, 10))) salto++;
+  const d = dia();
+  const f = `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, desde las 16 h`, frase: `el ${f} desde las 16` };
+}
+
+const VECINAS = ["Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];
+const nombreVecina = (lugar: string) => VECINAS.find((v) => sinAcento(lugar).includes(sinAcento(v).replace(" masse", ""))) ?? null;
+
+/** Escribió de dónde es en vez de tocar el botón: «soy de Carlos Paz», «Córdoba capital», «de Rosario». */
+export function zonaKitDeTexto(texto: string): ZonaKit | "otra" | null {
+  const z = zonaDeLugar(texto, null);
+  if (!z) return /\b(otra ciudad|otra provincia|otro lado|por correo|del interior)\b/.test(sinAcento(texto)) ? "otra" : null;
+  return z.tipo === "propia" ? "vcp" : z.tipo === "capital" ? "cba" : "otra";
+}
+
+/** La zona y la localidad que ya le cotizamos en la charla («Envío a Tanti: $5.000»), para no volver a preguntar. */
+export function zonaKitDelHistorial(historial: { de: string; texto: string }[]): { zona: ZonaKit; lugar: string } | null {
+  for (const h of [...historial].reverse()) {
+    if (h.de === "yo" || !/Kit Regalo/.test(h.texto)) continue;
+    const m = /Env[ií]o a ([^:\n]+):/.exec(h.texto);
+    if (m) return { zona: /c[oó]rdoba/i.test(m[1]) ? "cba" : "vcp", lugar: m[1].trim() };
+  }
+  return null;
+}
+
+/** Botones de zona solos, para cuando dijo que lo quiere y todavía no sabemos a dónde va. */
+export function planPreguntaZonaKit(): Saliente[] {
+  return [{ tipo: "botones", cuerpo: `¡Dale! 🎁 ${MARCA_PRESENTACION}`, botones: botonesZona }];
+}
+
+/** «Lo quiero», «sí, dale», «quiero el kit»: dice que lo lleva. */
+export function quiereElKit(texto: string): boolean {
+  const t = sinAcento(texto).trim();
+  if (t.length > 45 || /\?|\b(duda|pero|pregunta|consulta|no)\b/.test(t)) return false;
+  return /\blo quiero\b|\bquiero (el|un|ese) kit\b|\b(me )?lo llevo\b|\bcerremoslo\b|\bagendalo\b|\breservalo\b|\bseparalo\b|^(si|dale|listo|ok|okey|bueno|de una)\b/.test(t);
+}
+
+const nombreItem = (caja: boolean) => `Kit Regalo de Navidad · 10 kg + balanza${caja ? " · en caja de regalo" : ""}`;
+
+// ---------- Lo que se manda ----------
+
+const botonesZona = [
+  { id: `${ID_KIT}zona|vcp`, titulo: "Carlos Paz y zona" },
+  { id: `${ID_KIT}zona|cba`, titulo: "Córdoba Capital" },
+  { id: `${ID_KIT}zona|otra`, titulo: "Otra ciudad" },
+];
+
+export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
+
+/** Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. */
+export function planPresentaKit(nombre: string | null): Saliente[] {
+  return [
+    fotoKit(),
+    {
+      tipo: "botones",
+      cuerpo: `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! El Kit Regalo trae 10 kg de frutos secos, balanza con bowl y todo para fraccionar y vender. ${pesos(KIT_REGALO.precio)} y lo pagás cuando te llega.\n\n${MARCA_PRESENTACION}`,
+      botones: botonesZona,
+    },
+  ];
+}
+
+/** Eligió la zona: presupuesto en imagen y el total con el día, a un toque de cerrarlo. */
+export function planPresupuestoKit(zona: ZonaKit, ahoraMs = Date.now(), lugar = ""): Saliente[] {
+  const c = cuentasKitChat({ zona, caja: false }, lugar);
+  const vecina = zona === "vcp" && c.envio > ENVIO_KIT_VCP ? nombreVecina(lugar) : null;
+  const e = entregaKit(zona, ahoraMs);
+  const url = urlComprobanteSync({
+    t: "p",
+    fecha: fechaLarga(ahoraMs),
+    items: [[nombreItem(false), pesos(c.subtotal)]],
+    envio: pesos(c.envio),
+    total: pesos(c.total),
+    entrega: e.corta,
+    pago: "Al recibir, efectivo o transferencia",
+  });
+  const cuerpo = [
+    `Kit Regalo: ${pesos(c.subtotal)}`,
+    `Envío a ${vecina ?? (zona === "vcp" ? "Carlos Paz" : "Córdoba")}: ${pesos(c.envio)}`,
+    `Total: ${pesos(c.total)}`,
+    "",
+    `Lo armamos para vos y te llega ${e.frase}. Lo pagás cuando te llega 🙌`,
+  ].join("\n");
+  return [
+    ...(url ? [{ tipo: "imagen" as const, url, pie: `Tu presupuesto: ${pesos(c.total)}` }] : []),
+    {
+      tipo: "botones",
+      cuerpo,
+      botones: [
+        { id: `${ID_KIT}quiero|${zona}|0`, titulo: "Lo quiero 🎁" },
+        { id: `${ID_KIT}quiero|${zona}|1`, titulo: `Con caja +${pesos(KIT_REGALO.extraCaja)}` },
+        { id: `${ID_KIT}trae|${zona}`, titulo: "¿Qué trae?" },
+      ],
+    },
+  ];
+}
+
+/** «¿Qué trae?»: la lista entera, corta, y de vuelta a un toque de cerrar (o de decir la zona). */
+export function planTraeKit(zona: ZonaKit | null): Saliente[] {
+  const cuerpo = [
+    "El Kit Regalo trae:",
+    "• 4 kg de mix de frutos secos",
+    "• 2 kg de maní tostado",
+    "• 2 kg de pasas de uva",
+    "• 1,5 kg de granola",
+    "• ½ kg de nuez mariposa",
+    "• Balanza de cocina con bowl",
+    "• 30 bolsas y 30 precintos",
+    "• Moño, tarjeta y bolsa roja de regalo",
+    "",
+    "Se fracciona en bolsitas y se vende: así se recupera lo pagado y la balanza queda.",
+  ].join("\n");
+  return [
+    {
+      tipo: "botones",
+      cuerpo,
+      botones: zona
+        ? [
+            { id: `${ID_KIT}quiero|${zona}|0`, titulo: "Lo quiero 🎁" },
+            { id: `${ID_KIT}quiero|${zona}|1`, titulo: `Con caja +${pesos(KIT_REGALO.extraCaja)}` },
+          ]
+        : botonesZona,
+    },
+  ];
+}
+
+/** Otra ciudad: la verdad del envío de entrada, y dos salidas a un toque (las atiende el vendedor). */
+export function planOtraCiudadKit(): Saliente[] {
+  return [
+    {
+      tipo: "botones",
+      cuerpo: "A otras ciudades va por correo: pesa 12 kg y el envío sale unos $37.000, con pago antes de despachar.\n\nPara mandar lejos conviene el Trío de frutos secos (3 kg), que viaja barato. ¿Qué preferís?",
+      botones: [
+        { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
+        { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
+      ],
+    },
+  ];
+}
+
+/** Tocó «Lo quiero»: una sola cosa por pedir. */
+export function textoPideDireccionKit(e: EstadoKit, lugar = ""): string {
+  const c = cuentasKitChat(e, lugar);
+  return `¡Genial! 🎁 Kit Regalo${e.caja ? " en caja de regalo" : ""}: ${pesos(c.total)} con envío.\n\nPasame en un mensaje nombre y apellido, calle y número y barrio, y queda agendado.`;
+}
+
+/** Con el pedido creado: el recibo en imagen y la confirmación. */
+export function planConfirmaKit(p: { numero: string; nombre: string | null; direccion: string; estado: EstadoKit; total: number; envio: number }, ahoraMs = Date.now()): Saliente[] {
+  const e = entregaKit(p.estado.zona, ahoraMs);
+  const url = urlComprobanteSync({
+    t: "r",
+    nro: p.numero,
+    para: p.nombre ?? undefined,
+    fecha: fechaLarga(ahoraMs),
+    items: [[nombreItem(p.estado.caja), pesos(p.total - p.envio)]],
+    envio: pesos(p.envio),
+    total: pesos(p.total),
+    entrega: e.corta,
+    pago: "Al recibir, efectivo o transferencia",
+  });
+  return [
+    ...(url ? [{ tipo: "imagen" as const, url, pie: `Tu pedido ${p.numero}` }] : []),
+    {
+      tipo: "texto",
+      texto: `¡Listo${p.nombre ? `, ${p.nombre}` : ""}! Tu Kit Regalo es el pedido ${p.numero}: ${pesos(p.total)} con envío. Te llega ${e.frase} a ${p.direccion.slice(0, 120)} y lo pagás ahí, en efectivo o transferencia 🙌\n\nSi querés la tarjeta con un nombre, decime para quién es.`,
+    },
+  ];
+}
+
+/** Lo que el equipo ve en el pedido para armarlo. */
+export function notasKit(e: EstadoKit, ahoraMs = Date.now()): string {
+  const kilos = Object.entries(KIT_REGALO.kilos)
+    .map(([c, kg]) => `${String(kg).replace(".", ",")} kg ${PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.nombre ?? c}`)
+    .join(" · ");
+  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · balanza Ultracomb con bowl · 30 bolsas y 30 precintos · moño, tarjeta y bolsa roja · entrega ${entregaKit(e.zona, ahoraMs).corta}`;
+}

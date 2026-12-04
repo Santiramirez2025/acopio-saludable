@@ -626,3 +626,59 @@ export async function sumarAOrden(orderId: number, lineas: { tipo: "producto" | 
   await avisarSantiago(`Pedido ${numeroPedido(orderId)} cambió`, `✏️ ${numeroPedido(orderId)} (${o.nombre}): sumó ${agregado}. Total nuevo ${pesos(total)}.`, { mail: false }).catch(() => false);
   return { total, agregado };
 }
+
+/** El Kit Regalo que ese teléfono ya tiene pedido y sin entregar (últimos 3 días), si hay. */
+export async function kitAbierto(telefono: string): Promise<Order | null> {
+  const fin = telefonoFin(telefono);
+  const abiertos = await prisma.order.findMany({ where: { estado: { notIn: ["CANCELADO", "ENTREGADO"] }, createdAt: { gte: new Date(Date.now() - 3 * 86_400_000) }, items: { some: { codigo: "KIT-REGALO" } } }, orderBy: { id: "desc" }, take: 40 });
+  return abiertos.find((o) => telefonoFin(o.telefono) === fin) ?? null;
+}
+
+/**
+ * 3/12 (campaña del Kit Regalo publicada): el kit no es un producto del catálogo (lleva balanza y packaging), así que el
+ * pedido se crea acá, con un solo renglón y lo que hay que armar en las notas. Se paga al recibir, en Carlos Paz y zona
+ * o en el viaje a Córdoba. Si la dirección nombra una localidad vecina con cargo, el envío es el de esa localidad.
+ */
+export async function crearPedidoKit(a: { telefono: string; nombre: string | null; direccion: string; zona: "vcp" | "cba"; caja: boolean; lugar?: string }): Promise<{ pedido: Order; repetido: boolean }> {
+  const { CODIGO_KIT, LUGAR_KIT, PESO_KIT_G, cuentasKitChat, entregaKit, notasKit } = await import("./kit-chat");
+  // Doble toque o un mensaje repetido: si ya tiene un kit abierto de los últimos 3 días, es ese.
+  const igual = await kitAbierto(a.telefono);
+  if (igual) return { pedido: igual, repetido: true };
+  // El envío de la localidad que ya se le cotizó en la charla o la que nombra la dirección (Tanti, Bialet…): el mayor.
+  const c = cuentasKitChat({ zona: a.zona, caja: a.caja }, a.lugar ?? "");
+  const envio = Math.max(c.envio, cuentasKitChat({ zona: a.zona, caja: a.caja }, a.direccion).envio);
+  const charla = await prisma.$queryRaw<{ anuncioTitulo: string | null }[]>`SELECT "anuncioTitulo" FROM "WhatsappConversacion" WHERE "telefono" = ${a.telefono}`.catch(() => []);
+  const pedido = await prisma.order.create({
+    data: {
+      token: randomBytes(18).toString("base64url"),
+      medioPago: "AL_RECIBIR",
+      nombre: (a.nombre ?? "").slice(0, 120) || "Cliente de WhatsApp",
+      email: "",
+      telefono: a.telefono,
+      calle: a.direccion.slice(0, 160) || A_CONFIRMAR,
+      ciudad: LUGAR_KIT[a.zona],
+      provincia: "Córdoba",
+      cp: "",
+      notas: notasKit({ zona: a.zona, caja: a.caja }).slice(0, 900),
+      subtotal: c.subtotal,
+      descuento: 0,
+      envioCobrado: envio,
+      total: c.subtotal + envio,
+      costoProductos: c.costo,
+      costoEnvioReal: 0,
+      comisionPago: 0,
+      costoPackaging: 0,
+      envioOpcionId: "propia",
+      envioNombre: a.zona === "cba" ? "Viaje a Córdoba" : "Entrega propia",
+      envioPlazo: entregaKit(a.zona).corta,
+      envioOrigen: "propia",
+      pesoTotalG: PESO_KIT_G,
+      bultos: 1,
+      items: { create: [{ codigo: CODIGO_KIT, producto: "Kit Regalo de Navidad", presentacion: a.caja ? "10 kg + balanza, en caja de regalo" : "10 kg + balanza", cantidad: 1, precioUnitario: c.subtotal, costoUnitario: c.costo }] },
+      eventos: { create: { estado: "PENDIENTE_PAGO", nota: "Venta por WhatsApp · Kit Regalo · al recibir" } },
+    },
+  });
+  await guardarOrigen(pedido.id, (charla[0]?.anuncioTitulo ? `whatsapp · anuncio: ${charla[0].anuncioTitulo}` : "whatsapp · kit regalo").slice(0, 200));
+  await avisarVenta(pedido, "Nueva venta por WhatsApp · KIT REGALO").catch((e) => console.error("aviso de venta del kit", e));
+  return { pedido, repetido: false };
+}

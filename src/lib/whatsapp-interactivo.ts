@@ -107,6 +107,13 @@ export function esPreguntaDeCierre(texto: string, opciones: string[]): boolean {
 const botonesDeOpciones = (opciones: string[]): Boton[] =>
   opciones.slice(0, 3).map((o) => ({ id: corte(`${ID.opcion}${o}`, TOPE.id), titulo: corte(o, TOPE.boton) }));
 
+/** La pregunta final pide algo que se escribe (dirección, nombre): ahí los botones estorban. */
+export function pideDatoEscrito(texto: string): boolean {
+  const ultima = texto.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
+  const t = ultima.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\b(calle|direccion|domicilio|nombre y apellido|a nombre de|como te llamas|tu nombre|codigo postal|que horario|a que hora)\b/.test(t);
+}
+
 /** El pedido armado: qué lleva, cuánto suma y cómo quiere pagar. */
 export type PedidoArmado = {
   camino: string;
@@ -256,9 +263,10 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     // El texto ya nombra los precios; abajo van solo las respuestas a su pregunta.
   }
 
-  // Botones solo cuando el mensaje termina en una pregunta DE CIERRE (¿te la separo?, ¿lo llevás?, ¿cómo pagás?).
-  // Las preguntas para conocer al cliente («¿para tu casa o para un negocio?») van en texto: se contestan charlando.
-  if (r.opciones?.length && /\?\s*$/.test(texto) && esPreguntaDeCierre(texto, r.opciones)) {
+  // 3/12 (Santiago, con la campaña del kit publicada: «más con botones e imágenes, no tanto texto, que la gente se sienta
+  // cómoda»): toda pregunta que trae opciones sale con botones, también las de conocer al cliente («¿para tu casa o para
+  // un negocio?»). Antes solo las de cierre. Lo único que sigue en texto es lo que hay que escribir (calle, nombre).
+  if (r.opciones?.length && /\?\s*$/.test(texto) && (esPreguntaDeCierre(texto, r.opciones) || !pideDatoEscrito(texto))) {
     return [{ tipo: "botones", cuerpo: corte(texto + aviso, TOPE.cuerpo), botones: botonesDeOpciones(r.opciones) }];
   }
   return [{ tipo: "texto", texto: texto + aviso }];
