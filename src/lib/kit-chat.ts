@@ -265,6 +265,26 @@ export function planOtraCiudadKit(): Saliente[] {
   ];
 }
 
+/**
+ * Pasó la dirección con el presupuesto a la vista, sin decir que lo quiere (Javier, 4/12: «estoy en Alto Alberdi,
+ * Duarte Quirós 3800», y después «no, yo te aviso»). Una dirección no es un sí: se le confirma a dónde y cuándo iría,
+ * y el pedido se crea recién cuando toca «Lo quiero».
+ */
+export function planConfirmaDireccionKit(zona: ZonaKit, direccion: string, lugar = "", ahoraMs = Date.now()): Saliente[] {
+  const c = cuentasKitChat({ zona, caja: false }, `${lugar} ${direccion}`);
+  return [
+    {
+      tipo: "botones",
+      cuerpo: `Te lo llevamos ${entregaKit(zona, ahoraMs).frase} a ${direccion.slice(0, 100)}: ${pesos(c.total)} con envío, y lo pagás cuando te llega.\n\n¿Te lo dejo agendado?`,
+      botones: [
+        { id: `${ID_KIT}quiero|${zona}|0`, titulo: "Lo quiero 🎁" },
+        { id: `${ID_KIT}quiero|${zona}|1`, titulo: `Con caja +${pesos(KIT_REGALO.extraCaja)}` },
+        { id: "op|Tengo una duda", titulo: "Tengo una duda" },
+      ],
+    },
+  ];
+}
+
 /** Tocó «Lo quiero»: una sola cosa por pedir. */
 export function textoPideDireccionKit(e: EstadoKit, lugar = ""): string {
   const c = cuentasKitChat(e, lugar);

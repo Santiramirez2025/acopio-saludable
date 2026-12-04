@@ -27,7 +27,7 @@ import { envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLine
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
-import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
+import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
@@ -332,8 +332,24 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
       await responder(e.clave, `Tu Kit Regalo ya está agendado: es el pedido ${numeroPedido(ya.id)}. Si querés cambiar algo, decime y lo ajusto.`);
       return true;
     }
+    const previo = await historialDe(e.clave, 12);
+    const lugar = zonaKitDelHistorial(previo)?.lugar ?? "";
+    // Ya había pasado la dirección en esta charla (después de ver el kit): no se le pide de nuevo, se crea el pedido.
+    const desde = previo.findIndex((h) => h.de === "acopio" && h.texto.includes(MARCA_PRESENTACION));
+    const dada = desde >= 0 ? [...previo.slice(desde)].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto : undefined;
+    if (dada) {
+      try {
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dada)), zona: t.zona, caja: t.caja, lugar });
+        await guardarPedido(e.clave, `orden:${pedido.id}`);
+        console.log("kit: pedido creado con la dirección que ya había pasado", cola(e.clave), pedido.id);
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: t, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        return true;
+      } catch (x) {
+        console.error("kit: no se pudo crear el pedido con la dirección previa", cola(e.clave), x);
+      }
+    }
     await guardarPedido(e.clave, guardadoKit(t));
-    await responder(e.clave, textoPideDireccionKit(t, zonaKitDelHistorial(await historialDe(e.clave, 12))?.lugar ?? ""));
+    await responder(e.clave, textoPideDireccionKit(t, lugar));
     return true;
   }
   if (e.toque && !e.toque.startsWith("op|")) return false;
@@ -384,20 +400,11 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
       return true;
     }
   }
-  // Ya tiene su presupuesto y manda la dirección sin tocar «Lo quiero»: es un sí. Se crea el pedido.
+  // Ya tiene su presupuesto y manda la dirección sin tocar «Lo quiero». Una dirección no es un sí (Javier, 4/12: pasó
+  // la suya y después «no, yo te aviso»): se le confirma a dónde y cuándo, y el pedido se crea cuando toca «Lo quiero».
   if (cotizado && tieneDireccion(texto) && /\bkit\b|agendad/i.test(historial.filter((h) => h.de === "acopio").slice(-3).map((h) => h.texto).join(" ")) && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
-    const direccion = soloDireccion(sinFrasePago(texto));
-    const est = { zona: cotizado.zona, caja: /\bcon (la )?caja\b/i.test(texto) };
-    try {
-      const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: est.zona, caja: est.caja, lugar: cotizado.lugar });
-      await guardarPedido(e.clave, `orden:${pedido.id}`);
-      console.log("kit: pedido creado con la dirección directa", cola(e.clave), pedido.id);
-      await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
-      return true;
-    } catch (x) {
-      console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
-      return false;
-    }
+    await responderWhatsapp(e.clave, planConfirmaDireccionKit(cotizado.zona, soloDireccion(sinFrasePago(texto)), cotizado.lugar));
+    return true;
   }
   // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.
   // Solo si veníamos hablando del kit (nuestros dos últimos mensajes) y no hay un carrito de otra cosa armado.
