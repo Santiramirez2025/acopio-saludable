@@ -25,6 +25,7 @@ import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido,
 import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
+import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado } from "./sumar-pedido";
@@ -844,8 +845,12 @@ export async function atender(e: Entrada): Promise<void> {
   // El historial se lee sin el mensaje recién guardado: el vendedor lo recibe aparte.
   const historial = (await historialDe(e.clave, 9)).slice(0, -1);
   const inicio = Date.now();
+  // 4/12 (Santiago, por Fernando): quien pide la lista de precios o «qué más tienen» recibe la lista con foto de cada
+  // producto (dos placas y el botón al catálogo), una vez por charla; el vendedor contesta solo lo otro que preguntó.
+  const mandaLista = canal === "whatsapp" && !toque && e.texto !== null && pideListaDePrecios(texto) && !guardado?.startsWith("orden:") && !historial.some((h) => h.de === "acopio" && h.texto.includes("Lista de precios ·"));
   const p = await pensar({
     telefono: e.clave,
+    nota: mandaLista ? NOTA_LISTA_ENVIADA : undefined,
     pedidoGuardado: guardado,
     canal,
     texto,
@@ -919,7 +924,8 @@ export async function atender(e: Entrada): Promise<void> {
     return;
   }
   if (canal === "whatsapp") {
-    await responderWhatsapp(e.clave, p.salientes);
+    // Con la lista en imagen, las fotos sueltas que hubiera elegido la respuesta sobran: primero la lista, después el texto.
+    await responderWhatsapp(e.clave, mandaLista ? [...planListaDePrecios(), ...p.salientes.filter((x) => x.tipo !== "imagen" && x.tipo !== "video")] : p.salientes);
     if (p.guardarPedido) await guardarPedido(e.clave, p.guardarPedido);
     // Ya pasó los datos de entrega: el aviso le llegó a Santiago, pero la charla sigue con el vendedor,
     // que contesta las dudas de posventa («¿venden algo más?») sin volver a vender ni a pedir datos.
@@ -957,6 +963,8 @@ export async function pensar(c: {
   negocio: string;
   pedidoGuardado?: string | null;
   telefono?: string;
+  /** Aviso para el vendedor sobre lo que sale junto con su respuesta (p. ej. la lista de precios en imagen). */
+  nota?: string;
 }): Promise<Pensado> {
   // Tocó su zona (Carlos Paz, Córdoba Capital) con el pedido ya armado: envío y botones de pago, sin modelo.
   if (c.toque?.tipo === "zona" && c.pedidoGuardado) {
@@ -1157,7 +1165,7 @@ export async function pensar(c: {
   const cobroTxt = barrioAntes
     ? `<cobro>En ${barrioAntes} el pedido se paga ANTES por transferencia (no se cobra en la puerta). Decilo amable y sin explicar el motivo: «para tu zona lo coordinamos con el pago por transferencia antes del viaje», con el envío de $6.000, y pasale alias y monto. No ofrezcas pagar al recibir.</cobro>\n`
     : "";
-  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
+  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;
 
