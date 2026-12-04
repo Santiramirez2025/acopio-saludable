@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit } from "./kit-chat";
+import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit, CONTENIDO_CORTO } from "./kit-chat";
 import { cuerpoGraph, type Saliente } from "./whatsapp-interactivo";
+import { KIT_REGALO } from "./punto-acopio";
 
 const ms = (iso: string) => new Date(iso).getTime();
 
@@ -125,4 +126,29 @@ test("kit: «lo quiero» escrito cuenta; una duda no", () => {
   for (const t of ["si pero tengo una duda", "¿trae almendras?", "no gracias", "cuanto sale el envio a tanti", "lo quiero pero mas adelante, ahora no"]) assert.ok(!quiereElKit(t), t);
   const z = planPreguntaZonaKit()[0];
   assert.ok(z.tipo === "botones" && z.cuerpo.includes(MARCA_PRESENTACION) && z.botones.length === 3);
+});
+
+test("kit: el primer mensaje contesta qué trae y de dónde somos (4/12: 20 de 29 charlas quedaban ahí)", () => {
+  const cuerpo = (texto: string) => {
+    const b = planPresentaKit("Lucy", texto).find((s) => s.tipo === "botones");
+    assert.ok(b && b.tipo === "botones");
+    return b.cuerpo;
+  };
+  const base = cuerpo("Hola, quiero el Kit Regalo de Navidad");
+  assert.match(base, /Villa Carlos Paz/);
+  assert.match(base, /4 kg de mix.*2 kg de maní.*2 kg de pasas.*1,5 kg de granola.*½ kg de nuez.*balanza/);
+  assert.match(base, /\$\s?99\.000/);
+  assert.ok(base.includes(MARCA_PRESENTACION));
+  assert.ok(!/santiago|granja|marcilli/i.test(base));
+  // Pregunta dónde están: la respuesta va primero.
+  assert.match(cuerpo("Hola ,adónde están domiciliados ?"), /^🎄 ¡Hola, Lucy! Estamos en Villa Carlos Paz/);
+  assert.match(cuerpo("De dónde son???"), /Estamos en Villa Carlos Paz/);
+  // Los kilos de la línea corta son los del kit (10 kg).
+  const kg = [...CONTENIDO_CORTO.matchAll(/([\d,½]+) kg/g)].map((m) => (m[1] === "½" ? 0.5 : Number(m[1].replace(",", "."))));
+  assert.equal(kg.reduce((a, b) => a + b, 0), Object.values(KIT_REGALO.kilos).reduce((a, b) => a + b, 0));
+});
+
+test("kit: una despedida no es un sí", () => {
+  for (const t of ["Okey gracias. Excelente día.", "ok gracias", "dale, gracias!", "Listo, buenas noches"]) assert.ok(!quiereElKit(t), t);
+  for (const t of ["lo quiero, gracias", "dale lo quiero"]) assert.ok(quiereElKit(t), t);
 });

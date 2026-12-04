@@ -145,6 +145,9 @@ export function planPreguntaZonaKit(): Saliente[] {
 export function quiereElKit(texto: string): boolean {
   const t = sinAcento(texto).trim();
   if (t.length > 45 || /\?|\b(duda|pero|pregunta|consulta|no)\b/.test(t)) return false;
+  // Una despedida («Okey gracias. Excelente día») no es un sí: le pegábamos «¿A dónde te lo llevamos?» (Lili, 4/12).
+  const loPide = /\blo quiero\b|\bquiero (el|un|ese) kit\b|\b(me )?lo llevo\b/.test(t);
+  if (!loPide && /\b(gracias|excelente|saludos|chau|bendicion\w*|buen(a|o)s? (dia|tarde|noche)s?)\b/.test(t)) return false;
   return /\blo quiero\b|\bquiero (el|un|ese) kit\b|\b(me )?lo llevo\b|\bcerremoslo\b|\bagendalo\b|\breservalo\b|\bseparalo\b|^(si|dale|listo|ok|okey|bueno|de una)\b/.test(t);
 }
 
@@ -160,17 +163,26 @@ const botonesZona = [
 
 export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
 
-/** Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. */
-export function planPresentaKit(nombre: string | null): Saliente[] {
-  return [
-    fotoKit(),
-    {
-      tipo: "botones",
-      cuerpo: `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! El Kit Regalo trae 10 kg de frutos secos, balanza con bowl y todo para fraccionar y vender. ${pesos(KIT_REGALO.precio)} y lo pagás cuando te llega.\n\n${MARCA_PRESENTACION}`,
-      botones: botonesZona,
-    },
-  ];
+/**
+ * Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. Contesta de entrada las dos preguntas
+ * que más llegan del anuncio (4/12: «¿qué trae?» y «¿de dónde son?»): antes respondía el mismo pitch a todos, el botón
+ * «¿Qué trae?» aparecía recién después de elegir la zona y 20 de 29 charlas quedaron en este mensaje.
+ */
+export function planPresentaKit(nombre: string | null, texto = ""): Saliente[] {
+  const t = sinAcento(texto);
+  const preguntaDonde = /\b(donde|domicili\w*|direccion|ubicad\w*|de que (ciudad|lugar))\b/.test(t);
+  const cuerpo = [
+    `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba: somos Acopio Saludable y repartimos a domicilio." : "Somos Acopio Saludable, de Villa Carlos Paz."}`,
+    "",
+    `El Kit Regalo (${pesos(KIT_REGALO.precio)}) trae ${CONTENIDO_CORTO}: todo para fraccionar en bolsitas y vender.`,
+    "",
+    `En Carlos Paz y Córdoba lo pagás cuando te llega. ${MARCA_PRESENTACION}`,
+  ].join("\n");
+  return [fotoKit(), { tipo: "botones", cuerpo, botones: botonesZona }];
 }
+
+/** Lo que trae, en una línea (la lista larga está en planTraeKit). */
+export const CONTENIDO_CORTO = "4 kg de mix de frutos secos, 2 kg de maní, 2 kg de pasas, 1,5 kg de granola, ½ kg de nuez, balanza con bowl, 30 bolsas con precintos y moño con tarjeta";
 
 /** Eligió la zona: presupuesto en imagen y el total con el día, a un toque de cerrarlo. */
 export function planPresupuestoKit(zona: ZonaKit, ahoraMs = Date.now(), lugar = ""): Saliente[] {
