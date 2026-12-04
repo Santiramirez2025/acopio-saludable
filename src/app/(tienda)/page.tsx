@@ -17,6 +17,7 @@ import { atajoCombo, DESTACADO_PRODUCTO, DESTACADO_SI_FALTA, elegirDestacado, KI
 import { totalTransferencia } from "@/lib/combos-tema";
 import { pctTransferenciaCombo } from "@/lib/precio-fijo";
 import { DibujoNutri } from "@/components/Nutri";
+import { KitRegaloInicio } from "@/components/KitRegaloInicio";
 import { BandaSeccion, BotonVer, ListaCombo, RielProductos, RielSellado, TarjetaCombo, TituloSeccion } from "@/components/Tienda";
 import { promosDeLaSemana } from "@/lib/promo-proveedor";
 import { ofertasDelProveedor } from "@/lib/ofertas";
@@ -91,7 +92,9 @@ export default async function Home() {
 
   return (
     <div className="space-y-9 md:space-y-12">
-      <section className="fondo-oscuro relative isolate -mx-4 -mt-5 overflow-hidden bg-acopio-900 px-4 pb-6 pt-4 text-white md:mx-0 md:mt-0 md:rounded-3xl md:px-10 md:py-12">
+      {/* 3/12 (Santiago): Navidad, el Kit Regalo es lo primero que se ve. */}
+      <KitRegaloInicio />
+      <section className="fondo-oscuro relative isolate -mx-4 overflow-hidden bg-acopio-900 px-4 pb-6 pt-4 text-white md:mx-0 md:mt-0 md:rounded-3xl md:px-10 md:py-12">
         {/* En el celular la foto va de fondo, bien oscurecida para que el texto se lea. */}
         <Image src="/img/portadas/hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-25 lg:hidden" />
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">

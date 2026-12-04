@@ -8,11 +8,10 @@ import { pesos } from "@/lib/precios";
 import { Calculadora, Tablero } from "./Recorrido";
 
 export const metadata: Metadata = {
-  title: "Punto de Acopio: vendé frutos secos desde tu casa",
+  title: "Kit Regalo de Navidad: regalale su primer negocio | Punto de Acopio",
   description:
     "Un kit para arrancar a vender frutos secos fraccionados desde tu casa: mercadería, balanza, bolsas, precintos y etiquetas con tu marca. Te enseñamos a vender y te reponemos.",
   alternates: { canonical: "/punto-de-acopio" },
-  robots: { index: false, follow: false },
 };
 
 const WA = (texto: string) => `https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMERO || "5493541519630"}?text=${encodeURIComponent(texto)}`;

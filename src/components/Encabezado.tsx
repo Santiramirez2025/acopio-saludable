@@ -7,6 +7,7 @@ import { Logo } from "./Logo";
 import { Asistente } from "./Asistente";
 
 const NAV = [
+  ["/punto-de-acopio", "🎄 Kit Regalo"],
   ["/catalogo", "Catálogo"],
   ["/combos/kit-semanal", "Kit semanal"], // solo si se puede comprar (conKit)
   ["/sin-tacc", "Sin TACC"],
