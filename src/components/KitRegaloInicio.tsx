@@ -48,7 +48,7 @@ export function KitRegaloInicio() {
         <ul className="grid grid-cols-2 gap-2.5 text-center">
           {[
             ["10 kg", "de frutos secos y granola"],
-            ["Balanza", "con bowl, de regalo adentro"],
+            ["Balanza", "con bowl, incluida"],
             ["30 bolsas", "con precintos para vender"],
             ["Te lo llevamos", "Carlos Paz y Córdoba"],
           ].map(([a, b]) => (
