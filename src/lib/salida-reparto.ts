@@ -62,7 +62,7 @@ export function proximoViajeCordoba(ahoraMs: number): string {
 
 /** 1/12 (Señor Guía, Yofre Norte): el bot le prometió «mañana miércoles» a Córdoba capital. Córdoba va en el viaje. */
 export function notaViajeCordoba(ahoraMs: number): string {
-  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje de los martes y viernes desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}. A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje.)`;
+  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje de los martes y viernes desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}. A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje. EXCEPCIÓN, EL KIT REGALO: NO va en el viaje; lo llevamos aparte, de lunes a sábado, a Córdoba y a Carlos Paz. Si ya tiene su pedido del kit, el día es el que dice el pedido o el que le confirmó el sistema en la charla: nunca lo cambies ni le hables del viaje del martes o del viernes. Si pregunta por otro día, decile que se lo llevamos el día que le quede cómodo de lunes a sábado y que el equipo se lo confirma.)`;
 }
 
 export function notaRepartoDeHoy(ahoraMs: number): string {

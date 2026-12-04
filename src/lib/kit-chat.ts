@@ -107,11 +107,18 @@ export const CORTE_KIT_HOY = 13;
  * El kit no espera ningún viaje: confirmado antes de las 13 llega hoy a la tarde; después, mañana (sin domingos ni
  * feriados sin reparto). Vale igual para Carlos Paz, que sale en el reparto de las 16.
  */
+/**
+ * Días sin lugar para más kits (Santiago, 4/12 a la tarde: el sábado 5 va el de María; «si hay otro pedido, lo pasamos
+ * para el lunes»). Un pedido nuevo que caería ahí pasa al día siguiente con lugar.
+ */
+export const KIT_DIAS_COMPLETOS = new Set<string>(["2026-12-05"]);
+
 export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string; frase: string; hoy: boolean } {
   const local = new Date(ahoraMs - AR_MS);
   let salto = local.getUTCHours() < CORTE_KIT_HOY ? 0 : 1;
   const dia = () => new Date(ahoraMs - AR_MS + salto * 86_400_000);
-  while (dia().getUTCDay() === 0 || SIN_REPARTO.has(dia().toISOString().slice(0, 10))) salto++;
+  const clave = () => dia().toISOString().slice(0, 10);
+  while (dia().getUTCDay() === 0 || SIN_REPARTO.has(clave()) || KIT_DIAS_COMPLETOS.has(clave())) salto++;
   const d = dia();
   const f = `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
   const cuando = salto === 0 ? `hoy ${f}` : salto === 1 ? `mañana ${f}` : `el ${f}`;

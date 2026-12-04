@@ -59,8 +59,10 @@ test("kit: llega el mismo día o al siguiente, también a Córdoba (4/12)", () =
   // Viernes 4/12 a las 10:20 → hoy.
   assert.match(entregaKit("cba", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 a la tarde$/);
   assert.match(entregaKit("vcp", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 desde las 16$/);
-  // Viernes a las 15 → mañana sábado.
-  assert.match(entregaKit("cba", ms("2026-12-04T18:00:00Z")).frase, /^mañana sábado 5\/12 a la tarde$/);
+  // Viernes a las 15 → mañana sábado (el viernes 11, con el sábado libre).
+  assert.match(entregaKit("cba", ms("2026-12-11T18:00:00Z")).frase, /^mañana sábado 12\/12 a la tarde$/);
+  // El sábado 5/12 está completo (4/12): un kit nuevo del viernes a la tarde pasa al lunes 7.
+  assert.match(entregaKit("cba", ms("2026-12-04T18:00:00Z")).frase, /^el lunes 7\/12 a la tarde$/);
   // Sábado a las 15 → domingo no hay → lunes.
   assert.match(entregaKit("cba", ms("2026-12-05T18:00:00Z")).frase, /^el lunes 7\/12 a la tarde$/);
   // Domingo a la mañana → lunes.
