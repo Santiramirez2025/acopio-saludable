@@ -391,3 +391,14 @@ test("salud: el parte médico de un familiar no es consulta; el aviso no se repi
   assert.equal(yaDijoAvisoSalud(["Entiendo, y qué bueno que te estés cuidando 💚 Sobre salud no te puedo aconsejar, eso lo ve mejor tu médico"]), true);
   assert.equal(yaDijoAvisoSalud(["¡Hola! El Trío sale $24.000"]), false);
 });
+
+// 4/12 (calidad: Mariza 20:29, Marisa 14:46): «Dale, cuando quieras escribinos y lo dejamos agendado» salía cortado
+// («…escribinos y») porque el filtro de «pedido dado por hecho» sacaba la promesa a futuro.
+import { sinPedidoDadoPorHecho } from "./frases-pedido";
+test("una promesa a futuro («cuando quieras… y lo dejamos agendado») no se corta; un «ya lo dejamos cargado» sí", () => {
+  assert.equal(sinPedidoDadoPorHecho("Dale, cuando quieras escribinos y lo dejamos agendado.", false), "Dale, cuando quieras escribinos y lo dejamos agendado.");
+  assert.equal(sinPedidoDadoPorHecho("Dale, Marisa. Cuando quieras nos escribís y te lo agendamos 🙌", false), "Dale, Marisa. Cuando quieras nos escribís y te lo agendamos 🙌");
+  assert.equal(sinPedidoDadoPorHecho("Dale, mañana me escribís y lo dejamos agendado.", false), "Dale, mañana me escribís.");
+  assert.equal(sinPedidoDadoPorHecho("Ya lo dejamos cargado: el Trío trae 3 kg.", false), "El Trío trae 3 kg.");
+  assert.ok(!/\by\s*$/.test(sinPedidoDadoPorHecho("Perfecto, te escribo y lo dejamos listo", false)));
+});
