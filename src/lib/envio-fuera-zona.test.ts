@@ -381,3 +381,13 @@ test("nombres de pila comunes que faltaban (Nancy, Nuria, Mirtha…)", async () 
   // Los alias siguen sin nombre.
   assert.equal(primerNombre("margaritanavarro506"), null);
 });
+
+// 4/12 (Revisor de calidad): el aviso de salud a quien cuenta el parte médico de un familiar, y repetido igual.
+test("salud: el parte médico de un familiar no es consulta; el aviso no se repite", async () => {
+  const { detectar, yaDijoAvisoSalud } = await import("./asistente");
+  assert.notEqual(detectar("Más tarde me dan el parte medico"), "salud");
+  assert.equal(detectar("las nueces sirven para el colesterol?"), "salud");
+  assert.equal(detectar("tengo diabetes, puedo comer dátiles?"), "salud");
+  assert.equal(yaDijoAvisoSalud(["Entiendo, y qué bueno que te estés cuidando 💚 Sobre salud no te puedo aconsejar, eso lo ve mejor tu médico"]), true);
+  assert.equal(yaDijoAvisoSalud(["¡Hola! El Trío sale $24.000"]), false);
+});

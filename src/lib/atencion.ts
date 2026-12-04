@@ -12,7 +12,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -658,9 +658,13 @@ export async function atender(e: Entrada): Promise<void> {
     await avisarSantiago("Código VUELVO", `🎟️ ${e.nombre ?? e.clave} usó el código VUELVO (10% en su segunda compra). Aplicalo al pedido:\n${urlSitio()}/admin/whatsapp?c=${e.clave}`);
   }
 
+  // El aviso de salud sale una vez por charla: si ya salió, sigue la atención normal (4/12, Mario lo recibió dos veces igual).
   if (detectar(texto) === "salud") {
-    await responder(e.clave, `${SALUD}\n\n${AVISO_SUPLEMENTOS}`);
-    return;
+    const recientes = await historialDe(e.clave, 8).catch(() => []);
+    if (!yaDijoAvisoSalud(recientes.filter((x) => x.de === "acopio").map((x) => x.texto))) {
+      await responder(e.clave, `${SALUD}\n\n${AVISO_SUPLEMENTOS}`);
+      return;
+    }
   }
 
   // La gente escribe en ráfagas: «Hola», «¿hay almendras?», «para casa». Se espera un momento y,

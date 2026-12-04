@@ -67,8 +67,20 @@ export function esAutorespuestaEnRedes(texto: string, anteriores: string[] = [])
  */
 const LUGARES_CON_PALABRA_DE_SALUD = /\b(cura brochero|villa cura brochero|villa dolores|sagrado corazon|barrio corazon de maria)\b/g;
 
+/**
+ * 4/12 (Revisor de calidad): Sandra escribió «más tarde me dan el parte médico» (su mamá está en terapia) y el bot le
+ * contestó «qué bueno que te estés cuidando… consultá a tu médico» con el aviso de suplementos. El parte médico de un
+ * familiar es una novedad, no una consulta de salud: se saca antes de buscar la intención.
+ */
+const NOVEDAD_MEDICA_DE_OTRO = /\b(el )?parte (del )?medico\b/g;
+
+/** El aviso de salud ya salió en esta charla: no se repite igual (4/12: a Mario le llegó dos veces seguidas). */
+export function yaDijoAvisoSalud(textosDelBot: string[]): boolean {
+  return textosDelBot.some((t) => /sobre salud no te puedo aconsejar/i.test(t));
+}
+
 export function detectar(texto: string): Intencion {
-  const t = normalizar(texto).replace(LUGARES_CON_PALABRA_DE_SALUD, " ").replace(/\s+/g, " ").trim();
+  const t = normalizar(texto).replace(LUGARES_CON_PALABRA_DE_SALUD, " ").replace(NOVEDAD_MEDICA_DE_OTRO, " ").replace(/\s+/g, " ").trim();
   for (const [intencion, re] of REGLAS) if (re.test(t)) return intencion;
   return "buscar";
 }
