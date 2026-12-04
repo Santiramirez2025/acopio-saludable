@@ -382,6 +382,9 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   // Llega por el anuncio del kit o lo nombra, y todavía no se lo presentamos: foto y tres botones.
   if (tocaPresentarKit({ texto, anuncio: e.anuncio, historial })) {
     console.log("kit: presentación", cola(e.clave));
+    // Un carrito viejo de otra cosa ya no corre: Olga (4/12) preguntó por el kit y a la hora le llegó el recordatorio
+    // de un Trío que había dejado antes.
+    if ((await pedidoGuardado(e.clave))?.startsWith("/carrito")) await guardarPedido(e.clave, null);
     await responderWhatsapp(e.clave, planPresentaKit(nombre, texto));
     return true;
   }
