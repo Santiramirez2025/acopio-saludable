@@ -365,7 +365,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   // Llega por el anuncio del kit o lo nombra, y todavía no se lo presentamos: foto y tres botones.
   if (tocaPresentarKit({ texto, anuncio: e.anuncio, historial })) {
     console.log("kit: presentación", cola(e.clave));
-    await responderWhatsapp(e.clave, planPresentaKit(nombre));
+    await responderWhatsapp(e.clave, planPresentaKit(nombre, texto));
     return true;
   }
   // De acá para abajo, solo charlas donde el kit ya se presentó y todavía no hay pedido.
