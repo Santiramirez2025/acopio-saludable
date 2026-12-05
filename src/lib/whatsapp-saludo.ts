@@ -33,10 +33,14 @@ export function conPresentacion(texto: string): string {
   if (!t || t.includes("asistente con IA") || t.includes("asistente de Acopio")) return t;
   // El saludo es solo «Hola» y el nombre: corta en «!», «,» o un punto que no sea parte de un precio.
   // Antes cortaba en el primer punto y partía «$28.500» en «$28. Soy el asistente… 500».
-  const saludo = t.match(/^¡?hola\b[^!?,.\n\d$]{0,40}(?:[!,]|\.(?!\d))?\s*/i)?.[0];
+  // 5/12 (Nelly, Liliana): «¡Hola, Nelly! Son…» cortaba en la coma y quedaba «…🤖. Nelly! Son…»; la coma
+  // seguida de un nombre y «!» es parte del saludo.
+  const saludo =
+    t.match(/^¡?hola,\s*[A-Za-zÁÉÍÓÚÑáéíóúñü][^!?,.\n\d$]{0,30}!\s*/i)?.[0] ??
+    t.match(/^¡?hola\b[^!?,.\n\d$]{0,40}(?:[!,]|\.(?!\d))?\s*/i)?.[0];
   if (saludo) {
     const resto = t.slice(saludo.length).trim();
-    const cabeza = saludo.trim().replace(/,$/, "!");
+    const cabeza = saludo.trim().replace(/,$/, "!").replace(/^(¡?hola),\s*/i, "$1 ");
     return `${cabeza} ${PRESENTACION_IA} ${resto.charAt(0).toUpperCase()}${resto.slice(1)}`.trim();
   }
   return `¡Hola! ${PRESENTACION_IA} ${t}`;

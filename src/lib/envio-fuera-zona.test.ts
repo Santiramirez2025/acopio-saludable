@@ -435,3 +435,13 @@ test("contestó la promo semanal del kit: se le presenta el kit; un «ahora no»
   assert.equal(presentaKitPromo({ texto: "No me manden promos", historial }), false);
   assert.equal(presentaKitPromo({ texto: "Sí, quiero", historial: [{ de: "acopio", texto: "[Promo semanal] pistachos a $24.000" }] }), false);
 });
+
+// 5/12 (Nelly, Liliana): «¡Hola, Nelly! Son…» salía como «¡Hola! Te habla el asistente de Acopio 🤖. Nelly! Son…».
+import { conPresentacion } from "./whatsapp-saludo";
+test("la presentación del bot no parte «¡Hola, Nombre!» en dos", () => {
+  const a = conPresentacion("¡Hola, Nelly! Son 3 kilos por $24.000.");
+  assert.ok(a.startsWith("¡Hola Nelly! Te habla el asistente de Acopio 🤖. Son 3 kilos"), a);
+  assert.doesNotMatch(a, /🤖\. Nelly!/);
+  assert.ok(conPresentacion("Hola, el mix sale $15.400.").startsWith("Hola! Te habla el asistente"));
+  assert.ok(conPresentacion("¡Hola Quique! Mirá").startsWith("¡Hola Quique! Te habla el asistente"));
+});
