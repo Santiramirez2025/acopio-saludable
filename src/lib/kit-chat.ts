@@ -45,7 +45,7 @@ export function leerGuardadoKit(g: string | null | undefined): EstadoKit | null 
 // ---------- Qué tocó ----------
 
 export type ToqueKit =
-  | { paso: "zona"; zona: ZonaKit | "otra" }
+  | { paso: "zona"; zona: ZonaKit | "otra"; lugar?: string }
   | { paso: "quiero"; zona: ZonaKit; caja: boolean }
   | { paso: "trae"; zona: ZonaKit | null }
   | null;
@@ -54,6 +54,7 @@ export function leerToqueKit(id: string | null | undefined): ToqueKit {
   if (!id?.startsWith(ID_KIT)) return null;
   const [, paso, a, b] = id.split("|");
   if (paso === "zona" && (a === "vcp" || a === "cba" || a === "otra")) return { paso, zona: a };
+  if (paso === "zona" && a === "cosquin") return { paso, zona: "vcp", lugar: "Cosquín" };
   if (paso === "quiero" && (a === "vcp" || a === "cba")) return { paso, zona: a, caja: b === "1" };
   if (paso === "trae") return { paso, zona: a === "vcp" || a === "cba" ? a : null };
   return null;
@@ -92,7 +93,7 @@ export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string
 /** `lugar`: la localidad que nombró (o la dirección). En las vecinas con cargo (Tanti, Bialet…) el envío es el de ahí. */
 export function cuentasKitChat(e: EstadoKit, lugar = "") {
   const subtotal = KIT_REGALO.precio + (e.caja ? KIT_REGALO.extraCaja : 0);
-  const envio = e.zona === "vcp" ? Math.max(ENVIO_KIT_VCP, cargoVecinaPorLugar(lugar)) : ENVIO_CORDOBA_AL_RECIBIR;
+  const envio = e.zona === "vcp" ? (esCosquin(lugar) ? ENVIO_KIT_COSQUIN : Math.max(ENVIO_KIT_VCP, cargoVecinaPorLugar(lugar))) : ENVIO_CORDOBA_AL_RECIBIR;
   const mercaderia = Object.entries(KIT_REGALO.kilos).reduce((s, [c, kg]) => s + (PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.costoNuestro ?? 0) * kg, 0);
   const costo = Math.round(mercaderia + KIT_REGALO.balanza.costo + KIT_REGALO.packagingCosto + (e.caja ? KIT_REGALO.cajaCosto : 0));
   return { subtotal, envio, total: subtotal + envio, costo };
@@ -126,11 +127,20 @@ export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string
   return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, ${zona === "vcp" ? "desde las 16 h" : "a la tarde"}`, frase: `${cuando} ${hora}`, hoy: salto === 0 };
 }
 
-const VECINAS = ["Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];
+/**
+ * 5/12 (Santiago, por Pochi: el bot le cerró el kit con $10.000 de envío y después «se corrigió» a correo y perdió la
+ * venta): a Cosquín el kit va en reparto propio, $10.000 de envío, y se paga al recibir. Lo demás a Cosquín sigue
+ * por correo, cotizado solo.
+ */
+export const ENVIO_KIT_COSQUIN = 10_000;
+export const esCosquin = (t: string) => /\bcosquin\b/.test(sinAcento(t ?? ""));
+
+const VECINAS = ["Cosquín", "Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];
 const nombreVecina = (lugar: string) => VECINAS.find((v) => sinAcento(lugar).includes(sinAcento(v).replace(" masse", ""))) ?? null;
 
 /** Escribió de dónde es en vez de tocar el botón: «soy de Carlos Paz», «Córdoba capital», «de Rosario». */
 export function zonaKitDeTexto(texto: string): ZonaKit | "otra" | null {
+  if (esCosquin(texto)) return "vcp";
   const z = zonaDeLugar(texto, null);
   if (!z) return /\b(otra ciudad|otra provincia|otro lado|por correo|del interior)\b/.test(sinAcento(texto)) ? "otra" : null;
   return z.tipo === "propia" ? "vcp" : z.tipo === "capital" ? "cba" : "otra";
@@ -263,8 +273,9 @@ export function planOtraCiudadKit(): Saliente[] {
   return [
     {
       tipo: "botones",
-      cuerpo: "A otras ciudades va por correo: pesa 12 kg y el envío sale unos $37.000, con pago antes de despachar.\n\nPara mandar lejos conviene el Trío de frutos secos (3 kg), que viaja barato. ¿Qué preferís?",
+      cuerpo: "A Cosquín te lo llevamos nosotros: $10.000 de envío y pagás al recibir.\n\nA otras ciudades va por correo (pesa 12 kg, unos $37.000, se paga antes). Para lejos conviene el Trío de 3 kg. ¿De dónde sos?",
       botones: [
+        { id: `${ID_KIT}zona|cosquin`, titulo: "Soy de Cosquín" },
         { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
         { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
       ],

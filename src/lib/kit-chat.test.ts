@@ -159,3 +159,15 @@ test("kit: una despedida no es un sí", () => {
   for (const t of ["Okey gracias. Excelente día.", "ok gracias", "dale, gracias!", "Listo, buenas noches"]) assert.ok(!quiereElKit(t), t);
   for (const t of ["lo quiero, gracias", "dale lo quiero"]) assert.ok(quiereElKit(t), t);
 });
+
+test("kit: Cosquín va en reparto propio a $10.000 (5/12, Pochi)", () => {
+  assert.equal(zonaKitDeTexto("Calle cordoba 1428 Alto Mieres cosquin"), "vcp");
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").envio, 10000);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").total, 109000);
+  assert.deepEqual(leerToqueKit("kit|zona|cosquin"), { paso: "zona", zona: "vcp", lugar: "Cosquín" });
+  const b = planPresupuestoKit("vcp", Date.now(), "Cosquín").find((x) => x.tipo === "botones");
+  assert.ok(b && b.tipo === "botones" && /Envío a Cosquín: \$\s?10\.000/.test(b.cuerpo) && /109\.000/.test(b.cuerpo));
+  assert.deepEqual(zonaKitDelHistorial([{ de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Cosquín: $10.000" }]), { zona: "vcp", lugar: "Cosquín" });
+  const o = planOtraCiudadKit()[0];
+  assert.ok(o.tipo === "botones" && o.botones.length <= 3 && o.botones.every((x) => x.titulo.length <= 20));
+});

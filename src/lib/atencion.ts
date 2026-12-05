@@ -317,7 +317,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   const t = leerToqueKit(e.toque);
   if (t?.paso === "zona") {
     console.log("kit: eligió zona", cola(e.clave), t.zona);
-    await responderWhatsapp(e.clave, t.zona === "otra" ? planOtraCiudadKit() : planPresupuestoKit(t.zona));
+    await responderWhatsapp(e.clave, t.zona === "otra" ? planOtraCiudadKit() : planPresupuestoKit(t.zona, Date.now(), t.lugar ?? ""));
     return true;
   }
   if (t?.paso === "trae") {
