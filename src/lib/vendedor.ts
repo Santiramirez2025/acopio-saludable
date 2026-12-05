@@ -66,7 +66,11 @@ export type CarritoVisto = {
   envioBajoMinimo?: number;
 };
 
-const MODELO = process.env.VENDEDOR_MODELO || "claude-haiku-5-5";
+// 5/12 (Santiago): el chat normal pasa de Haiku a Sonnet (los errores de cada día venían de contradicciones que
+// Haiku no resolvía bien); el cerrador y toda charla del Kit Regalo ($99.000), a Opus. Nombres de variables nuevos
+// para que una VENDEDOR_MODELO vieja cargada en Vercel no lo pise.
+const MODELO = process.env.MODELO_CHAT || "claude-sonnet-5-5";
+const MODELO_FUERTE = process.env.MODELO_FUERTE || "claude-opus-5-5";
 const MAX_VUELTAS = 5;
 
 /**
@@ -900,7 +904,8 @@ export async function responderComoVendedor(
     const ultimo = mensajes[mensajes.length - 1];
     ultimo.content = `${ultimo.content}\n\n${NOTA_CERRADOR}`;
   }
-  const modelo = cerrador ? process.env.CERRADOR_MODELO || "claude-sonnet-5-5" : MODELO;
+  const charlaKit = /\bkit\b/i.test(mensaje) || historial.some((t) => t.de !== "yo" && /Kit Regalo/.test(t.texto));
+  const modelo = cerrador || charlaKit ? MODELO_FUERTE : MODELO;
   // Lista de productos: se le marca al modelo para que no conteste solo algunos (el 28/10, a Sara 3 de 8).
   const lista = listaDeProductos(mensaje);
   if (lista.length) {
