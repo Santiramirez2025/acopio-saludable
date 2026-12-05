@@ -906,8 +906,9 @@ export async function responderComoVendedor(
     const ultimo = mensajes[mensajes.length - 1];
     ultimo.content = `${ultimo.content}\n\n${NOTA_CERRADOR}`;
   }
-  const charlaKit = /\bkit\b/i.test(mensaje) || historial.some((t) => t.de !== "yo" && /Kit Regalo/.test(t.texto));
-  let modelo = cerrador || charlaKit ? MODELO_FUERTE : MODELO;
+  // 5/12 (Santiago: «maximizar la conversión gastando menos»): el Kit ya tiene su flujo armado (fotos, botones,
+  // presupuesto y pedido sin IA), así que sus dudas van con el modelo normal. El fuerte queda solo para el cerrador.
+  let modelo = cerrador ? MODELO_FUERTE : MODELO;
   // 5/12: dos clientes del anuncio recibieron «En un rato te escribimos» porque la API no contestó. Si el modelo
   // falla después de los reintentos, se prueba una vez con otro antes de rendirse.
   const respaldo = modelo === MODELO_FUERTE ? MODELO : process.env.MODELO_RESPALDO || "claude-haiku-5-5";
@@ -949,7 +950,9 @@ export async function responderComoVendedor(
                 cfg.entregaPropiaActiva && (cfg.compraMinimaPropia < cfg.compraMinima || zonaSinMinimo(cfg)) ? pesos(umbralZona(cfg)) : null,
                 zonaSinMinimo(cfg) ? pesos(cfg.envioBajoMinimo) : null,
               ),
-              cache_control: { type: "ephemeral" },
+              // 1 hora (5/12): las charlas llegan cada 10-30 min; con 5 min el caché vencía y cada charla nueva volvía a
+              // pagar las instrucciones enteras.
+              cache_control: { type: "ephemeral", ttl: "1h" },
             },
           ],
           tools: HERRAMIENTAS,
