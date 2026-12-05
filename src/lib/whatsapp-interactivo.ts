@@ -928,6 +928,19 @@ export function nombraElTrio(texto: string): boolean {
   return /(\b(x|por)\s*3\b|\bel de (los )?3\b|\blos 3 (kilos|kg)\b|\b3 kilos,? 3 recetas\b)/.test(t);
 }
 
+/**
+ * 5/12 (Cris 20:55 y María Claudia 22:39, anuncios «$24.000 = 3 kilos» y «3 kilos por $24.000»): la IA no contestó y,
+ * como el título del anuncio no nombra el combo, recibieron «En un rato te escribimos» sin precio. Los anuncios de
+ * «3 kilos» a $24.000 son el Trío: sin IA igual reciben el Trío con precio y la pregunta de la ciudad.
+ * No cuenta el Kit (10 kg) ni la Despensa (4 kilos).
+ */
+export function anuncioDelTrio(texto: string): boolean {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!t.trim() || /\bkit\b|despensa|10 ?kg|4 kilos/.test(t)) return false;
+  if (/\btrio\b/.test(t)) return true;
+  return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|\b3 recetas\b)/.test(t);
+}
+
 type ItemCombo = { producto: { producto: string; presentacion: string }; cantidad: number };
 
 /** «1 kg de mix clásico con cajú y girasol, 1 kg de dátiles con carozo y 1 kg de pasas…» */
