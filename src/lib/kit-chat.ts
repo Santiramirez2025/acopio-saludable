@@ -171,7 +171,7 @@ const botonesZona = [
   { id: `${ID_KIT}zona|otra`, titulo: "Otra ciudad" },
 ];
 
-export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=2`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
+export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
 
 /**
  * Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. Contesta de entrada las dos preguntas
