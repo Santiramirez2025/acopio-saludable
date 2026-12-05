@@ -118,7 +118,7 @@ async function responder(clave: string, texto0: string): Promise<boolean> {
 export const responderTexto = responder;
 
 /** Manda una tanda de mensajes de WhatsApp en orden y deja cada uno en el panel. */
-async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
+export async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
   for (const m of salientes0.map(limpiarSaliente)) {
     const enviado = await enviarSaliente(clave, m);
     console.log("chat: envío", { canal: "whatsapp", tipo: m.tipo, de: cola(clave), enviado });
@@ -406,7 +406,31 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   // Ya tiene su presupuesto y manda la dirección sin tocar «Lo quiero». Una dirección no es un sí (Javier, 4/12: pasó
   // la suya y después «no, yo te aviso»): se le confirma a dónde y cuándo, y el pedido se crea cuando toca «Lo quiero».
   if (cotizado && tieneDireccion(texto) && /\bkit\b|agendad/i.test(historial.filter((h) => h.de === "acopio").slice(-3).map((h) => h.texto).join(" ")) && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
-    await responderWhatsapp(e.clave, planConfirmaDireccionKit(cotizado.zona, soloDireccion(sinFrasePago(texto)), cotizado.lugar));
+    const direccion = soloDireccion(sinFrasePago(texto));
+    // Es un sí cuando la dirección se la pedimos nosotros («¿Me pasás calle y número…?») o cuando ya le confirmamos una
+    // dirección y la vuelve a mandar (4/12, Argüello: mandó la dirección dos veces y las dos le volvimos a preguntar
+    // «¿Te lo dejo agendado?»). Solo una dirección suelta, sin que se la pidiéramos, se confirma antes.
+    const nuestros = historial.filter((h) => h.de === "acopio");
+    const ultimo = nuestros.at(-1)?.texto ?? "";
+    const laPedimos = /calle y n[uú]mero|tu direcci[oó]n|la direcci[oó]n|a d[oó]nde te lo (llevamos|mando)|domicilio/i.test(ultimo);
+    const yaConfirmada = nuestros.slice(-2).some((h) => /Te lo llevamos .* a .*¿Te lo dejo agendado\?/s.test(h.texto));
+    if (laPedimos || yaConfirmada) {
+      const est = { zona: cotizado.zona, caja: /\bcon (la )?caja\b/i.test(texto) };
+      try {
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: est.zona, caja: est.caja, lugar: cotizado.lugar });
+        await guardarPedido(e.clave, `orden:${pedido.id}`);
+        console.log("kit: pedido creado con la dirección", cola(e.clave), pedido.id, { laPedimos, yaConfirmada });
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        return true;
+      } catch (x) {
+        console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
+        await responder(e.clave, "¡Genial! Ya le paso tu pedido al equipo y te escribimos enseguida para confirmarlo 🙌");
+        await avisarSantiago("Kit Regalo sin pedido", `No se pudo crear el pedido del Kit Regalo de ${e.nombre ?? e.clave} (+${e.clave}). Dirección: ${direccion}. Cargalo a mano: ${urlSitio()}/admin/whatsapp?c=${e.clave}`);
+        await cambiarEstado(e.clave, "persona");
+        return true;
+      }
+    }
+    await responderWhatsapp(e.clave, planConfirmaDireccionKit(cotizado.zona, direccion, cotizado.lugar));
     return true;
   }
   // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.

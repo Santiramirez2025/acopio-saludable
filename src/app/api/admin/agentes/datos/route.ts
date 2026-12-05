@@ -207,7 +207,29 @@ export async function POST(req: Request) {
     ]);
     return NextResponse.json({ ok: true });
   }
-  if (b.accion !== "estado") return NextResponse.json({ error: "accion = estado | notas" }, { status: 400 });
+  // Kit Regalo que el bot no llegó a cargar (4/12: mandó la dirección dos veces y le volvimos a preguntar). Crea el
+  // pedido como lo hace el chat y, con enviar: true, le manda el recibo y la confirmación por WhatsApp.
+  // POST { accion: "kit", telefono, direccion, zona: "vcp" | "cba", caja?, lugar?, enviar? }
+  if (b.accion === "kit") {
+    const k = b as unknown as { telefono?: string; direccion?: string; zona?: string; caja?: boolean; lugar?: string; enviar?: boolean };
+    const telefono = String(k.telefono ?? "").replace(/\D/g, "");
+    const zona = k.zona === "cba" ? "cba" : k.zona === "vcp" ? "vcp" : null;
+    if (!telefono || !k.direccion?.trim() || !zona) return NextResponse.json({ error: "Faltan telefono, direccion y zona (vcp | cba)" }, { status: 400 });
+    const { crearPedidoKit, numeroPedido } = await import("@/lib/pedidos");
+    const { planConfirmaKit } = await import("@/lib/kit-chat");
+    const { guardarPedido } = await import("@/lib/whatsapp-memoria");
+    const c = await prisma.$queryRaw<{ nombre: string | null }[]>`SELECT "nombre" FROM "WhatsappConversacion" WHERE "telefono" = ${telefono}`;
+    const nombre = c[0]?.nombre ?? null;
+    const { pedido, repetido } = await crearPedidoKit({ telefono, nombre, direccion: k.direccion.trim(), zona, caja: !!k.caja, lugar: k.lugar });
+    await guardarPedido(telefono, `orden:${pedido.id}`);
+    if (k.enviar && !repetido) {
+      const { responderWhatsapp } = await import("@/lib/atencion");
+      const primer = (nombre ?? "").trim().split(/\s+/)[0];
+      await responderWhatsapp(telefono, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre: /^[\p{L}]{2,}$/u.test(primer) ? primer : null, direccion: pedido.calle, estado: { zona, caja: !!k.caja }, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+    }
+    return NextResponse.json({ ok: true, id: pedido.id, codigo: numeroPedido(pedido.id), total: Number(pedido.total), repetido });
+  }
+  if (b.accion !== "estado") return NextResponse.json({ error: "accion = estado | notas | item | total | kit" }, { status: 400 });
   const id = Number(b.id);
   if (!id || !b.estado) return NextResponse.json({ error: "Faltan id y estado" }, { status: 400 });
   const actual = await prisma.order.findUnique({ where: { id }, select: { pagadoAt: true } });
