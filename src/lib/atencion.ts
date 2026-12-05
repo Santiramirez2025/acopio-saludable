@@ -441,13 +441,30 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   const explicito = /\b(lo quiero|quiero (el|un|ese) kit|me lo llevo|lo llevo|agendalo|reservalo|separalo|cerremoslo)\b/i.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
   const preguntamos = /agendad[oa]\?|lo quer[eé]s\?|lo llev[aá]s\?/i.test(ultimoNuestro);
   if (quiereElKit(texto) && (explicito || preguntamos) && hablandoDelKit && !(await pedidoGuardado(e.clave))?.startsWith("/carrito")) {
-    if (!cotizado) {
+    // La dirección que ya pasó en esta charla (Pochi, 5/12: la dio, el bot se equivocó con el envío y después le
+    // corregimos a mano): con ella sale la zona si no hay presupuesto, y el pedido se crea sin pedírsela de nuevo.
+    const dirPrevia = [...historial].reverse().slice(0, 14).find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
+    const zonaDir = dirPrevia ? zonaKitDeTexto(dirPrevia) : null;
+    const cot = cotizado ?? (zonaDir && zonaDir !== "otra" ? { zona: zonaDir, lugar: dirPrevia ?? "" } : null);
+    if (!cot) {
       await responderWhatsapp(e.clave, planPreguntaZonaKit());
       return true;
     }
     const caja = /\bcaja\b/i.test(texto);
-    await guardarPedido(e.clave, guardadoKit({ zona: cotizado.zona, caja }));
-    await responder(e.clave, textoPideDireccionKit({ zona: cotizado.zona, caja }, cotizado.lugar));
+    if (dirPrevia) {
+      try {
+        const est = { zona: cot.zona, caja };
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dirPrevia)), zona: est.zona, caja, lugar: cot.lugar });
+        await guardarPedido(e.clave, `orden:${pedido.id}`);
+        console.log("kit: pedido creado con el sí y la dirección previa", cola(e.clave), pedido.id);
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        return true;
+      } catch (x) {
+        console.error("kit: no se pudo crear el pedido con la dirección previa", cola(e.clave), x);
+      }
+    }
+    await guardarPedido(e.clave, guardadoKit({ zona: cot.zona, caja }));
+    await responder(e.clave, textoPideDireccionKit({ zona: cot.zona, caja }, cot.lugar));
     return true;
   }
   return false;
