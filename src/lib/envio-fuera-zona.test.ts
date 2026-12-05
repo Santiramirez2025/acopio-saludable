@@ -419,3 +419,9 @@ test("5/12 calidad: videos que no venían al caso (ciruelas, fruta mixta, Kit)",
   const kit = fotosOportunas({ faltantes: [], entrante: "Q trae", respuesta: "Trae 10 kg: mix de frutos secos, maní, pasas, granola y nuez, más balanza. Sale $99.000.", historial: [{ de: "acopio", texto: "[Foto] Kit Regalo de Navidad · $ 99.000" }] as never });
   assert.ok(!kit.some((f) => /asi-armamos/.test(f.url)), JSON.stringify(kit));
 });
+
+import { notaSaldoPendiente } from "./saldos-pendientes";
+test("saldo pendiente de Dora: solo para su teléfono", () => {
+  assert.match(notaSaldoPendiente("5493425543257"), /\$4\.000/);
+  assert.equal(notaSaldoPendiente("5493541000000"), "");
+});
