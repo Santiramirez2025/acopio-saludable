@@ -56,13 +56,13 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla } from "./atencion-reglas";
+import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { sinPerfecto } from "./sin-perfecto";
-import { textoSalidaReparto } from "./salida-reparto";
+import { horaSalidaPactada, textoSalidaReparto } from "./salida-reparto";
 import { montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
 
 const SALUD =
@@ -1195,7 +1195,9 @@ export async function pensar(c: {
   // 19/11 (Sandra): el equipo dijo «el cadete va para allá» y el bot, por la regla del pago, le contestó «si lo
   // pagás ahora, te lo llevamos mañana». Si el equipo ya lo mandó, no se habla de pago, días ni reparto.
   if (equipoDijoQueVa(dichoPorElEquipo?.texto) && estadoOrden !== "ENTREGADO" && estadoOrden !== "CANCELADO") {
-    enQueAnda = " EL EQUIPO YA LO DESPACHÓ (va en camino o llega hoy): no hables de pago, transferencia, alias ni de mañana. Si pregunta, decile que va en camino y que el cadete le escribe al llegar. Si solo saluda o agradece, agradecé corto sin preguntar nada.";
+    // 5/12 (Estela AS-200, 12:48): «va hoy» no es «va en camino» antes de la hora de salida.
+    const local = new Date(Date.now() - 3 * 3_600_000);
+    enQueAnda = notaEquipoDijoQueVa(dichoPorElEquipo?.texto, estadoOrden, local.getUTCHours() + local.getUTCMinutes() / 60, horaSalidaPactada(orden?.notas));
     yaTenemos = yaTenemos.replace(/ Si pregunta cuándo se lo llevan[\s\S]*$/, "");
   }
   const cerrado = ordenId

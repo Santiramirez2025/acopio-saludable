@@ -60,7 +60,7 @@ export function yaMandoComprobante(notasDelPedido: (string | null | undefined)[]
 const SI_FALTA_ALGO = " Si dice que no le llegó o que le falta algo: preguntá qué falta si no lo dijo y usá pasar_a_whatsapp. No prometas salida, día ni hora.";
 export function notaPedidoQueSalio(estado: string | null | undefined): string {
   if (estado === "ENTREGADO") return ` YA LO RECIBIÓ: si agradece o comenta, agradecé corto y cálido y nada más. No digas que está agendado, no ofrezcas avisar cuando salga y no mandes fotos de cómo llega.${SI_FALTA_ALGO} Si ahora pide algo de nuevo, es un PEDIDO NUEVO que todavía no existe: nunca digas «ya está cargado» ni nombres el código del pedido anterior (22/11, Olga: pidió dátiles y le dijeron «ya está cargado (AS-00034)», su compra de octubre).`;
-  if (estado === "ENVIADO") return ` Figura ENVIADO: ya salió y puede que ya lo tenga. No sabés cuándo ni en qué reparto: no digas que sale hoy, que está en el reparto ni que va en camino.${SI_FALTA_ALGO} Si quiere sumar algo es un pedido nuevo, no va «en el mismo reparto».`;
+  if (estado === "ENVIADO") return ` Figura ENVIADO (despachado). Puede que ya lo tenga. No sabés cuándo ni en qué reparto: no digas que sale hoy, que está en el reparto, que ya salió ni que va en camino, salvo que una nota PEDIDO EN CAMINO de este mensaje lo diga (esa nota sabe la hora).${SI_FALTA_ALGO} Si quiere sumar algo es un pedido nuevo, no va «en el mismo reparto».`;
   return "";
 }
 
@@ -140,7 +140,35 @@ export function clienteDiceQuePago(textos: string[]): boolean {
 // «si lo pagás ahora, te lo llevamos mañana». Si el equipo dijo que va en camino o que llega hoy, las reglas
 // del reparto y del pago no corren: se habla solo de eso.
 export function equipoDijoQueVa(texto: string | null | undefined): boolean {
-  return /(^|[^a-z])(va para all[aá]|va en camino|en camino|llegando|de llegar|a \d+ minutos|estoy afuera|estoy en la ubicaci[oó]n|estoy en la puerta|ya sale|sale hoy|hoy (sale|pasa|te lo llev)|(el )?cadete (ya )?(pasa|va|llega))(?![a-z])/i.test(texto ?? "");
+  return /(^|[^a-z])(va para all[aá]|va en camino|en camino|llegando|de llegar|a \d+ minutos|estoy afuera|estoy en la ubicaci[oó]n|estoy en la puerta|ya sale|sale hoy|hoy (sale|pasa|te lo llev(o|amos|a)?)|(el )?cadete (ya )?(pasa|va|llega))(?![a-z])/i.test(texto ?? "");
+}
+
+// 4/12 y 5/12 (Estela, AS-200, 11:39 y 12:48): el equipo le había dicho que su pedido iba HOY y el bot le contestó
+// «ya salió y el cadete va en camino» antes de las 16. «Va hoy» no es «va en camino»: eso solo lo dice el equipo
+// con todas las letras («en camino», «llegando», «estoy afuera») o el reloj (pedido ENVIADO y pasada la hora de salida).
+export function equipoDijoQueEstaLlegando(texto: string | null | undefined): boolean {
+  return /(^|[^a-z])(va para all[aá]|va en camino|en camino|llegando|de llegar|a \d+ minutos|estoy afuera|estoy en la ubicaci[oó]n|estoy en la puerta|(el )?cadete (ya )?(llega|va para))(?![a-z])/i.test(texto ?? "");
+}
+
+/**
+ * Nota para el vendedor cuando el equipo ya dijo que el pedido va (equipoDijoQueVa). «Va en camino» solo si el equipo
+ * lo escribió así o si el pedido figura ENVIADO y ya pasó la hora de salida (la pactada en las notas o las 16).
+ * Antes, «va hoy en el reparto, sale desde las 16». Pura: la hora entra como parámetro.
+ */
+export function notaEquipoDijoQueVa(
+  texto: string | null | undefined,
+  estado: string | null | undefined,
+  ahoraH: number,
+  horaSalida: number,
+): string {
+  const sinPago = "no hables de pago, transferencia, alias ni de mañana.";
+  const cortesia = "Si solo saluda o agradece, agradecé corto sin preguntar nada.";
+  if (equipoDijoQueEstaLlegando(texto) || (estado === "ENVIADO" && ahoraH >= horaSalida)) {
+    return ` EL EQUIPO YA LO DESPACHÓ (va en camino o llega hoy): ${sinPago} Si pregunta, decile que va en camino y que el cadete le escribe al llegar. ${cortesia}`;
+  }
+  const min = Math.round((horaSalida % 1) * 60);
+  const hora = min ? `${Math.floor(horaSalida)}:${String(min).padStart(2, "0")}` : String(Math.floor(horaSalida));
+  return ` EL EQUIPO YA LE CONFIRMÓ QUE VA HOY: ${sinPago} Si pregunta, decile que va hoy en el reparto, que sale desde las ${hora}, y que el cadete le escribe por acá cuando esté llegando. Todavía NO salió: no digas «ya salió», «va en camino» ni «está llegando». ${cortesia}`;
 }
 
 // «Dale», «Si dale», «Bueno dale», «Ok», «👍», «🩷»: acuse de recibo. Después de un mensaje nuestro que no
