@@ -91,6 +91,21 @@ export function pideCambioDePedido(texto: string): boolean {
  * lo cargó a mano. La zona que vale es la ÚLTIMA que nombró el cliente (de lo más nuevo a lo más viejo):
  * «propia» (Carlos Paz y la zona), «capital» (viaje a Córdoba) o «fuera» (correo, otra provincia). null si no nombró. Puro.
  */
+/**
+ * 5/12 (Hilda, AS-00217, Talleres Este): dijo «Soy de Cordoba» 13 mensajes antes del «Sí, dejalo listo» (fuera de los
+ * 12 que mira el cierre), el bot le cotizó «$24.000 + $9.000, viaje del martes 8/12» y el pedido salió como
+ * Villa Carlos Paz, $27.000 con $3.000 de envío, «sale hoy en el reparto de las 16». Si el cliente no nombró zona en lo
+ * que se ve, vale lo que le cotizamos: el último mensaje nuestro que habla del envío/viaje dice Córdoba Capital. Puro.
+ */
+export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: string }[]): boolean {
+  for (const h of [...historial].reverse().filter((x) => x.de === "acopio")) {
+    const t = h.texto;
+    if (/viaje (a|de) c[oó]rdoba|c[oó]rdoba capital|viaje del (martes|viernes)|\$ ?9\.000 (de env[ií]o|si pag[aá]s)|m[aá]s \$ ?9\.000/i.test(t)) return true;
+    if (/env[ií]o|reparto|te lo llevamos/i.test(t)) return false;
+  }
+  return false;
+}
+
 export type ZonaCliente = "propia" | "capital" | "fuera" | null;
 export function zonaQueDijoElCliente(historial: { de: "yo" | "acopio"; texto: string }[], textoActual = ""): ZonaCliente {
   const delCliente = [textoActual, ...historial.filter((h) => h.de === "yo").map((h) => h.texto).reverse()].filter(Boolean).map(sinCallesConNombreDeLugar);
