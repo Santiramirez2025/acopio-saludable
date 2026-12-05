@@ -249,10 +249,14 @@ export const VIDEO_DATILES_TRIO = { url: "/video/productos/lg-datil-mudo.mp4", p
 // Cristina 19:09): cualquier «dónde» es pregunta de dirección/ubicación, no la respuesta del barrio.
 const TEMA_DATILES = /\b(d[aá]til\w*|tr[ií]o|qu[eé] (trae|viene|tiene|lleva)|c[oó]mo (son|es|vienen)|calidad|fresc[oa]s?|fotos?|video|verl[oa]s?)\b/i;
 const OTRA_COSA = /direcci[oó]n|d[oó]nde\b|retir|buscar|paso a|pasar por|ubicaci[oó]n|local|transf|alias|cbu|cvu|pag(o|ar|as|ás)\b|efectivo|hij[oa]|mam[aá]|marido|espos[oa]|semana pasada|ya (te |les )?compr|precio de|cu[aá]nto (sale|cuesta|est[aá]) (el|la|los|las) (?!tr[ií]o|d[aá]til)/i;
-export function videoDatilesVieneAlCaso(entrante: string): boolean {
+// 5/12 (calidad: María Encarnación): eligió «Sin carozo» (botón de las ciruelas) y le llegó el video de los dátiles.
+// La respuesta corta vale como «contesta la ciudad» solo si lo último que le preguntamos fue la ciudad o el barrio.
+const PREGUNTA_ZONA = /ciudad|barrio|zona|localidad|d[oó]nde (sos|viv|est[aá]s)|a d[oó]nde/i;
+export function videoDatilesVieneAlCaso(entrante: string, ultimaPregunta?: string): boolean {
   const t = entrante.trim();
   if (!t || OTRA_COSA.test(t)) return false;
   if (TEMA_DATILES.test(t)) return true;
+  if (ultimaPregunta !== undefined && !PREGUNTA_ZONA.test(ultimaPregunta)) return false;
   return t.split(/\s+/).length <= 4 && !/\d/.test(t);
 }
 
@@ -345,7 +349,8 @@ function fotosBase(a: { entrante: string; respuesta: string; combos?: string[]; 
  *  El pie lleva {precio:CODIGO} y atencion.ts lo reemplaza por el precio del día. Uno por tema y por charla. */
 const VIDEOS: [RegExp, string, string][] = [
   [/semilla|tr[ií]o del desayuno/i, "/video/reels/reel-2026-11-12-semillas-no-frutos-secos.mp4", "Mix de semillas (lino, chía y sésamo) vs. mix de frutos secos: los dos fraccionados en el día"],
-  [/mix|frutos secos|despensa|alacena|nuez|caj[uú]|almendra|man[ií]\b/i, "/video/reels/reel-2026-11-12-asi-armamos-tu-mix.mp4", "Así armamos tu mix de frutos secos, a mano y el mismo día · Mix clásico con cajú y girasol {precio:TG-MIXCG} el kilo"],
+  // 5/12 (calidad: Rosa): «fruta mixta» pegaba con «mix» y salía el video del mix con su precio por kilo. \bmix\b.
+  [/\bmix\b|frutos secos|despensa|alacena|nuez|caj[uú]|almendra|man[ií]\b/i, "/video/reels/reel-2026-11-12-asi-armamos-tu-mix.mp4", "Así armamos tu mix de frutos secos, a mano y el mismo día · Mix clásico con cajú y girasol {precio:TG-MIXCG} el kilo"],
   // 21/11: fuera «Repartimos todos los días a las 16: si pagás antes de las 15, hoy lo tenés». Empuja a pagar antes
   // (CONFIANZA PRIMERO) y salía junto con foto y texto: tres mensajes por una pregunta (Norberto).
 ];
@@ -373,7 +378,8 @@ function fotosOportunasSinTope(a: { entrante: string; respuesta: string; combos?
   // Va en la respuesta siguiente a la foto del Trío (nunca foto + video juntos), una vez por charla, y no si dijo que no.
   const vioElTrio = nuestros.some((t) => /^\[Foto\] Tr[ií]o de frutos secos/i.test(t));
   const yaDatiles = nuestros.some((t) => t.startsWith(`[Video] ${VIDEO_DATILES_TRIO.pie.split(" · ")[0]}`));
-  if (vioElTrio && !yaDatiles && !fotos.length && !NO_QUIERE.test(a.entrante) && videoDatilesVieneAlCaso(a.entrante)) return [VIDEO_DATILES_TRIO];
+  const ultimaPregunta = [...nuestros].reverse().find((t) => !/^\[(Foto|Video)\]/.test(t)) ?? "";
+  if (vioElTrio && !yaDatiles && !fotos.length && !NO_QUIERE.test(a.entrante) && videoDatilesVieneAlCaso(a.entrante, ultimaPregunta)) return [VIDEO_DATILES_TRIO];
   const videosYa = nuestros.filter((t) => t.startsWith("[Video]"));
   if (videosYa.length >= 2) return fotos;
   // Pidió ver opciones y hay varias gráficas: van las gráficas, sin video en el medio.
@@ -389,6 +395,9 @@ function fotosOportunasSinTope(a: { entrante: string; respuesta: string; combos?
     const yaSalio = videosYa.some((t) => t.includes(pie.split(" · ")[0].slice(0, 30)));
     if (yaSalio) continue;
     if (archivo.includes("asi-armamos") && (a.mixClasicoDisponible === false || esDerivado(a))) continue;
+    // 5/12 (calidad: Analía, «¿Qué trae?» del Kit Regalo): le llegó «Mix clásico… $11.500 el kilo» en la charla del Kit de $99.000.
+    // El Kit tiene su foto; el video del mix con otro precio confunde.
+    if (archivo.includes("asi-armamos") && /\bkit\b|\$\s?99\.000|\b10 ?(kg|kilos)\b/i.test(`${a.entrante} ${a.respuesta}`)) continue;
     // 13/11: a Graciela (Córdoba Capital) le llegó «si pagás antes de las 15, hoy lo tenés» con el costo del envío. Es solo para la zona.
     if (archivo.includes("repartimos-cada-dia") && hablaDeFueraDeZona(`${a.entrante} ${a.respuesta}`)) continue;
     // 15/11: el domingo a Nanci le llegó «si pagás antes de las 15, hoy lo tenés». Solo sale cuando es verdad: hoy hay reparto y faltan las 15.

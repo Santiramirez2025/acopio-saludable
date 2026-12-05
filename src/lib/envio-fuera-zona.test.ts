@@ -403,3 +403,19 @@ test("una promesa a futuro («cuando quieras… y lo dejamos agendado») no se c
   assert.equal(sinPedidoDadoPorHecho("Ya lo dejamos cargado: el Trío trae 3 kg.", false), "El Trío trae 3 kg.");
   assert.ok(!/\by\s*$/.test(sinPedidoDadoPorHecho("Perfecto, te escribo y lo dejamos listo", false)));
 });
+
+test("5/12 calidad: videos que no venían al caso (ciruelas, fruta mixta, Kit)", () => {
+  const trio = { de: "acopio", texto: "[Foto] Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg): $ 24.000" };
+  // María Encarnación: «Sin carozo» contestaba el botón de las ciruelas, no la ciudad.
+  const ciruelas = fotosOportunas({ faltantes: [], entrante: "Sin carozo", respuesta: "Listo, te dejé las ciruelas sin carozo, $9.700. ¿De qué ciudad sos?", historial: [trio, { de: "yo", texto: "Me interesan las ciruelas pasas" }, { de: "acopio", texto: "Las ciruelas secas las tenemos con carozo y sin carozo. ¿Cuál preferís?" }] as never });
+  assert.ok(!ciruelas.some((f) => /d[aá]tiles/i.test(f.pie)), JSON.stringify(ciruelas));
+  // Sigue saliendo cuando contesta la ciudad.
+  const ciudad = fotosOportunas({ faltantes: [], entrante: "Carlos Paz", respuesta: "¡Buenísimo! Envío $3.000.", historial: [trio, { de: "acopio", texto: "Son 3 kilos por $24.000. ¿De qué ciudad sos?" }] as never });
+  assert.ok(ciudad.some((f) => /d[aá]tiles/i.test(f.pie)), JSON.stringify(ciudad));
+  // Rosa: «fruta mixta» no es «mix».
+  const mixta = fotosOportunas({ faltantes: [], entrante: "Yo vivo en Río Cuarto", respuesta: "A Río Cuarto va por correo: el kilo de fruta mixta son $23.000 y el envío unos $8.700.", historial: [{ de: "acopio", texto: "[Foto] Fruta mixta premium x 1 kg · $ 23.000" }] as never });
+  assert.ok(!mixta.some((f) => /asi-armamos/.test(f.url)), JSON.stringify(mixta));
+  // Analía: «¿Qué trae?» del Kit Regalo no lleva el video del mix a $11.500 el kilo.
+  const kit = fotosOportunas({ faltantes: [], entrante: "Q trae", respuesta: "Trae 10 kg: mix de frutos secos, maní, pasas, granola y nuez, más balanza. Sale $99.000.", historial: [{ de: "acopio", texto: "[Foto] Kit Regalo de Navidad · $ 99.000" }] as never });
+  assert.ok(!kit.some((f) => /asi-armamos/.test(f.url)), JSON.stringify(kit));
+});
