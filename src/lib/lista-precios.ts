@@ -53,6 +53,23 @@ export const selloLista = (ahoraMs = Date.now()) => Math.floor(ahoraMs / 3_600_0
 
 export const urlLista = (g: GrupoLista, ahoraMs = Date.now()) => `${urlSitio()}/api/lista-precios?g=${g}&v=${selloLista(ahoraMs)}`;
 
+/**
+ * Seguridad (5/12): /api/lista-precios es pública y cara (baja hasta 10 fotos, las pasa por sharp y arma la placa).
+ * La CDN la guarda una hora, pero la clave de la CDN es la URL completa: con un v inventado o un parámetro extra cada
+ * pedido salteaba la caché y corría la función entera. Solo se arma la URL que manda el bot (g y v del sello de esta
+ * hora, la anterior o la siguiente); cualquier otra variante recibe una redirección barata a la de esta hora.
+ * Devuelve null si la URL ya es la buena, o el path al que hay que redirigir.
+ */
+export function canonicaLista(params: URLSearchParams, ahoraMs = Date.now()): string | null {
+  const g = params.get("g");
+  if (!g || !(g in GRUPOS_LISTA)) return null; // el 404 lo decide la ruta
+  const v = params.get("v") ?? "";
+  const validos = [-1, 0, 1].map((d) => selloLista(ahoraMs + d * 3_600_000));
+  const soloGyV = [...params.keys()].every((k) => k === "g" || k === "v") && params.getAll("g").length === 1 && params.getAll("v").length === 1;
+  if (soloGyV && validos.includes(v)) return null;
+  return `/api/lista-precios?g=${g}&v=${selloLista(ahoraMs)}`;
+}
+
 /** Lo que recibe quien pide la lista: las dos placas con foto y el botón al catálogo completo. */
 export function planListaDePrecios(ahoraMs = Date.now()): Saliente[] {
   return [

@@ -42,3 +42,35 @@ test("lista: dos placas con foto y el botón al catálogo, dentro de los topes d
   assert.match(urlLista("frutos", 0), /\/api\/lista-precios\?g=frutos&v=/);
   assert.notEqual(urlLista("frutos", 0), urlLista("frutos", 3_600_000));
 });
+
+test("lista: solo la URL del bot arma la placa; un v inventado o un parámetro extra van a la de esta hora (seguridad, 5/12)", async () => {
+  const { canonicaLista, selloLista } = await import("./lista-precios");
+  const ahora = Date.UTC(2026, 11, 5, 10, 30);
+  const v = selloLista(ahora);
+  const p = (q: string) => new URLSearchParams(q);
+  // La que manda el bot, y la de la hora anterior o siguiente (cambio de hora entre el envío y la descarga de Meta).
+  assert.equal(canonicaLista(p(`g=frutos&v=${v}`), ahora), null);
+  assert.equal(canonicaLista(p(`g=semillas&v=${selloLista(ahora - 3_600_000)}`), ahora), null);
+  assert.equal(canonicaLista(p(`g=semillas&v=${selloLista(ahora + 3_600_000)}`), ahora), null);
+  // Grupo desconocido: no redirige, la ruta contesta 404.
+  assert.equal(canonicaLista(p("g=otra&v=x"), ahora), null);
+  // Variantes que salteaban la caché: todas van a la URL de esta hora.
+  const buena = `/api/lista-precios?g=frutos&v=${v}`;
+  for (const q of ["g=frutos", "g=frutos&v=zzzz", `g=frutos&v=${selloLista(ahora - 3 * 3_600_000)}`, `g=frutos&v=${v}&x=1`, `g=frutos&v=${v}&v=otro`, `g=frutos&g=frutos&v=${v}`]) {
+    assert.equal(canonicaLista(p(q), ahora), buena, q);
+  }
+  // Lo que arma urlLista pasa tal cual.
+  const u = new URL(urlLista("semillas", ahora));
+  assert.equal(canonicaLista(u.searchParams, ahora), null);
+});
+
+test("freno: la lista de precios corta a una IP en bucle sin tocar a las demás", async () => {
+  const { admiteFreno, _reiniciarFreno, LISTA_PRECIOS_MAX_POR_IP, VENTANA_PUBLICA_MS } = await import("./freno");
+  _reiniciarFreno();
+  const t = 1_000_000;
+  for (let i = 0; i < LISTA_PRECIOS_MAX_POR_IP; i++) assert.ok(admiteFreno("lista-precios:1.1.1.1", LISTA_PRECIOS_MAX_POR_IP, VENTANA_PUBLICA_MS, t));
+  assert.ok(!admiteFreno("lista-precios:1.1.1.1", LISTA_PRECIOS_MAX_POR_IP, VENTANA_PUBLICA_MS, t));
+  assert.ok(admiteFreno("lista-precios:2.2.2.2", LISTA_PRECIOS_MAX_POR_IP, VENTANA_PUBLICA_MS, t));
+  assert.ok(admiteFreno("lista-precios:1.1.1.1", LISTA_PRECIOS_MAX_POR_IP, VENTANA_PUBLICA_MS, t + VENTANA_PUBLICA_MS + 1));
+  _reiniciarFreno();
+});

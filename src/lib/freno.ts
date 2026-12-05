@@ -60,6 +60,13 @@ export const ASISTENTE_IA_MAX_POR_IP = 30;
 export const VENTANA_PUBLICA_MS = 10 * 60_000;
 
 /**
+ * GET /api/lista-precios arma una imagen con fotos (sharp + placa): es lo más caro que se puede pedir sin sesión.
+ * La CDN sirve casi todo; a la función llegan solo los fallos de caché (2 placas por hora y por región). 20 en 10
+ * minutos por IP deja margen de sobra a Meta y a quien abre el link, y corta a un script que la pida en bucle.
+ */
+export const LISTA_PRECIOS_MAX_POR_IP = 20;
+
+/**
  * Freno del login con contraseña, sobre los fallos de los últimos 15 minutos (contados en la base).
  * Por IP corta a quien prueba desde una máquina sin afectar a Santiago; el tope global acota un ataque
  * desde muchas IPs. Hace falta más de una IP para llegar al aviso, así un error de tipeo propio no avisa.
