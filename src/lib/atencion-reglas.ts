@@ -201,6 +201,9 @@ export const textoReclamo = (nombre: string | null) => `Uy, perdón${nombre ? `,
 
 // «No vino el cadete», «¿viene o no?», «estará lejos?», «sigo esperando»: alguien espera en la puerta.
 export function esperaElPedido(texto: string): boolean {
+  // 5/12 (Edith, Kit $99.000): «Yo te aviso xq no llego con ese monto» es plata, no el cadete. Le salió «Perdón por la
+  // espera, ya le aviso al cadete» y un aviso a Santiago de alguien que no tenía pedido.
+  if (noLlegaConElMonto(texto)) return false;
   return /\b(no (vino|lleg[oó]|pas[oó])( (el|ning[uú]n) (cadete|chico|repartidor))?|viene o no|vienen o no|estar[aá] lejos|sigo esperando|estoy esperando|lo estoy esperando|a qu[eé] hora (viene|llega)|cu[aá]nto (falta|tarda))\b/i.test(texto);
 }
 
@@ -210,6 +213,13 @@ export function esperaElPedido(texto: string): boolean {
  * pregunta de cortesía del final («¿Te queda alguna duda?», «¿Te queda bien ese horario?», «¿Hay algo más…?»).
  * Las preguntas que piden un dato que falta para entregar (calle, horario, quién recibe) no se tocan. Puro.
  */
+/** «No llego con ese monto», «no me alcanza», «se me va de presupuesto»: objeción de plata, no de entrega. Puro. */
+export function noLlegaConElMonto(texto: string): boolean {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\bno (me )?(llego|llegamos|alcanzo|alcanza|da|dan|junto)\b[^.?!]{0,25}\b(monto|plata|precio|presupuesto|dinero|guita|pagar|tanto|eso|esa cifra|bolsillo)\b/.test(t)
+    || /\bno me (alcanza|da el bolsillo)\b|\b(se me va|se me pasa|me excede|excede) (de|del) (presupuesto|lo que tengo)\b|\bes mucho para mi\b/.test(t);
+}
+
 export function sinPreguntaDeCortesia(texto: string): string {
   const CORTESIA = /\s*¿[^¿?]*(alguna (otra )?(duda|consulta)|algo m[aá]s|te queda bien|te parece bien|te sirve (ese|el) horario|en qu[eé] (m[aá]s )?te (puedo |podemos )?ayud|necesit[aá]s algo|te gustar[ií]a sumar|quer[eé]s sumar|te avisamos|te aviso (por ac[aá] )?cuando)[^¿?]*\?\s*(\[Botones:[^\]]*\])?\s*$/i;
   let t = texto;

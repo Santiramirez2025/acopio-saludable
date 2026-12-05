@@ -35,3 +35,15 @@ test("la respuesta al reclamo no vende: sin precios, sin botones, sin explicar",
   assert.doesNotMatch(t, /\$|Botones|listo|caj[uú]/i);
   assert.equal(textoReclamo(null), "Uy, perdón. Lo veo ya con el equipo y te escribo hoy por acá.");
 });
+
+test("5/12 (Edith): «no llego con ese monto» es plata, no alguien esperando al cadete", async () => {
+  const { noLlegaConElMonto } = await import("./atencion-reglas");
+  for (const t of ["Yo te aviso xq no llego con ede monto", "No llego con esa plata", "no me alcanza", "Uh no llego a pagar tanto", "se me va de presupuesto"]) {
+    assert.equal(noLlegaConElMonto(t), true, t);
+    assert.equal(esperaElPedido(t), false, t);
+  }
+  for (const t of ["No llegó el cadete", "No vino el cadete", "Sigo esperando, cuánto falta?", "Entonces viene o no?"]) {
+    assert.equal(noLlegaConElMonto(t), false, t);
+    assert.equal(esperaElPedido(t), true, t);
+  }
+});
