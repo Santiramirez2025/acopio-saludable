@@ -1,3 +1,4 @@
+import { SIN_STOCK_HOY } from "./stock-dia";
 // 13/11: fuera de Carlos Paz y la zona el bot decía «envío $15.000» sin el mínimo de $60.000 y mandaba
 // el video «si pagás antes de las 15, hoy lo tenés» a clientes de Córdoba Capital (Luis, Graciela).
 import { test } from "node:test";
@@ -252,7 +253,7 @@ test("29/11 Celia: «me mandas lista y precio» pide la lista de precios", async
   assert.ok(!pidePreciosPorKilo("precio del trío?"));
 });
 
-test("30/11 presupuesto en imagen: firmado, sin dátiles y solo con envío cotizado", async () => {
+test("30/11 presupuesto en imagen: firmado, sin dátiles y solo con envío cotizado", { skip: !SIN_STOCK_HOY.some((x) => x.etiqueta === "Dátiles") && "solo mientras faltan dátiles (stock-dia.ts)" }, async () => {
   process.env.COMPROBANTE_SECRETO = "prueba";
   const { imagenPresupuesto } = await import("./presupuesto-firma");
   const { leerComprobante } = await import("./presupuesto-imagen");
@@ -290,7 +291,7 @@ test("1/12 Noelia y «🥰»: «Son 3 kilos por $24.000» sin decir «Trío» ta
   }
 });
 
-test("30/11 Keka: «¿Qué trae?» no ofrece dátiles mientras faltan, dice la granola", async () => {
+test("30/11 Keka: «¿Qué trae?» no ofrece dátiles mientras faltan, dice la granola", { skip: !SIN_STOCK_HOY.some((x) => x.etiqueta === "Dátiles") && "solo mientras faltan dátiles (stock-dia.ts)" }, async () => {
   const { planTrae } = await import("./whatsapp-interactivo");
   const [s] = planTrae({ slug: "despensa-4-kilos", nombre: "Despensa", precio: "$ 30.500", argumento: "", renglones: ["Avena arrollada fina (1 kg)", "Dátiles con carozo (1 kg)"] });
   const cuerpo = (s as { cuerpo: string }).cuerpo;
@@ -325,7 +326,7 @@ test("1/12 promo pistachos: medio kilo $24.000, el kilo $45.000, solo hasta el 6
   assert.equal(precioPromoCantidad("LG-NUEZ", 2, 14600, d), null);
 });
 
-test("1/12: el Trío con granola sí va en presupuesto/recibo en imagen, con el nombre de hoy", async () => {
+test("1/12: el Trío con granola sí va en presupuesto/recibo en imagen, con el nombre de hoy", { skip: !SIN_STOCK_HOY.some((x) => x.etiqueta === "Dátiles") && "solo mientras faltan dátiles (stock-dia.ts)" }, async () => {
   process.env.COMPROBANTE_SECRETO = "prueba";
   const { imagenPresupuesto, renglonDeHoy } = await import("./presupuesto-firma");
   assert.equal(renglonDeHoy("Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"), "Trío de frutos secos (mix, pasas y granola) — $ 24.000");

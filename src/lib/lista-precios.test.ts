@@ -1,3 +1,4 @@
+import { SIN_STOCK_HOY } from "./stock-dia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { elegirParaLista, pideListaDePrecios, planListaDePrecios, urlLista } from "./lista-precios";
@@ -29,7 +30,8 @@ test("lista: solo con foto, en stock y sin repetir presentaciones", () => {
     f("6", "Pasas de uva negras sin semilla"),
     f("7", "Maní tostado", { precio: 0 }),
   ]);
-  assert.deepEqual(sale.map((x) => x.codigo), ["1", "6"]);
+  const faltanDatiles = SIN_STOCK_HOY.some((x) => x.etiqueta === "Dátiles");
+  assert.deepEqual(sale.map((x) => x.codigo), faltanDatiles ? ["1", "6"] : ["1", "3", "6"]);
   assert.equal(elegirParaLista(Array.from({ length: 30 }, (_, i) => f(String(i), `Producto ${"abcdefghijklmnopqrstuvwxyzabcd"[i]}${i}`))).length, 10);
 });
 
