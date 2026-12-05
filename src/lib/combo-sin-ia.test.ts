@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA } from "./whatsapp-interactivo";
+import { nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA } from "./whatsapp-interactivo";
 
 const pesos = (n: number) => `$${n.toLocaleString("es-AR")}`;
 const trio = {
@@ -60,4 +60,16 @@ test("sin IA, «¿qué frutos secos están en esos 3 kg?» se contesta con lo qu
   // Mientras faltan los dátiles (SIN_STOCK_HOY) va la granola en su lugar.
   assert.match(t, /^Rocío, el Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$24\.000 en total\. ¿Te lo dejamos listo\?$/);
   assert.doesNotMatch(t, /transferencia|perfecto|Santiago/i);
+});
+
+test("sin IA, los anuncios de 3 kilos a $24.000 son el Trío (Cris y María Claudia 5/12)", () => {
+  assert.equal(anuncioDelTrio("3 kilos por $24.000"), true);
+  assert.equal(anuncioDelTrio("$24.000 = 3 kilos"), true);
+  assert.equal(anuncioDelTrio("3 kilos, 3 recetas: la semana resuelta"), true);
+  assert.equal(anuncioDelTrio("Mismos $24.000, 3 kilos"), true);
+  assert.equal(anuncioDelTrio("Kit Regalo: 10 kg + balanza · $99.000"), false);
+  assert.equal(anuncioDelTrio("Regalá un negocio · Kit $99.000"), false);
+  assert.equal(anuncioDelTrio("Despensa de 4 kilos a $35.268"), false);
+  assert.equal(anuncioDelTrio("La ves antes de pagar · Carlos Paz"), false);
+  assert.equal(anuncioDelTrio(""), false);
 });
