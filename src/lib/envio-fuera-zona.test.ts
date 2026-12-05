@@ -445,3 +445,12 @@ test("la presentación del bot no parte «¡Hola, Nombre!» en dos", () => {
   assert.ok(conPresentacion("Hola, el mix sale $15.400.").startsWith("Hola! Te habla el asistente"));
   assert.ok(conPresentacion("¡Hola Quique! Mirá").startsWith("¡Hola Quique! Te habla el asistente"));
 });
+
+// 5/12 (Hilda AS-00217, Cristina AS-00219): la confirmación repetía el texto del cliente como dirección.
+import { direccionParaMostrar } from "./direccion-mostrar";
+test("la confirmación del pedido no repite como dirección lo que no es una dirección", () => {
+  assert.equal(direccionParaMostrar("es Puerto Rico 2449 barrio talleres este"), "Puerto Rico 2449 barrio talleres este");
+  assert.equal(direccionParaMostrar("La dirección es Martel de los Ríos 4676"), "Martel de los Ríos 4676");
+  assert.equal(direccionParaMostrar("Te lo transfiero el 14 y me lo traes el 15"), "la dirección que nos pasaste");
+  assert.equal(direccionParaMostrar("Roque Sáenz Peña 346, dpto 1"), "Roque Sáenz Peña 346, dpto 1");
+});
