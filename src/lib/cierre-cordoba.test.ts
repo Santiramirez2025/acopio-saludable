@@ -39,3 +39,22 @@ test("2/12: el texto del viaje dice el próximo martes o viernes", () => {
   assert.equal(proximoViajeCordoba(mie).dia, "viernes");
   assert.equal(textoViajeCordoba(mie), "va en el viaje a Córdoba del viernes 4/12");
 });
+
+test("5/12 (Hilda, AS-00217): sin zona a la vista, lo que le cotizamos (viaje a Córdoba) manda", async () => {
+  const { cotizamosViajeCordoba } = await import("./pedido-charla");
+  const hist = [
+    acopio("Listo, Hilda, te dejé el Trío de 3 kg a $24.000. Sale en el viaje del martes 8/12, con envío de $6.000 si transferís antes o $9.000 si pagás al recibir."),
+    yo("Lo pago cuandollegue"),
+    acopio("Dale, Hilda, lo pagás cuando te llega: $24.000 del Trío más $9.000 de envío, $33.000 en total."),
+    yo("No avena no me hace falta"),
+    yo("La direccion es es Puerto Rico 2449 barrio talleres este"),
+    acopio("Gracias, Hilda. Te lo llevamos a Puerto Rico 2449, barrio Talleres Este, en el viaje del martes 8/12, desde las 16. Son $33.000 y los pagás cuando llega. ¿Te lo dejo listo?"),
+  ];
+  assert.equal(zonaQueDijoElCliente(hist, "Sí, dejalo listo"), null);
+  assert.equal(cotizamosViajeCordoba(hist), true);
+  // Carlos Paz: el reparto de hoy no es el viaje a Córdoba.
+  assert.equal(cotizamosViajeCordoba([acopio("Te lo llevamos hoy en el reparto de las 16, con $3.000 de envío. ¿Te lo dejo listo?")]), false);
+  // Lo último que se cotizó vale: antes Córdoba, después Carlos Paz.
+  assert.equal(cotizamosViajeCordoba([acopio("Para Córdoba Capital el envío son $9.000."), yo("no, es en Carlos Paz"), acopio("Dale, en Carlos Paz el envío son $3.000.")]), false);
+  assert.equal(cotizamosViajeCordoba([]), false);
+});

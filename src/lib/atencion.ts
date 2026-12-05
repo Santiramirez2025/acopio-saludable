@@ -23,7 +23,7 @@ import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsa
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
-import { envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
+import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
@@ -229,7 +229,9 @@ function cierreAlRecibirPorZona(
   hist: { de: "yo" | "acopio"; texto: string }[],
   texto: string,
 ): { permite: boolean; capital: boolean } {
-  const zona = zonaQueDijoElCliente(hist, texto);
+  // 5/12 (Hilda, AS-00217): sin zona a la vista, vale la que le cotizamos (viaje a Córdoba), no Carlos Paz por defecto.
+  const dicha = zonaQueDijoElCliente(hist, texto);
+  const zona = dicha === null && cotizamosViajeCordoba(hist) ? "capital" : dicha;
   if (zona === "fuera") return { permite: false, capital: false };
   if (zona !== "capital") return { permite: true, capital: false };
   const barrio = barrioPagoAntes([texto, ...hist.filter((h) => h.de === "yo").map((h) => h.texto)].join(" \n "));
