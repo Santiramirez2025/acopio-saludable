@@ -256,7 +256,9 @@ export function videoDatilesVieneAlCaso(entrante: string): boolean {
   return t.split(/\s+/).length <= 4 && !/\d/.test(t);
 }
 
-const NO_QUIERE = /no (me sirve|gracias|quiero|me interesa)|muy caro|lo compro (ac[aá]|en otro)|despu[eé]s (te )?aviso|m[aá]s adelante/i;
+const NO_QUIERE = /no (me sirve|gracias|quiero|me interesa)|gracias igual|muy caro|lo compro (ac[aá]|en otro)|despu[eé]s (te )?aviso|m[aá]s adelante/i;
+/** Respuesta que deja la compra para otro momento («cuando quieras/cobres/tengas la plata nos escribís»). */
+export const DESPEDIDA_A_FUTURO = /cuando (quieras|puedas|cobres|tengas|est[eé]s)|m[aá]s adelante|sin apuro|nos escrib[ií]s|escribinos/i;
 const DUDA = /estafa|confi[aá]|confiable|es seguro|son de verdad|existen|tienen local|d[oó]nde est[aá]n|ver antes|c[oó]mo (llega|viene)|empaque|calidad|fresc/i;
 
 function fotosBase(a: { entrante: string; respuesta: string; combos?: string[]; historial: Turno[]; mixClasicoDisponible?: boolean; faltantes?: { etiqueta: string }[] }): FotoOportuna[] {
@@ -276,8 +278,9 @@ function fotosBase(a: { entrante: string; respuesta: string; combos?: string[]; 
     const f = candidata(real.archivo, real.pie);
     if (f) return [f];
   }
-  // 2. Se cierra el pedido: «así llega», una vez.
-  if (/agendad|queda confirmad|tu pedido es el/i.test(a.respuesta)) {
+  // 2. Se cierra el pedido: «así llega», una vez. 4-5/12 (Mariza «Genial!!!», Claudio «gracias igual»): la despedida
+  // «cuando tengas la plata escribinos y lo dejamos agendado» no cierra nada; la foto ahí sonaba a insistir.
+  if (/agendad|queda confirmad|tu pedido es el/i.test(a.respuesta) && !DESPEDIDA_A_FUTURO.test(a.respuesta) && !NO_QUIERE.test(a.entrante)) {
     const f = candidata(real.archivo, real.pie);
     return f ? [f] : [];
   }
