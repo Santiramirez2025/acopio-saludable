@@ -907,7 +907,10 @@ export async function responderComoVendedor(
     ultimo.content = `${ultimo.content}\n\n${NOTA_CERRADOR}`;
   }
   const charlaKit = /\bkit\b/i.test(mensaje) || historial.some((t) => t.de !== "yo" && /Kit Regalo/.test(t.texto));
-  const modelo = cerrador || charlaKit ? MODELO_FUERTE : MODELO;
+  let modelo = cerrador || charlaKit ? MODELO_FUERTE : MODELO;
+  // 5/12: dos clientes del anuncio recibieron «En un rato te escribimos» porque la API no contestó. Si el modelo
+  // falla después de los reintentos, se prueba una vez con otro antes de rendirse.
+  const respaldo = modelo === MODELO_FUERTE ? MODELO : process.env.MODELO_RESPALDO || "claude-haiku-5-5";
   // Lista de productos: se le marca al modelo para que no conteste solo algunos (el 28/10, a Sara 3 de 8).
   const lista = listaDeProductos(mensaje);
   if (lista.length) {
@@ -957,11 +960,24 @@ export async function responderComoVendedor(
         }),
         signal: AbortSignal.timeout(25_000),
       });
-      let res = await pedir();
+      const pedirSeguro = async () => {
+        try {
+          return await pedir();
+        } catch (e) {
+          console.error("vendedor: la API no respondió a tiempo", modelo, e);
+          return new Response("sin respuesta", { status: 599 });
+        }
+      };
+      let res = await pedirSeguro();
       for (let intento = 0; intento < 2 && [429, 500, 502, 503, 529].includes(res.status); intento++) {
         console.error("vendedor: la API está saturada, reintento", res.status, intento + 1);
         await new Promise((r) => setTimeout(r, 1500 + intento * 2500));
-        res = await pedir();
+        res = await pedirSeguro();
+      }
+      if (!res.ok && res.status !== 400 && res.status !== 401 && modelo !== respaldo) {
+        console.error("vendedor: pruebo con el modelo de respaldo", modelo, "→", respaldo, res.status);
+        modelo = respaldo;
+        res = await pedirSeguro();
       }
       if (!res.ok) {
         const cuerpo = (await res.text()).slice(0, 300);
