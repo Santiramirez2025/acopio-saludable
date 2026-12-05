@@ -425,3 +425,13 @@ test("saldo pendiente de Dora: solo para su teléfono", () => {
   assert.match(notaSaldoPendiente("5493425543257"), /\$4\.000/);
   assert.equal(notaSaldoPendiente("5493541000000"), "");
 });
+
+import { tocaPresentarKit as presentaKitPromo } from "./kit-chat";
+test("contestó la promo semanal del kit: se le presenta el kit; un «ahora no» no", () => {
+  const historial = [{ de: "acopio", texto: "[Promo semanal] ¡Hola Ana! Te escribimos de Acopio Saludable: esta semana tenemos el Kit Regalo de Navidad. [Botones: Sí, quiero · Ahora no · No me manden promos]" }];
+  assert.equal(presentaKitPromo({ texto: "Sí, quiero", historial }), true);
+  assert.equal(presentaKitPromo({ texto: "Cuánto sale?", historial }), true);
+  assert.equal(presentaKitPromo({ texto: "Ahora no", historial }), false);
+  assert.equal(presentaKitPromo({ texto: "No me manden promos", historial }), false);
+  assert.equal(presentaKitPromo({ texto: "Sí, quiero", historial: [{ de: "acopio", texto: "[Promo semanal] pistachos a $24.000" }] }), false);
+});

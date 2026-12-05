@@ -84,6 +84,12 @@ export const MARCA_PRESENTACION = "¿A dónde te lo llevamos?";
 export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string | null; texto?: string | null } | null; historial: { de: string; texto: string }[] }): boolean {
   if (c.historial.some((h) => h.de !== "yo" && h.texto.includes(MARCA_PRESENTACION))) return false;
   if (nombraElKit(c.texto)) return true;
+  // 5/12 (Santiago: «el lunes salimos fuerte con el kit a todos los clientes»): contestó la promo de la semana del kit
+  // («Sí, quiero» o cualquier cosa que no sea un no): foto, precio y «¿A dónde te lo llevamos?».
+  const ultimoNuestro = [...c.historial].reverse().find((h) => h.de !== "yo")?.texto ?? "";
+  if (/^\[Promo semanal\]/.test(ultimoNuestro) && /kit regalo/i.test(ultimoNuestro)) {
+    return !/\b(ahora no|no gracias|no, gracias|no me manden|no quiero|no me interesa)\b/i.test(sinAcento(c.texto)) && !/^\s*no\b/i.test(c.texto);
+  }
   // Del anuncio del kit con cualquier primer mensaje («info», «precio», «hola»).
   return anuncioDelKit(c.anuncio) && !c.historial.some((h) => h.de !== "yo");
 }
