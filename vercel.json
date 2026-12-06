@@ -47,6 +47,10 @@
     {
       "path": "/api/cron/grafica-dia",
       "schedule": "20 21 * * 1-6"
+    },
+    {
+      "path": "/api/cron/vueltas",
+      "schedule": "50 13 * * 1-6"
     }
   ]
 }

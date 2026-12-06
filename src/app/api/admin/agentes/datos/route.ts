@@ -122,6 +122,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ telefono: tel, mensajes: ms.reverse() });
   }
 
+  // 6/12: a quién le sale hoy la vuelta por promesa de compra («cuando cobre», «te aviso el lunes»), sin mandar nada.
+  if (que === "vueltas") {
+    const { correrVueltas } = await import("@/lib/promesa-compra");
+    return NextResponse.json(await correrVueltas({ simular: true }));
+  }
   if (que === "pulso") {
     const { accionables } = await import("@/lib/pulso-ventas");
     const desde = new Date(Date.now() - 3 * 3_600_000);
