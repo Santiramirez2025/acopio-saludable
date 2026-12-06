@@ -8,7 +8,7 @@
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes, ENVIO_CORDOBA_AL_RECIBIR, textoViajeCordoba } from "./cordoba-viaje";
+import { barrioPagoAntes, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordoba } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -23,7 +23,7 @@ import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from 
 import { lineasConPrecioChat } from "./precio-chat";
 import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
-import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
+import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
@@ -290,7 +290,7 @@ async function cerrarVenta(
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"
-          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, sale en el próximo reparto 🙌`
+          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordoba(new Date()) : "sale en el próximo reparto"} 🙌`
           : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${viajeCba ?? textoSalidaReparto(Date.now())} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
         medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto.",
       ]
@@ -808,6 +808,9 @@ export async function atender(e: Entrada): Promise<void> {
       // 2/12 (AS-00210): Capital va en el viaje a Córdoba, $9.000 al recibir (nunca «Villa Carlos Paz» ni $0).
       if (esCapital(ultimoEnvio) || (!ultimoEnvio && (esCapital(lugarHist) || (!lugarHist && zonaAR.capital)))) {
         const lugarCap = esCapital(ultimoEnvio) ? String(ultimoEnvio) : esCapital(lugarHist) ? String(lugarHist) : "Córdoba Capital";
+        // 6/12 (Adriana, AS-00223): si eligió transferir, va por transferencia con $6.000 de envío, no al recibir con $9.000.
+        if (ultimaEleccionPago(hist) === "transferencia")
+          return cerrarVenta(e.clave, e.nombre, "TRANSFERENCIA", guardado, { costo: ENVIO_CORDOBA_TRANSFERENCIA, lugar: lugarCap }, direccion || undefined);
         return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
       }
       const lugarAR = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";

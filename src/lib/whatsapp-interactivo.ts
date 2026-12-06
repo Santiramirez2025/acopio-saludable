@@ -541,6 +541,20 @@ export function vaATransferir(texto: string): boolean {
   return /\b(te )?(hago|hare|mando|envio|paso) (la |una )?transferencia\b|\b(te )?transfiero\b|\bcomo (te )?(transfiero|pago|te pago)\b|\bvoy a (transferir|hacer (la |una )?transferencia|pagar)\b|\b(pago|lo pago|te pago) (por|con) transferencia\b|\ba donde (te )?(transfiero|deposito)\b/.test(t);
 }
 
+/**
+ * 6/12 (Adriana, AS-00223, Córdoba Capital): tocó «Sí, transfiero» y después pasó el barrio; el pedido se creó
+ * «al recibir» con $9.000 de envío en vez de transferencia con $6.000. Lo último que el cliente eligió sobre el pago
+ * (en sus propios mensajes, del más nuevo al más viejo) decide: «transferencia», «al_recibir» o null si no eligió.
+ */
+export function ultimaEleccionPago(hist: { de: string; texto: string }[]): "transferencia" | "al_recibir" | null {
+  for (const h of [...hist].reverse()) {
+    if (h.de !== "yo") continue;
+    if (pagaAlRecibir(h.texto)) return "al_recibir";
+    if (vaATransferir(h.texto)) return "transferencia";
+  }
+  return null;
+}
+
 /** ¿Pasó una dirección? Una calle con número, o «esquina», «barrio», «casa», «depto». */
 export function tieneDireccion(texto: string): boolean {
   // 15/11 (Norma, AS-90): «Pásame la dirección y voy yo a comprar» pide NUESTRA dirección para ir a buscarlo.
