@@ -301,3 +301,15 @@ export function cierraLaCharla(entrante: string, respuesta: string): boolean {
     || /\b(despu[eé]s (te|le|les) (respondo|contesto|digo|confirmo)|te lo digo|cuando lo (defina|decida|piense)|(me|nos) (estar[eé] |estaremos )?comunic(o|amos|ando|ar[eé])|lo veo y te|m[aá]s tarde te)\b/i.test(entrante)
     || /\b(t[oó]mate (el|tu)|t[oó]mese (el|su)|cuando quiera|cuando lo tengas)\b/i.test(respuesta);
 }
+
+/**
+ * 6/12 (Roberto, Kit Regalo, AS-00228): pasó «General Paz 2401, Alta Córdoba», el bot le contestó «Te llevamos el kit
+ * el jueves a General Paz 2401…» y le pegó «¿Me pasás calle y número así te lo dejo listo?» tres veces seguidas
+ * («Ya te pase dire»). El pedido lo tuvo que crear Nico a mano. Si el cliente ya pasó su dirección, la pregunta de
+ * cierre no se la vuelve a pedir: le pregunta si lo dejamos agendado (kit) o listo (lo demás), que es lo que el
+ * sistema necesita para crear el pedido con la dirección que ya dio. Puro.
+ */
+export function preguntaDeCierre(o: { sabeLugar: boolean; yaDioDireccion: boolean; hablaDelKit: boolean }): string {
+  if (o.yaDioDireccion) return o.hablaDelKit ? "¿Te lo dejo agendado?" : "¿Te lo dejo listo?";
+  return o.sabeLugar ? "¿Me pasás calle y número así te lo dejo listo?" : "¿De qué barrio o ciudad sos? Así te digo cuándo te llega.";
+}

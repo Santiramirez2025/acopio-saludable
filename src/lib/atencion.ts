@@ -58,7 +58,7 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla } from "./atencion-reglas";
+import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
@@ -1352,7 +1352,9 @@ export async function pensar(c: {
   const yaDijoLugar = [...c.historial.filter((h) => h.de === "yo").map((h) => h.texto), c.texto].some((t) => zonaDeLugar(t, null) !== null || dijoDeDonde(t));
   if (!derivar && respuesta.texto && !/\?/.test(respuesta.texto) && !estadoOrden && !soloAcuse(c.texto) && !cierraCharla && c.canal === "whatsapp") {
     const sabeLugar = yaDijoLugar || Boolean(respuesta.envio) || Boolean(lugarDelHistorial([...c.historial, { de: "yo", texto: c.texto }]));
-    respuesta = { ...respuesta, texto: `${respuesta.texto.trimEnd()} ${sabeLugar ? "¿Me pasás calle y número así te lo dejo listo?" : "¿De qué barrio o ciudad sos? Así te digo cuándo te llega."}` };
+    const yaDioDireccion = [...c.historial.filter((h) => h.de === "yo").slice(-14).map((h) => h.texto), c.texto].some((t) => tieneDireccion(t));
+    const hablaDelKit = /\bkit\b/i.test([respuesta.texto, ...c.historial.filter((h) => h.de === "acopio").slice(-2).map((h) => h.texto)].join(" "));
+    respuesta = { ...respuesta, texto: `${respuesta.texto.trimEnd()} ${preguntaDeCierre({ sabeLugar, yaDioDireccion, hablaDelKit })}` };
   }
   // 24/11: con el pedido ya tomado (y sin entregar), la respuesta no termina con una pregunta de cortesía.
   if (!derivar && respuesta.texto && estadoOrden && !["ENTREGADO", "CANCELADO"].includes(estadoOrden) && c.canal === "whatsapp") {
