@@ -454,3 +454,16 @@ test("la confirmación del pedido no repite como dirección lo que no es una dir
   assert.equal(direccionParaMostrar("Te lo transfiero el 14 y me lo traes el 15"), "la dirección que nos pasaste");
   assert.equal(direccionParaMostrar("Roque Sáenz Peña 346, dpto 1"), "Roque Sáenz Peña 346, dpto 1");
 });
+
+test("pulso: dirección + transferencia o comprobante sin pedido es «quiere_comprar» (Marcela 6/12)", async () => {
+  const { accionables } = await import("./pulso-ventas");
+  const ahora = Date.parse("2026-12-06T13:45:00Z");
+  const t = (min: number) => new Date(ahora - min * 60_000);
+  const charlas = [{ telefono: "7", nombre: "Marcela", anuncio: true, mensajes: [
+    { de: "cliente", texto: "Jorge Ordóñez 91, barrio las huertillas", fecha: t(25) },
+    { de: "cliente", texto: "Quiero hacer la transferencia y no me deja.", fecha: t(18) },
+    { de: "cliente", texto: "[foto·123]", fecha: t(10) },
+    { de: "agente", texto: "Gracias", fecha: t(8) },
+  ] }];
+  assert.deepEqual(accionables(charlas, new Set(), ahora).map((x) => x.motivo), ["quiere_comprar"]);
+});
