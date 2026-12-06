@@ -15,13 +15,17 @@ export type ProductoPunto = {
 // 29/11 noche (Santiago): «mejor cosas que vamos a conseguir siempre, fáciles de conseguir y a buen precio».
 // Base 100% argentina (maní de Córdoba, pasas de San Juan, nuez de Catamarca, ciruelas de Mendoza, granola
 // hecha acá): no depende del dólar ni de un barco. Dátiles y cajú quedan como opcionales «cuando hay».
+// 6/12 (Pablo, compras): costos con la lista de La Granja del 04 DIC (pasas premium bolsa 10 kg $4.050, maní 25 kg
+// $2.618, nuez light 10 kg $13.000, ciruela sin carozo chica caja 5 kg $10.281, dátiles caja 5 kg $6.169). Ningún precio
+// mayorista queda con menos del 25% de ganancia (pasas $4.500 dejaba 10%, ciruelas $11.000 dejaba 7%).
+export const MARGEN_MINIMO = 0.25;
 export const PRODUCTOS_PUNTO: ProductoPunto[] = [
   { codigo: "PA-MIXNAC", nombre: "Mix nacional (maní, pasas, girasol y nuez)", costoNuestro: 4370, mayorista: 6000, sugerido: 10000, sugerido500: 5500 },
-  { codigo: "TG-PASAS", nombre: "Pasas de uva sin semilla", costoNuestro: 3510, mayorista: 4500, sugerido: 7500, sugerido500: 4000 },
-  { codigo: "PA-MANI", nombre: "Maní tostado sin sal", costoNuestro: 2465, mayorista: 3500, sugerido: 6000, sugerido500: 3300 },
-  { codigo: "PA-GRANOLA", nombre: "Granola tradicional", costoNuestro: 4635, mayorista: 6000, sugerido: 9500, sugerido500: 5000 },
-  { codigo: "TG-NUEZ", nombre: "Nuez mariposa", costoNuestro: 14300, mayorista: 17500, sugerido: 26000, sugerido500: 13500 },
-  { codigo: "PA-CIRUELA", nombre: "Ciruelas sin carozo", costoNuestro: 9180, mayorista: 11000, sugerido: 16000, sugerido500: 8500 },
+  { codigo: "TG-PASAS", nombre: "Pasas de uva sin semilla", costoNuestro: 4050, mayorista: 5400, sugerido: 7500, sugerido500: 4000 },
+  { codigo: "PA-MANI", nombre: "Maní tostado sin sal", costoNuestro: 2618, mayorista: 3500, sugerido: 6000, sugerido500: 3300 },
+  { codigo: "PA-GRANOLA", nombre: "Granola tradicional", costoNuestro: 4635, mayorista: 6200, sugerido: 9500, sugerido500: 5000 },
+  { codigo: "TG-NUEZ", nombre: "Nuez mariposa", costoNuestro: 13000, mayorista: 17500, sugerido: 26000, sugerido500: 13500 },
+  { codigo: "PA-CIRUELA", nombre: "Ciruelas sin carozo", costoNuestro: 10281, mayorista: 13800, sugerido: 16000, sugerido500: 8500 },
 ];
 
 // 2/12 (Santiago): reposición por el link privado /punto-de-acopio/lista. Mínimo por pedido para que el viaje
@@ -30,8 +34,8 @@ export const MINIMO_REPOSICION_KG = 5;
 
 // Opcionales importados: se suman al pedido cuando hay stock y precio (no son la base del negocio).
 export const OPCIONALES_PUNTO: ProductoPunto[] = [
-  { codigo: "LG-DATIL", nombre: "Dátiles", costoNuestro: 8067, mayorista: 9800, sugerido: 15000, sugerido500: 8000 },
-  { codigo: "TG-MIXCG", nombre: "Mix con cajú y girasol", costoNuestro: 8290, mayorista: 9800, sugerido: 14000, sugerido500: 7500 },
+  { codigo: "LG-DATIL", nombre: "Dátiles", costoNuestro: 6169, mayorista: 9800, sugerido: 15000, sugerido500: 8000 },
+  { codigo: "TG-MIXCG", nombre: "Mix con cajú y girasol", costoNuestro: 8290, mayorista: 11100, sugerido: 14000, sugerido500: 7500 },
 ];
 
 export type Insumo = { nombre: string; detalle: string; costo: number; precio: number };
@@ -78,9 +82,9 @@ export const KIT_REGALO = {
 /** Recargas para el que ya tiene su Punto: varios tamaños, más kilos = mejor precio por kilo. */
 export type Recarga = { slug: string; nombre: string; bajada: string; kilos: Record<string, number>; precio: number };
 export const RECARGAS: Recarga[] = [
-  { slug: "recarga-5", nombre: "Recarga 5 kg", bajada: "Para reponer lo que más salió", kilos: { "PA-MIXNAC": 2, "PA-MANI": 1, "TG-PASAS": 1, "PA-GRANOLA": 1 }, precio: 26000 },
-  { slug: "recarga-10", nombre: "Recarga 10 kg", bajada: "La de todas las semanas, con nuez", kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 }, precio: 56900 },
-  { slug: "recarga-20", nombre: "Recarga 20 kg", bajada: "Para el que ya vende fuerte: más barata que dos de 10", kilos: { "PA-MIXNAC": 8, "PA-MANI": 4, "TG-PASAS": 4, "PA-GRANOLA": 3, "TG-NUEZ": 1 }, precio: 109900 },
+  { slug: "recarga-5", nombre: "Recarga 5 kg", bajada: "Para reponer lo que más salió", kilos: { "PA-MIXNAC": 2, "PA-MANI": 1, "TG-PASAS": 1, "PA-GRANOLA": 1 }, precio: 27000 },
+  { slug: "recarga-10", nombre: "Recarga 10 kg", bajada: "La de todas las semanas, con nuez", kilos: { "PA-MIXNAC": 4, "PA-MANI": 2, "TG-PASAS": 2, "PA-GRANOLA": 1.5, "TG-NUEZ": 0.5 }, precio: 59900 },
+  { slug: "recarga-20", nombre: "Recarga 20 kg", bajada: "Para el que ya vende fuerte: más barata que dos de 10", kilos: { "PA-MIXNAC": 8, "PA-MANI": 4, "TG-PASAS": 4, "PA-GRANOLA": 3, "TG-NUEZ": 1 }, precio: 118900 },
 ];
 
 const porCodigo = (c: string) => [...PRODUCTOS_PUNTO, ...OPCIONALES_PUNTO].find((p) => p.codigo === c)!;
@@ -97,7 +101,9 @@ export function cuentasKit(k: Kit) {
   }
   const insumos = k.conInsumos ? INSUMOS_KIT.reduce((s, i) => s + i.precio, 0) : 0;
   const insumosCosto = k.conInsumos ? INSUMOS_KIT.reduce((s, i) => s + i.costo, 0) : 0;
-  const precio = redondear(mercaderia + insumos, 1000);
+  // Piso: nunca menos del 25% de ganancia sobre el precio (Pablo, compras, 6/12).
+  const piso = Math.ceil((nuestroCosto + insumosCosto) / (1 - MARGEN_MINIMO) / 1000) * 1000;
+  const precio = Math.max(redondear(mercaderia + insumos, 1000), piso);
   return {
     kilos,
     mercaderia,
