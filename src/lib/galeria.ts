@@ -355,7 +355,15 @@ const VIDEOS: [RegExp, string, string][] = [
   // (CONFIANZA PRIMERO) y salía junto con foto y texto: tres mensajes por una pregunta (Norberto).
 ];
 
-export function fotosOportunas(a: { entrante: string; respuesta: string; combos?: string[]; historial: Turno[]; mixClasicoDisponible?: boolean; ahoraMs?: number; faltantes?: { etiqueta: string }[] }): FotoOportuna[] {
+export function fotosOportunas(a: { entrante: string; respuesta: string; combos?: string[]; historial: Turno[]; mixClasicoDisponible?: boolean; ahoraMs?: number; faltantes?: { etiqueta: string }[]; comboAnuncio?: { slug: string; nombre: string } | null }): FotoOportuna[] {
+  // 6/12 (calidad: Toti «Donde esran», Tomás «dónde venden los productos»): venían del anuncio del Trío, el vendedor
+  // contestó solo dónde estamos y la primera respuesta salió sin la foto del Trío. A quien llega por el anuncio de un
+  // combo, la primera respuesta lleva siempre la gráfica de ese combo (con el precio del día en el pie), y después el texto.
+  const primeraRespuesta = !a.historial.some((t) => t.de === "acopio");
+  if (primeraRespuesta && a.comboAnuncio && COMBOS[a.comboAnuncio.slug] && !NO_QUIERE.test(a.entrante)) {
+    const f = { url: url(COMBOS[a.comboAnuncio.slug]), pie: `${a.comboAnuncio.nombre} · {combo:${a.comboAnuncio.slug}}` };
+    if (!muestraFaltante(f, a.faltantes)) return [f];
+  }
   // 21/11 (Santiago): «Enviar fotos es clave. La foto es lo que más vende, no puede faltar», pero sin saturar:
   // Norberto recibió la MISMA foto del Trío dos veces y un video en 3 minutos; Leila, foto + video + texto.
   // Reglas: una imagen por respuesta (nunca foto + video juntos), nunca la misma imagen dos veces en la charla,

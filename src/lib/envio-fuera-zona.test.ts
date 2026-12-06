@@ -467,3 +467,19 @@ test("pulso: dirección + transferencia o comprobante sin pedido es «quiere_com
   ] }];
   assert.deepEqual(accionables(charlas, new Set(), ahora).map((x) => x.motivo), ["quiere_comprar"]);
 });
+
+test("6/12 calidad (Toti, Tomás): del anuncio del Trío, la primera respuesta lleva la foto del Trío aunque pregunte dónde estamos", () => {
+  const trio = { slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)" };
+  for (const entrante of ["Hola. ¿Puedo obtener más información sobre esto? Donde esran", "Hola dónde venden los productos"]) {
+    const f = fotosOportunas({ entrante, respuesta: "Somos de Villa Carlos Paz y el reparto lo hacemos nosotros. ¿De qué barrio o ciudad sos?", historial: [], comboAnuncio: trio, faltantes: [] });
+    assert.equal(f.length, 1);
+    assert.match(f[0].url, /combo-trio-de-frutos-secos/);
+    assert.match(f[0].pie, /^Trío de frutos secos .*\{combo:trio-de-frutos-secos\}$/);
+  }
+  // Ya le contestamos antes: no se repite.
+  const despues = fotosOportunas({ entrante: "Donde esran", respuesta: "Somos de Villa Carlos Paz.", historial: [{ de: "acopio", texto: "[Foto] Trío de frutos secos · $24.000" }], comboAnuncio: trio, faltantes: [] });
+  assert.ok(!despues.some((x) => /combo-trio-de-frutos-secos/.test(x.url)));
+  // Sin anuncio, como siempre.
+  const sinAnuncio = fotosOportunas({ entrante: "Hola dónde venden los productos", respuesta: "Somos de Villa Carlos Paz.", historial: [], faltantes: [] });
+  assert.ok(!sinAnuncio.some((x) => /combo-trio/.test(x.url)));
+});

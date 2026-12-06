@@ -1395,7 +1395,9 @@ export async function pensar(c: {
       ...(respuesta.fichas ?? []).map((f) => f.href.match(/^\/combos\/(.+)$/)?.[1]).filter((x): x is string => Boolean(x)),
     ];
     const mixClasicoDisponible = (await productosTienda({ where: { codigo: "TG-MIXC" }, take: 1 })).length > 0; // productosTienda solo devuelve lo publicado (ACTIVO con margen)
-    const oportunas = fotosOportunas({ entrante: c.texto, respuesta: respuesta.texto, combos, historial: c.historial, mixClasicoDisponible });
+    // Sin tarjeta del combo en la respuesta, la gráfica del combo del anuncio va igual en la primera (6/12). Con tarjeta, ya lleva su foto.
+    const comboAnuncio = combo && !respuesta.fichas?.length ? { slug: combo.slug, nombre: combo.nombre } : null;
+    const oportunas = fotosOportunas({ entrante: c.texto, respuesta: respuesta.texto, combos, historial: c.historial, mixClasicoDisponible, comboAnuncio });
     if (oportunas.length) {
       // {precio:CODIGO} en el pie de un video → precio del día (nunca un precio viejo quemado en el video).
       const codigos = [...new Set(oportunas.flatMap((f) => [...f.pie.matchAll(/\{precio:([A-Z0-9-]+)\}/g)].map((m) => m[1])))];
