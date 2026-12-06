@@ -483,3 +483,33 @@ test("6/12 calidad (Toti, Tomás): del anuncio del Trío, la primera respuesta l
   const sinAnuncio = fotosOportunas({ entrante: "Hola dónde venden los productos", respuesta: "Somos de Villa Carlos Paz.", historial: [], faltantes: [] });
   assert.ok(!sinAnuncio.some((x) => /combo-trio/.test(x.url)));
 });
+
+test("6/12 calidad 20:37 (Jose AS-00226 Bialet, Moises AS-00225 Tanti): el pedido no baja el envío cotizado a los $3.000 de Carlos Paz", async () => {
+  const { envioPedidoWhatsapp } = await import("./envio-whatsapp");
+  // Cotizado $5.000 (Bialet/Tanti) con lugar por defecto «Villa Carlos Paz» (zona $3.000): vale lo cotizado.
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: true, capital: false, envioZona: 3000, costo: 5000, medioPago: "AL_RECIBIR" }).envio, 5000);
+  // La zona manda si es mayor que lo que traía (un 0 viejo no regala el envío).
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: true, capital: false, envioZona: 3000, costo: 0, medioPago: "AL_RECIBIR" }).envio, 3000);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: true, capital: false, envioZona: 5000, costo: null, medioPago: "AL_RECIBIR" }).envio, 5000);
+});
+
+test("6/12 calidad 20:37 (Moises, Tanti): «cobrar el 14» es una fecha, no calle y número", async () => {
+  const { tieneDireccion } = await import("./whatsapp-interactivo");
+  assert.equal(tieneDireccion("Entonces te aviso Yo creo cobrar el 14 Cuando tenga la plata Te hago un mensaje Gracias"), false);
+  assert.equal(tieneDireccion("te pido el dia 20"), false);
+  // Las direcciones de verdad siguen contando.
+  assert.equal(tieneDireccion("Luis Huergo 277 biale masse"), true);
+  assert.equal(tieneDireccion("calle el aromo 47 Cabalango"), true);
+  assert.equal(tieneDireccion("General Paz 2401, Alta Córdoba"), true);
+  assert.equal(tieneDireccion("25 de Mayo 450"), true);
+});
+
+test("6/12 calidad 20:37 (GASPAR, Graciela): sin combo nombrado, el anuncio «3 kilos por $24.000» da la foto del Trío en la primera", async () => {
+  const { anuncioDelTrio } = await import("./whatsapp-interactivo");
+  assert.ok(anuncioDelTrio("3 kilos por $24.000"));
+  assert.ok(anuncioDelTrio("$24.000 = 3 kilos"));
+  assert.ok(!anuncioDelTrio("Kit Regalo: 10 kg + balanza · $99.000"));
+  const trio = { slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)" };
+  const f = fotosOportunas({ entrante: "Hola De dónde son", respuesta: "Somos de Villa Carlos Paz. ¿De qué barrio o ciudad sos?", historial: [], comboAnuncio: trio, faltantes: [] });
+  assert.match(f[0].url, /combo-trio-de-frutos-secos/);
+});

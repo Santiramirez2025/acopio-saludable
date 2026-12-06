@@ -22,8 +22,11 @@ export function envioPedidoWhatsapp(a: {
   retiro?: boolean;
 }): EnvioWhatsapp {
   if (a.retiro) return { envio: 0, propia: true, retiro: true };
+  // 6/12 (calidad: Jose AS-00226 Bialet, Moises AS-00225 Tanti): el bot cotizó $5.000 y el cierre pasó el lugar
+  // por defecto «Villa Carlos Paz», así que la zona recalculaba $3.000 y el pedido salió «$27.000 con $3.000».
+  // En la zona propia vale lo mayor entre la regla de la zona y lo que ya le cotizamos: nunca menos que lo dicho.
   const envio = a.zonaPropia
-    ? a.envioZona
+    ? Math.max(a.envioZona, a.costo ?? 0)
     : a.capital && a.costo === ENVIO_CORDOBA_AL_RECIBIR && a.medioPago === "TRANSFERENCIA"
       ? ENVIO_CORDOBA_TRANSFERENCIA
       : (a.costo ?? 0);

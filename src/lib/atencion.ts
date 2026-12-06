@@ -1126,13 +1126,21 @@ export async function pensar(c: {
   const textoAnuncio = c.anuncio ? [c.anuncio.titulo, c.anuncio.texto].filter(Boolean).join(" — ").slice(0, 300) : "";
   const combo = textoAnuncio ? await comboDelAnuncio(textoAnuncio) : null;
   const agotado = textoAnuncio && !combo ? await comboDelAnuncioAgotado(textoAnuncio).catch(() => null) : null;
+  // 6/12 (calidad: GASPAR «En cordoba» recibió el Kit; Graciela «De dónde son» recibió «Así llega tu pedido»): los
+  // anuncios «3 kilos por $24.000» no nombran el combo, comboDelAnuncio no lo encontraba y ni el vendedor ni la foto
+  // sabían que era el Trío. Ahora ese anuncio es el Trío para las instrucciones y para la foto de la primera respuesta.
+  const trioDelAnuncio = !combo && !agotado && textoAnuncio && anuncioDelTrio(textoAnuncio)
+    ? ((await combosTienda({ slug: TRIO_SLUG, tipo: "COMBO" }).catch(() => [])).find((d) => d.disponible) ?? null)
+    : null;
   const anuncio = textoAnuncio
     ? `<anuncio>Tocó un anuncio que decía: ${textoAnuncio}.${
         combo
           ? ` Es el combo slug ${combo.slug} «${combo.nombre}», hoy a ${pesos(Math.round(combo.precio))} (lista ${pesos(Math.round(combo.precioLista))}), trae: ${combo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}.`
           : agotado
             ? ` El combo del anuncio («${agotado.agotado.nombre}») HOY NO HAY. No le preguntes para qué lo buscaba: en ESE MISMO mensaje decí en media frase que ese hoy no está y ofrecé el combo slug ${agotado.reemplazo.slug} «${agotado.reemplazo.nombre}», lo más parecido que hay hoy, a ${pesos(Math.round(agotado.reemplazo.precio))}, que trae: ${agotado.reemplazo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}. Cerrá ofreciendo dejárselo listo. No prometas cuándo vuelve el otro.`
-            : ""
+            : trioDelAnuncio
+              ? ` Es el anuncio del Trío: combo slug ${TRIO_SLUG} «${trioDelAnuncio.nombre}», a $24.000. Ofrecé ESE combo (no el Kit Regalo ni otro).`
+              : ""
       } Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio. Si no pregunta nada concreto, arrancá por el anuncio: qué trae y por qué conviene, y ofrecé dejárselo listo.</anuncio>\n\n`
     : "";
   // 20/11 (Damián): escribió «Perito moreno 751 fantacio ... soy damian» y el bot le preguntó «¿A nombre de quién
@@ -1398,7 +1406,8 @@ export async function pensar(c: {
     ];
     const mixClasicoDisponible = (await productosTienda({ where: { codigo: "TG-MIXC" }, take: 1 })).length > 0; // productosTienda solo devuelve lo publicado (ACTIVO con margen)
     // Sin tarjeta del combo en la respuesta, la gráfica del combo del anuncio va igual en la primera (6/12). Con tarjeta, ya lleva su foto.
-    const comboAnuncio = combo && !respuesta.fichas?.length ? { slug: combo.slug, nombre: combo.nombre } : null;
+    const delAnuncio = combo ?? trioDelAnuncio;
+    const comboAnuncio = delAnuncio && !respuesta.fichas?.length ? { slug: delAnuncio.slug, nombre: delAnuncio.nombre } : null;
     const oportunas = fotosOportunas({ entrante: c.texto, respuesta: respuesta.texto, combos, historial: c.historial, mixClasicoDisponible, comboAnuncio });
     if (oportunas.length) {
       // {precio:CODIGO} en el pie de un video → precio del día (nunca un precio viejo quemado en el video).

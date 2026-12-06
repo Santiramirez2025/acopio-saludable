@@ -568,7 +568,10 @@ export function tieneDireccion(texto: string): boolean {
   const t = limpio(texto)
     .replace(/\b\d{1,2} ?[:.] ?\d{2}\b( ?hs?\b)?/g, " ")
     .replace(/\b(a|hasta|desde|despues de|antes de|tipo|como a|entre|y|estoy|estare|llego|vuelvo|salgo|seguro|exacto)( (la|las))? \d{1,2}\b( ?(hs?|horas?|y media|y cuarto|en punto)\b)?/g, " ")
-    .replace(/\b\d{1,2} ?(hs|horas?)\b/g, " ");
+    .replace(/\b\d{1,2} ?(hs|horas?)\b/g, " ")
+    // 6/12 (Moises, Tanti, AS-00225): «Yo creo cobrar el 14 … te hago un mensaje» se tomó como calle y número y se
+    // creó el pedido para el día siguiente. «el 14», «día 14», «cobro el 5» son fechas, no domicilios.
+    .replace(/\b(?:cobr[a-z]*|el|dia)\s\d{1,2}\b(?!\s*(?:de\b|\d))/g, " ");
   // 27/11 (Laura, AS-192): «Mi amiga pidió la promo de 24 y todavía la está esperando» se tomó como domicilio
   // («promo de 24» = palabra + número) y se le creó un pedido «Va a Mi amiga pidió la promo…». Un precio («la promo
   // de 24», «el de 30 mil», «24 lucas») o lo que pidió otra persona no es una dirección.
