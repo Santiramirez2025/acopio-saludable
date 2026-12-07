@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RECETAS, tiempoTexto } from "@/lib/recetas";
+import { RECETAS, codigosDeReceta, ingredientesEnVenta, tiempoTexto } from "@/lib/recetas";
 import { productosTienda } from "@/lib/tienda";
 import { urlSitio } from "@/lib/sitio";
 import { EnlaceWhatsapp } from "@/components/Whatsapp";
@@ -26,9 +26,12 @@ export default async function RecetaPagina({ params }: Props) {
   const { slug } = await params;
   const r = RECETAS.find((x) => x.slug === slug);
   if (!r) notFound();
-  const codigos = [...new Set(r.ingredientes.map((i) => i.codigo).filter((c): c is string => !!c))];
-  const productos = await productosTienda({ where: { codigo: { in: codigos } } });
-  const disponibles = new Set(productos.map((p) => p.codigo));
+  // Si el producto de la receta no está hoy, se ofrece su alternativa (ej. quinoa pop en lugar de amaranto pop):
+  // quien llega desde Google a la receta tiene que poder comprar lo principal.
+  const candidatos = await productosTienda({ where: { codigo: { in: codigosDeReceta(r) } } });
+  const ingredientes = ingredientesEnVenta(r.ingredientes, new Set(candidatos.map((p) => p.codigo)));
+  const enVenta = new Set(ingredientes.flatMap((i) => (i.venta ? [i.venta.codigo] : [])));
+  const productos = candidatos.filter((p) => enVenta.has(p.codigo));
   const base = urlSitio();
   const datos = {
     "@context": "https://schema.org", "@type": "Recipe", name: r.titulo, description: r.bajada, image: [`${base}/img/recetas/${r.slug}.jpg`],
@@ -58,10 +61,18 @@ export default async function RecetaPagina({ params }: Props) {
         <aside className="rounded-3xl bg-white p-5 shadow-ficha">
           <h2 className="font-display text-xl font-black text-acopio-900">Ingredientes</h2>
           <ul className="mt-3 space-y-2.5">
-            {r.ingredientes.map((i) => (
+            {ingredientes.map((i) => (
               <li key={i.que} className="flex gap-2.5 text-[15px]">
-                <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${i.codigo ? "bg-amber-400" : "border border-stone-300"}`} />
-                <span><b>{i.cantidad}</b> {i.codigo && disponibles.has(i.codigo) ? <Link href={`/producto/${i.codigo}`} className="underline underline-offset-4">{i.que}</Link> : i.que}</span>
+                <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${i.venta ? "bg-amber-400" : "border border-stone-300"}`} />
+                <span>
+                  <b>{i.cantidad}</b>{" "}
+                  {i.venta && !i.venta.reemplazo ? <Link href={`/producto/${i.venta.codigo}`} className="underline underline-offset-4">{i.que}</Link> : i.que}
+                  {i.venta?.reemplazo && (
+                    <span className="block text-sm text-stone-600">
+                      Hoy no lo tenemos: sale igual con <Link href={`/producto/${i.venta.codigo}`} className="font-semibold underline underline-offset-4">{i.venta.que}</Link>
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
