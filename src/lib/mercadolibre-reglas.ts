@@ -30,6 +30,8 @@ export const SKU_ML: Record<string, { combo?: string; codigo?: string; cantidad?
   "AS-MIXC-2KG": { codigo: "TG-MIXC", cantidad: 2 },
   "AS-MIXC-3KG": { codigo: "TG-MIXC", cantidad: 3 },
   "AS-MIXC-5KG": { codigo: "TG-MIXC", cantidad: 5 },
+  // 7/12 (Diego): el mix con cajú y girasol (el más vendido en la web, más barato por kilo) en 5 kg, para bajar el precio por kilo en ML.
+  "AS-MIXCG-5KG": { codigo: "TG-MIXCG", cantidad: 5 },
   // Sueltos por bulto (8/11): en ML solo convienen de 3 kg para arriba por el cargo fijo y el envío.
   "AS-DATIL-3KG": { codigo: "LG-DATIL", cantidad: 3 },
   // 30/11 (Diego): el de 5 kg sale de la bolsa cerrada de 5 kg de La Granja (más barata que 5 × 1 kg).
