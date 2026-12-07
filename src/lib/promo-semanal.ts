@@ -174,7 +174,7 @@ export async function correrPromo(opts: { solo?: string; simular?: boolean; lead
     const ya = await prisma.$queryRaw<{ tel: string }[]>`
       SELECT DISTINCT right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) AS tel FROM "Order" o JOIN "OrderItem" i ON i."orderId" = o."id"
       WHERE o."estado" <> 'CANCELADO' AND i."producto" ILIKE 'Kit Regalo%' AND o."createdAt" > now() - interval '45 days'`;
-    const compraron = new Set(ya.map((r) => r.tel));
+    const compraron = new Set(ya.map((r: { tel: string }) => r.tel));
     lista = lista.filter((c) => !compraron.has(c.telefono.slice(-10)));
   }
   if (opts.simular) return { enviados: lista.map((c) => c.nombre ?? c.telefono.slice(-4)), fallidos: 0, candidatos: lista.length };
