@@ -20,3 +20,8 @@ test("3/12: nunca cotiza el Trío con dátiles ni inventa precio si falta el com
   assert.equal(ofertaTrioComentario(undefined), null);
   assert.equal(ofertaTrioComentario({ ...manana, precio: 0 }), null);
 });
+
+test("7/12: a quien comenta desde otra ciudad no le queda solo «al recibir»: fuera de la zona, correo y pago antes", () => {
+  const t = ofertaTrioComentario(manana)!;
+  assert.match(t, /otras ciudades va por correo y se paga antes/);
+});

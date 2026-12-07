@@ -14,9 +14,11 @@ type ComboOferta = {
   items: { cantidad: number; producto: { producto: string; contenido: number | null; unidad: string | null } }[];
 };
 
+// 7/12 (Martina: a Jesús María y Río Cuarto les llegaba solo «$3.000 de envío en Carlos Paz… al recibir»): se aclara
+// que fuera de la zona va por correo con pago antes.
 /** Texto de la oferta para comentarios. null si el Trío de la mañana no está activo (sale el mensaje genérico). */
 export function ofertaTrioComentario(trio: ComboOferta | null | undefined): string | null {
   if (!trio || trio.slug !== TRIO_COMENTARIOS || !(trio.precio > 0)) return null;
   const trae = trio.items.map((i) => renglonCombo(i.producto, i.cantidad)).join(", ");
-  return `El Trío son 3 kg (${trae}): ${pesos(Math.round(trio.precio))}, más $3.000 de envío en Carlos Paz; lo pagás al recibir.`;
+  return `El Trío son 3 kg (${trae}): ${pesos(Math.round(trio.precio))}, más $3.000 de envío en Carlos Paz y la zona; lo pagás al recibir. A otras ciudades va por correo y se paga antes.`;
 }
