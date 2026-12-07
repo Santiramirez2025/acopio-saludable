@@ -339,7 +339,7 @@ test("1/12 Señor Guía: el próximo viaje a Córdoba es martes o viernes, nunca
   const { proximoViajeCordoba } = await import("./salida-reparto");
   assert.equal(proximoViajeCordoba(new Date("2026-12-01T20:00:00-03:00").getTime()), "el viernes 4/12");
   assert.equal(proximoViajeCordoba(new Date("2026-12-03T10:00:00-03:00").getTime()), "mañana viernes 4/12");
-  assert.equal(proximoViajeCordoba(new Date("2026-12-05T10:00:00-03:00").getTime()), "el martes 8/12");
+  assert.equal(proximoViajeCordoba(new Date("2026-12-12T10:00:00-03:00").getTime()), "el martes 15/12");
 });
 
 // 2/12: agente cerrador (botón «Armame el pedido», traba o pedido de persona).

@@ -9,6 +9,19 @@ export const ENVIO_CORDOBA_TRANSFERENCIA = 6000;
 export const DIAS_VIAJE_CORDOBA = "martes y viernes";
 
 /**
+ * Martes o viernes SIN viaje a Córdoba (AAAA-MM-DD, hora de Argentina). 8/12/2026: feriado; Santiago pasó los pedidos de
+ * ese viaje al lunes 7 y al viernes 11, pero el bot siguió prometiendo «mañana martes 8/12» a cada lead de Capital
+ * (Ana María, Isabel, Patricia, Adberto, Segundo, Graciela AS-00230: 7/12). El próximo viaje salta estas fechas.
+ */
+export const SIN_VIAJE_CORDOBA = new Set<string>(["2026-12-08"]);
+
+/** Hay viaje a Córdoba ese día (fecha con la hora de Argentina en campos UTC). */
+export function hayViajeCordoba(f: Date): boolean {
+  const dow = f.getUTCDay();
+  return (dow === 2 || dow === 5) && !SIN_VIAJE_CORDOBA.has(f.toISOString().slice(0, 10));
+}
+
+/**
  * Barrios de Córdoba donde se pide transferencia antes (no se va a cobrar en la puerta). La carga Santiago;
  * en minúscula y sin tildes. Vacía = en todo Córdoba se puede pagar al recibir.
  */
@@ -25,10 +38,10 @@ export function barrioPagoAntes(texto: string, lista: string[] = BARRIOS_PAGO_AN
 /** Próximo viaje (martes o viernes) desde ahora en Argentina, con corte a las 20 del día anterior. */
 export function proximoViajeCordoba(ahora = new Date()): { dia: "martes" | "viernes"; fecha: Date } {
   const ar = new Date(ahora.getTime() - 3 * 3600_000); // hora Argentina en campos UTC
-  for (let d = 1; d <= 8; d++) {
+  for (let d = 1; d <= 15; d++) {
     const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
     const dow = f.getUTCDay();
-    if (dow !== 2 && dow !== 5) continue;
+    if (!hayViajeCordoba(f)) continue;
     // Corte: el día anterior a las 20 h.
     const corte = new Date(f.getTime() - 4 * 3600_000); // 20:00 del día anterior (hora AR en campos UTC)
     if (ar.getTime() <= corte.getTime()) return { dia: dow === 2 ? "martes" : "viernes", fecha: f };
