@@ -44,3 +44,17 @@ test("publicaciones (cada 15 min, hasta 5 min por corrida) pasa por un candado m
   const duracion = Number(src.match(/maxDuration = (\d+)/)?.[1]) / 60;
   assert.ok(ventana > duracion && ventana < 15, `ventana ${ventana} min: tiene que ser > ${duracion} y < 15`);
 });
+
+test("el rescate de charlas mudas del radar (le escribe a clientes) pasa por el candado, con ventana menor a 15 minutos", () => {
+  const src = readFileSync("src/app/api/cron/radar/route.ts", "utf8");
+  assert.ok(src.includes('conCandado("rescate-mudas"'), "rescate sin candado");
+  const m = src.match(/VENTANA_RESCATE_MIN = (\d+)/);
+  assert.ok(m && Number(m[1]) > 0 && Number(m[1]) < 15, "la ventana tiene que ser menor que la frecuencia del cron (15 min)");
+});
+
+test("las vueltas por promesa de compra y las publicaciones también pasan por el candado", () => {
+  for (const n of ["vueltas", "publicaciones"]) {
+    const src = readFileSync(`src/app/api/cron/${n}/route.ts`, "utf8");
+    assert.ok(src.includes("conCandado("), `${n} sin candado`);
+  }
+});
