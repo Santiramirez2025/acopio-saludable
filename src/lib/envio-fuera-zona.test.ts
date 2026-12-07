@@ -513,3 +513,12 @@ test("6/12 calidad 20:37 (GASPAR, Graciela): sin combo nombrado, el anuncio «3 
   const f = fotosOportunas({ entrante: "Hola De dónde son", respuesta: "Somos de Villa Carlos Paz. ¿De qué barrio o ciudad sos?", historial: [], comboAnuncio: trio, faltantes: [] });
   assert.match(f[0].url, /combo-trio-de-frutos-secos/);
 });
+
+// 7/12 (Ana María, AS-00233): «1 de pasas» es una cantidad, no calle y número. El bot le dijo «Va a Si quiero.1 k de dátiles…».
+test("7/12 Ana María: pedir «1 k de dátiles.1 de pasas y 1 de mix» no es un domicilio", async () => {
+  const { tieneDireccion } = await import("./whatsapp-interactivo");
+  assert.equal(tieneDireccion("Si quiero.1 k de dátiles.1 de pasas y 1 de mix qué son 24.000 más envio"), false);
+  assert.equal(tieneDireccion("Quiero 2 de nuez y 1 de almendras"), false);
+  assert.equal(tieneDireccion("Salta 360"), true);
+  assert.equal(tieneDireccion("José Ingenieros 239. La casa del fondo"), true);
+});

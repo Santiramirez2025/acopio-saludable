@@ -557,6 +557,9 @@ export function ultimaEleccionPago(hist: { de: string; texto: string }[]): "tran
 
 /** ¿Pasó una dirección? Una calle con número, o «esquina», «barrio», «casa», «depto». */
 export function tieneDireccion(texto: string): boolean {
+  // 7/12 (Ana María, AS-00233): «Si quiero.1 k de dátiles.1 de pasas y 1 de mix qué son 24.000 más envio» se tomó como
+  // domicilio («que son 24» de «24.000») y el bot le contestó «Va a Si quiero.1 k de dátiles…». Un monto con punto de miles
+  // («24.000») o una cantidad («1 de pasas») no es un número de calle.
   // 15/11 (Norma, AS-90): «Pásame la dirección y voy yo a comprar» pide NUESTRA dirección para ir a buscarlo.
   // Contaba como dirección por la palabra «dirección»: se creó un pedido al recibir con esa frase como domicilio
   // y el bot le contestó «Te llega a Pásame la dirección y voy yo a comprar.». Quien pregunta dónde estamos
@@ -583,7 +586,7 @@ export function tieneDireccion(texto: string): boolean {
   if (sinPrecios !== t && !/\b[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b/.test(sinPrecios) && !/\b(calle|avenida|av\.|esquina|barrio|b°|manzana|lote|depto|departamento|piso)\b/.test(sinPrecios)) return false;
   // La palabra «dirección» sola no es un domicilio: tiene que venir como «mi/la dirección es …» o «dirección: …».
   if (/\b(mi|la) direccion (es|seria)\b|\bdireccion ?:/.test(t) && t.replace(/.*\bdireccion (es|seria)?:? ?/, "").trim().length >= 4) return true;
-  return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?! ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas))/.test(t);
+  return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?!\.\d{3}\b| ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas|de (?:pasas|mix|datiles|nuez|nueces|almendras|mani|granola|avena|caju|castanas|pistachos|higos|semillas)\b))/.test(t);
 }
 
 /**
