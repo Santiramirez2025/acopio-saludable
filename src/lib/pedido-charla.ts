@@ -106,6 +106,21 @@ export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: s
   return false;
 }
 
+/**
+ * 7/12 (Osmar, Alta Gracia: le cotizamos «A Alta Gracia va por correo… Se paga antes de despacharlo», dijo «te confirmo
+ * la semana que viene» y el «sin apuro» le contestó «En Carlos Paz y la zona… lo pagás cuando te llega»). Alta Gracia
+ * no está en la lista de lugares, así que la zona salía de otro lado. Lo último que NOSOTROS le dijimos del envío manda:
+ * si fue «por correo», es correo. Puro.
+ */
+export function ultimoEnvioFuePorCorreo(historial: { de: "yo" | "acopio"; texto: string }[]): boolean {
+  for (const h of [...historial].reverse().filter((x) => x.de === "acopio").slice(0, 8)) {
+    const t = h.texto;
+    if (/por correo|el correo tarda|se paga antes de despacharlo/i.test(t)) return true;
+    if (/env[ií]o|reparto|te lo llevamos|viaje (a|de) c[oó]rdoba/i.test(t)) return false;
+  }
+  return false;
+}
+
 export type ZonaCliente = "propia" | "capital" | "fuera" | null;
 export function zonaQueDijoElCliente(historial: { de: "yo" | "acopio"; texto: string }[], textoActual = ""): ZonaCliente {
   const delCliente = [textoActual, ...historial.filter((h) => h.de === "yo").map((h) => h.texto).reverse()].filter(Boolean).map(sinCallesConNombreDeLugar);

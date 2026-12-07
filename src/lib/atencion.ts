@@ -25,7 +25,7 @@ import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsa
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
-import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
+import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
@@ -1089,7 +1089,10 @@ export async function pensar(c: {
     const dichos = [...c.historial.filter((h) => h.de === "yo").map((h) => h.texto), c.texto].reverse();
     const lugarDicho = dichos.map((t) => zonaDeLugar(t, null)).find((z) => z !== null) ?? null;
     const lugarCotizado = lugarDelHistorial(c.historial);
-    const zona = (lugarDicho ?? (lugarCotizado ? zonaDeLugar(lugarCotizado, null) : null))?.tipo ?? null;
+    const zonaVista = (lugarDicho ?? (lugarCotizado ? zonaDeLugar(lugarCotizado, null) : null))?.tipo ?? null;
+    // 7/12 (Osmar, Alta Gracia por correo): si lo último que le cotizamos fue por correo, es correo; y si nombró un lugar
+    // fuera de la zona, nunca «En Carlos Paz y la zona… lo pagás cuando te llega».
+    const zona = ultimoEnvioFuePorCorreo(c.historial) ? "correo" : zonaVista === "propia" && clienteNombraFueraDeZona(c.historial, c.texto) ? null : zonaVista;
     const salientes = planSinApuro(c.nombre, urlSitio(), zona);
     return { salientes, respuesta: { texto: textoParaPanel(salientes[0]) }, derivar: false, conIA: false };
   }
