@@ -1092,7 +1092,7 @@ export async function pensar(c: {
     const zonaVista = (lugarDicho ?? (lugarCotizado ? zonaDeLugar(lugarCotizado, null) : null))?.tipo ?? null;
     // 7/12 (Osmar, Alta Gracia por correo): si lo último que le cotizamos fue por correo, es correo; y si nombró un lugar
     // fuera de la zona, nunca «En Carlos Paz y la zona… lo pagás cuando te llega».
-    const zona = ultimoEnvioFuePorCorreo(c.historial) ? "correo" : zonaVista === "propia" && clienteNombraFueraDeZona(c.historial, c.texto) ? null : zonaVista;
+    const zona = ultimoEnvioFuePorCorreo(c.historial) ? "correo" : cotizamosViajeCordoba(c.historial) ? "capital" : zonaVista === "propia" && clienteNombraFueraDeZona(c.historial, c.texto) ? null : zonaVista;
     const salientes = planSinApuro(c.nombre, urlSitio(), zona);
     return { salientes, respuesta: { texto: textoParaPanel(salientes[0]) }, derivar: false, conIA: false };
   }
