@@ -166,7 +166,17 @@ export async function correrPromo(opts: { solo?: string; simular?: boolean; lead
   const p = await leerPromo();
   if (!promoVigente(p)) return { enviados: [], fallidos: 0, error: "no hay promo vigente de esta semana" };
   const leads = Boolean(opts.leads);
-  const lista = opts.solo ? [{ telefono: opts.solo, nombre: null }] : leads ? await candidatosLeads() : await candidatosPromo();
+  let lista = opts.solo ? [{ telefono: opts.solo, nombre: null }] : leads ? await candidatosLeads() : await candidatosPromo();
+  // 7/12 (Lidia compró el Kit el 4/12 y le llegó la promo del Kit: «no me manden promos»): la promo de un producto no le
+  // llega a quien ya lo compró en los últimos 45 días.
+  if (!opts.solo && /\bkit\b/i.test(p.titulo)) {
+    const prisma = await db();
+    const ya = await prisma.$queryRaw<{ tel: string }[]>`
+      SELECT DISTINCT right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) AS tel FROM "Order" o JOIN "OrderItem" i ON i."orderId" = o."id"
+      WHERE o."estado" <> 'CANCELADO' AND i."producto" ILIKE 'Kit Regalo%' AND o."createdAt" > now() - interval '45 days'`;
+    const compraron = new Set(ya.map((r) => r.tel));
+    lista = lista.filter((c) => !compraron.has(c.telefono.slice(-10)));
+  }
   if (opts.simular) return { enviados: lista.map((c) => c.nombre ?? c.telefono.slice(-4)), fallidos: 0, candidatos: lista.length };
   const enviados: string[] = [];
   let fallidos = 0;
