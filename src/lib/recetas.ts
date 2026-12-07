@@ -5,6 +5,8 @@
 //
 // Puro (sin base): se prueba sin gastar nada.
 
+export type Ingrediente = { cantidad: string; que: string; codigo?: string; alternativa?: { codigo: string; que: string } };
+
 export type Receta = {
   slug: string;
   titulo: string;
@@ -19,7 +21,8 @@ export type Receta = {
   foto?: string;
   /** Códigos (sin la presentación) de los productos que lleva: el primero es el principal. */
   productos: string[];
-  ingredientes: { cantidad: string; que: string; codigo?: string }[];
+  /** `alternativa`: lo que ofrecemos si el producto principal no está publicado hoy (sin stock o fuera de venta). */
+  ingredientes: Ingrediente[];
   pasos: string[];
   /** Lo educativo: por qué funciona, el error común, el truco. */
   claves: string[];
@@ -136,7 +139,7 @@ export const RECETAS: Receta[] = [
     foto: "/img/reales/real-almendras.jpg",
     productos: ["LG-ALMNP", "LG-DATIL"],
     ingredientes: [
-      { cantidad: "1 taza (140 g)", que: "Almendras", codigo: "LG-ALMNP" },
+      { cantidad: "1 taza (140 g)", que: "Almendras", codigo: "LG-ALMNP", alternativa: { codigo: "TG-ALMGUARA", que: "Almendras Guara" } },
       { cantidad: "4 tazas (1 litro)", que: "Agua fría, más agua para el remojo" },
       { cantidad: "2", que: "Dátiles sin carozo (opcional, para endulzar)", codigo: "LG-DATIL" },
       { cantidad: "1 pizca", que: "Sal" },
@@ -397,7 +400,7 @@ export const RECETAS: Receta[] = [
     productos: ["TG-CAJU", "LG-ALMNP", "TG-GIRASOL"],
     ingredientes: [
       { cantidad: "150 g", que: "Castañas de cajú", codigo: "TG-CAJU" },
-      { cantidad: "150 g", que: "Almendras", codigo: "LG-ALMNP" },
+      { cantidad: "150 g", que: "Almendras", codigo: "LG-ALMNP", alternativa: { codigo: "TG-ALMGUARA", que: "Almendras Guara" } },
       { cantidad: "1 cucharada", que: "Aceite (o 1 clara de huevo batida)" },
       { cantidad: "½ cucharadita", que: "Sal fina" },
       { cantidad: "1 cucharadita", que: "Pimentón ahumado, curry o romero" },
@@ -429,7 +432,7 @@ export const RECETAS: Receta[] = [
     ingredientes: [
       { cantidad: "12", que: "Dátiles", codigo: "LG-DATIL" },
       { cantidad: "6 mitades", que: "Nuez", codigo: "TG-NUEZ" },
-      { cantidad: "6", que: "Almendras", codigo: "LG-ALMNP" },
+      { cantidad: "6", que: "Almendras", codigo: "LG-ALMNP", alternativa: { codigo: "TG-ALMGUARA", que: "Almendras Guara" } },
       { cantidad: "Opcional", que: "Pasta de maní, coco rallado, chocolate amargo, sal en escamas", codigo: "LG-COCO" },
     ],
     pasos: [
@@ -454,10 +457,10 @@ export const RECETAS: Receta[] = [
     rinde: "1 bowl",
     dificultad: "Fácil",
     foto: "/img/reales/real-granola.jpg",
-    productos: ["TG-GTRAD", "TG-MIXCG", "LG-MIXSEM", "LG-MIEL", "TG-BANANA"],
+    productos: ["LG-GTRAD", "TG-MIXCG", "LG-MIXSEM", "LG-MIEL", "TG-BANANA"],
     ingredientes: [
       { cantidad: "1 taza (200 g)", que: "Yogur natural" },
-      { cantidad: "3 cucharadas (30 g)", que: "Granola", codigo: "TG-GTRAD" },
+      { cantidad: "3 cucharadas (30 g)", que: "Granola", codigo: "LG-GTRAD" },
       { cantidad: "1 puñado (25 g)", que: "Mix de frutos secos", codigo: "TG-MIXCG" },
       { cantidad: "1 cucharada", que: "Mix de semillas", codigo: "LG-MIXSEM" },
       { cantidad: "½", que: "Fruta fresca, o banana chips", codigo: "TG-BANANA" },
@@ -486,7 +489,7 @@ export const RECETAS: Receta[] = [
     dificultad: "Fácil",
     productos: ["LG-QUINOA", "LG-MIXSEM", "TG-PASAS"],
     ingredientes: [
-      { cantidad: "1 taza (170 g)", que: "Quinoa en semilla", codigo: "LG-QUINOA" },
+      { cantidad: "1 taza (170 g)", que: "Quinoa en semilla", codigo: "LG-QUINOA", alternativa: { codigo: "LG-001261", que: "Quinoa en semilla x 500 g" } },
       { cantidad: "2 tazas", que: "Agua o caldo" },
       { cantidad: "1 pizca", que: "Sal" },
       { cantidad: "Para la ensalada", que: "Tomate, pepino, cebolla morada, limón y aceite" },
@@ -634,12 +637,12 @@ export const RECETAS: Receta[] = [
     espera: "1 hora de heladera",
     rinde: "12 barritas",
     dificultad: "Fácil",
-    productos: ["LG-AMARANTOPOP", "LG-MIEL", "TG-MIXCG"],
+    productos: ["LG-AMARANTOPOP", "LG-MIEL", "TG-MIXCG", "TG-QUINOAPOP"],
     ingredientes: [
-      { cantidad: "2 tazas (60 g)", que: "Amaranto popeado", codigo: "LG-AMARANTOPOP" },
+      { cantidad: "2 tazas (60 g)", que: "Amaranto popeado", codigo: "LG-AMARANTOPOP", alternativa: { codigo: "TG-QUINOAPOP", que: "Quinoa pop" } },
       { cantidad: "1 taza (120 g)", que: "Mix de frutos secos picado", codigo: "TG-MIXCG" },
       { cantidad: "⅓ taza", que: "Miel", codigo: "LG-MIEL" },
-      { cantidad: "2 cucharadas", que: "Pasta de maní" },
+      { cantidad: "2 cucharadas", que: "Pasta de maní", codigo: "LG-PMANI-NATURAL" },
       { cantidad: "1 pizca", que: "Sal" },
     ],
     pasos: [
@@ -832,5 +835,21 @@ export function recetasDe(codigo: string): Receta[] {
 }
 
 export const MOMENTOS = ["Desayuno", "Merienda", "Snack", "Almuerzo y cena", "Básicos caseros", "Panadería"] as const;
+
+/**
+ * Qué se vende hoy de cada ingrediente: el producto de la receta si está publicado; si no, su alternativa;
+ * si no hay ninguno, nada (y la página no dice «lo tenemos»). `disponibles` son los códigos publicados.
+ */
+export function ingredientesEnVenta(ingredientes: Ingrediente[], disponibles: Set<string>) {
+  return ingredientes.map((i) => {
+    if (i.codigo && disponibles.has(i.codigo)) return { ...i, venta: { codigo: i.codigo, que: i.que, reemplazo: false } };
+    if (i.alternativa && disponibles.has(i.alternativa.codigo)) return { ...i, venta: { ...i.alternativa, reemplazo: true } };
+    return { ...i, venta: undefined };
+  });
+}
+
+/** Todos los códigos que una receta puede ofrecer (principales y alternativas), para pedirlos de una vez. */
+export const codigosDeReceta = (r: Receta) =>
+  [...new Set(r.ingredientes.flatMap((i) => [i.codigo, i.alternativa?.codigo]).filter((c): c is string => !!c))];
 
 export const tiempoTexto = (r: Receta) => `${r.minutos} min${r.espera ? ` + ${r.espera}` : ""}`;
