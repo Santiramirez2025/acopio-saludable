@@ -204,6 +204,9 @@ export function esperaElPedido(texto: string): boolean {
   // 5/12 (Edith, Kit $99.000): «Yo te aviso xq no llego con ese monto» es plata, no el cadete. Le salió «Perdón por la
   // espera, ya le aviso al cadete» y un aviso a Santiago de alguien que no tenía pedido.
   if (noLlegaConElMonto(texto)) return false;
+  // 8/12 (Cecilia, objeción de precio): «y si no no importa hacemos que no pasó nada» es una frase hecha, no el
+  // cadete. Le salió «Perdón por la espera, ya le aviso al cadete» y un aviso a Santiago sin pedido de por medio.
+  texto = texto.replace(/\bno pas(?:[oó]|a) nada\b/gi, " ");
   return /\b(no (vino|lleg[oó]|pas[oó])( (el|ning[uú]n) (cadete|chico|repartidor))?|viene o no|vienen o no|estar[aá] lejos|sigo esperando|estoy esperando|lo estoy esperando|a qu[eé] hora (viene|llega)|cu[aá]nto (falta|tarda))\b/i.test(texto);
 }
 
