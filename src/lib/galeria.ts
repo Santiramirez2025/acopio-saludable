@@ -165,6 +165,19 @@ export function imagenCombo(slug: string): string | null {
   return COMBOS[slug] ? url(COMBOS[slug]) : null;
 }
 
+/**
+ * 8/12 (calidad: Elena, Guadi, Silvia, Roxii, Gringa, Elizabeth, Mauricio, Norma): sin IA, el primer mensaje del Trío
+ * salía solo en texto, sin la foto del combo que Santiago pidió delante. La foto va primero, una sola vez por charla,
+ * y nunca si lo que trae falta hoy.
+ */
+export function fotoComboSinIA(a: { slug: string; nombre: string; precioTexto: string; historial: Turno[]; faltantes?: { etiqueta: string }[] }): FotoOportuna | null {
+  const archivo = COMBOS[a.slug];
+  if (!archivo || traeFaltante("", [a.slug], a.faltantes)) return null;
+  const nombre = nombreDePie(a.nombre);
+  if (a.historial.some((h) => h.de === "acopio" && /^\[(Foto|Video)\]/.test(h.texto) && nombreDePie(h.texto.replace(/^\[(Foto|Video)\]\s*/, "")) === nombre)) return null;
+  return { url: url(archivo), pie: `${a.nombre}: ${a.precioTexto}` };
+}
+
 export function imagenProducto(codigo: string): string | null {
   return PRODUCTOS[codigo] ? url(PRODUCTOS[codigo]) : null;
 }

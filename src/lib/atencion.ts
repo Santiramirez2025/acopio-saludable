@@ -34,7 +34,7 @@ import { avisarCambioNoCargado } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
-import { fotosOportunas } from "./galeria";
+import { fotosOportunas, fotoComboSinIA } from "./galeria";
 import { esPedidoWeb, leerPedidoWeb, resolverPedidoWeb } from "./pedido-web";
 import { catalogo } from "./asistente-catalogo";
 import { leerConfig } from "./config";
@@ -1298,7 +1298,11 @@ export async function pensar(c: {
           sitio: urlSitio(),
           pesos,
         });
-        if (texto) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+        if (texto) {
+          const foto = fotoComboSinIA({ slug: elegido.slug, nombre: elegido.nombre, precioTexto: pesos(precioEnChat(elegido.slug, elegido.precio)), historial: c.historial });
+          const salientes: Saliente[] = [...(foto ? [{ tipo: "imagen" as const, url: `${urlSitio()}${foto.url}`, pie: foto.pie }] : []), { tipo: "texto" as const, texto }];
+          return { salientes, respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+        }
       }
     }
     // «¿Dónde están? Vamos a buscarlo» y «El de 22.000» después del combo, sin esperar a nadie (14/11). La charla igual pasa a Santiago.

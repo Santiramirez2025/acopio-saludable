@@ -529,3 +529,16 @@ test("gasto IA: Sonnet con caché leído es barato; Opus cuesta el doble", () =>
   assert.equal(+costoUso("claude-sonnet-5-5", u).toFixed(4), 0.012);
   assert.equal(+costoUso("claude-opus-5-5", u).toFixed(4), 0.024);
 });
+
+// 8/12 (calidad): sin IA el primer mensaje del Trío iba sin la foto (Elena, Guadi, Silvia, Roxii, Gringa, Elizabeth, Mauricio, Norma).
+import { fotoComboSinIA } from "./galeria";
+test("sin IA: la foto del Trío va primero, una sola vez por charla", () => {
+  const base = { slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)", precioTexto: "$ 24.000", faltantes: [] };
+  const f = fotoComboSinIA({ ...base, historial: [{ de: "yo", texto: "Hola. ¿Puedo obtener más información sobre esto?" }] });
+  assert.ok(f);
+  assert.match(f!.url, /^\/img\/galeria\/.+\.jpg$/);
+  assert.equal(f!.pie, "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg): $ 24.000");
+  const ya = fotoComboSinIA({ ...base, historial: [{ de: "acopio", texto: "[Foto] Trío de frutos secos: mix con cajú, dátiles y pasas · $24.000" }] });
+  assert.equal(ya, null);
+  assert.equal(fotoComboSinIA({ ...base, slug: "no-existe", historial: [] }), null);
+});
