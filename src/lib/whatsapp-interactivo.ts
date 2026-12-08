@@ -16,6 +16,7 @@ import { esNombreDePila } from "./nombres-comunes";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { pesos } from "./precios";
+import { precioEnChat } from "./precio-chat";
 import { urlSitio } from "./sitio";
 import { textoEnEspera } from "./recompra-reglas";
 import type { EnvioCotizado, Ficha, Respuesta } from "./asistente-catalogo";
@@ -997,10 +998,11 @@ export function preguntaQueTraeElCombo(texto: string, historial: { de: string; t
   return historial.slice(-4).some((h) => h.de === "acopio" && /carrito\?p=c-trio|tr[ií]o/i.test(h.texto));
 }
 
-export function textoQueTraeSinIA(c: { combo: { nombre: string; precio: number; items: ItemCombo[] }; nombre: string | null; pesos: (n: number) => string }): string | null {
+export function textoQueTraeSinIA(c: { combo: { slug?: string; nombre: string; precio: number; items: ItemCombo[] }; nombre: string | null; pesos: (n: number) => string }): string | null {
   if (!(c.combo.precio > 0) || !c.combo.items.length) return null;
   const nombreCombo = c.combo.nombre.split("·")[0].trim();
-  return `${c.nombre ? `${c.nombre}, el` : "El"} ${nombreCombo} trae ${listaQueTrae(c.combo.items)}: ${c.pesos(c.combo.precio)} en total. ¿Te lo dejamos listo?`;
+  const precio = c.combo.slug ? precioEnChat(c.combo.slug, c.combo.precio) : c.combo.precio;
+  return `${c.nombre ? `${c.nombre}, el` : "El"} ${nombreCombo} trae ${listaQueTrae(c.combo.items)}: ${c.pesos(precio)} en total. ¿Te lo dejamos listo?`;
 }
 
 export function textoComboSinIA(c: {
@@ -1013,11 +1015,14 @@ export function textoComboSinIA(c: {
   sitio: string;
   pesos: (n: number) => string;
 }): string | null {
-  const { combo } = c;
-  if (!(combo.precio > 0)) return null;
+  // 8/12 (Silvia …2361, Roxii …6841, Elena, Guadi): sin IA el Trío salía a $30.000 (precio web) con el anuncio «3 kilos
+  // por $24.000». En el chat el Trío lleva el precio del anuncio (PRECIO_CHAT), igual que la foto y el pedido.
+  if (!(c.combo.precio > 0)) return null;
+  const combo = { ...c.combo, precio: precioEnChat(c.combo.slug, c.combo.precio) };
   const nombreCombo = combo.nombre.split("·")[0].trim();
   const listaTrae = listaQueTrae(combo.items);
-  const precio = c.conTransferencia ? `${c.pesos(c.conTransferencia)} pagando antes por transferencia, o ${c.pesos(combo.precio)} al recibir` : c.pesos(combo.precio);
+  const conTransferencia = c.conTransferencia && c.conTransferencia < combo.precio ? c.conTransferencia : null;
+  const precio = conTransferencia ? `${c.pesos(conTransferencia)} pagando antes por transferencia, o ${c.pesos(combo.precio)} al recibir` : c.pesos(combo.precio);
   const zona = c.envioZona ? `En Carlos Paz te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}).` : combo.precio >= c.sinCargoDesde ? "En Carlos Paz te lo llevamos sin cargo." : "En Carlos Paz te lo llevamos nosotros.";
   return [
     `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! El ${nombreCombo}${listaTrae ? ` trae ${listaTrae}` : ""}: ${precio}.`,
