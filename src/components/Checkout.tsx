@@ -60,7 +60,7 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
     return () => clearTimeout(t);
   }, [contacto]);
   const leerContacto = (e: React.FocusEvent<HTMLInputElement>) => setContacto((c) => ({ ...c, [e.target.name]: e.target.value.trim() }));
-  // Paso 1 completo cuando nombre, email y WhatsApp están cargados (se mira al salir de cualquiera de los tres).
+  // Paso 1 completo cuando nombre y WhatsApp están cargados (el email es opcional) (se mira al salir de cualquiera de los tres).
   const verDatos = (e: React.FocusEvent<HTMLInputElement>) => {
     const f = e.target.form;
     if (!f) return;
@@ -126,6 +126,8 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
   const propia = opcion?.modalidad === "propia";
   // Si cambió a correo, «al recibir» no corre: el pedido sale con el medio de antes.
   const medioFinal = medio === "AL_RECIBIR" && !propia ? (mpDisponible ? "MERCADOPAGO" : "TRANSFERENCIA") : medio;
+  // Antes de elegir el envío el medio todavía no está decidido: el email recién se pide si termina en Mercado Pago.
+  const emailPedido = Boolean(opcion) && medioFinal === "MERCADOPAGO";
   const subtotal = cotizacion.subtotal;
   const descuento = medioFinal === "TRANSFERENCIA" ? Math.round((cotizacion.subtotalTransferible ?? subtotal) * descuentoTransferenciaPct) / 100 : 0;
   const descuentoAmigo = beneficio.pct > 0 ? Math.round(subtotal * beneficio.pct) / 100 : 0;
@@ -175,13 +177,20 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
         )}
         <fieldset className="rounded-xl border border-tierra-200 bg-white p-4">
           <legend className="px-1 font-display text-lg font-semibold">1. Tus datos</legend>
+          {/* En el celular la franja de arriba no se ve: lo que más tranquiliza (cuánto sale el envío y cuándo se paga) va antes de los campos. */}
+          {cotizacion.envioBajoMinimo > 0 && (
+            <p className="mb-3 rounded-lg bg-acopio-50 px-3 py-2 text-sm text-acopio-800">
+              📍 En Villa Carlos Paz: envío {pesosCliente(cotizacion.envioBajoMinimo)}, sin compra mínima, y pagás cuando te llega. Solo necesitamos tu nombre, tu WhatsApp y la dirección.
+            </p>
+          )}
           {traeAmigo && beneficio.tipo !== "premio" && (
             <p className="mb-3 rounded-lg bg-acopio-50 px-3 py-2 text-sm text-acopio-800">Te recomendó un amigo: si es tu primera compra, tenés 5% de descuento. Se aplica solo al poner tu email o WhatsApp.</p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label className="etiqueta" htmlFor="nombre">Nombre y apellido o razón social</label><input className="campo" id="nombre" name="nombre" autoComplete="name" required minLength={3} onBlur={verDatos} /></div>
-            <div><label className="etiqueta" htmlFor="email">Email</label><input className="campo" id="email" name="email" type="email" autoComplete="email" required onBlur={(e) => { leerContacto(e); verDatos(e); }} /></div>
-            <div><label className="etiqueta" htmlFor="telefono">WhatsApp (con código de área)</label><input className="campo" id="telefono" name="telefono" type="tel" autoComplete="tel" required onBlur={(e) => { leerContacto(e); verDatos(e); }} /></div>
+            <div><label className="etiqueta" htmlFor="telefono">WhatsApp (con código de área)</label><input className="campo" id="telefono" name="telefono" type="tel" inputMode="tel" autoComplete="tel" required onBlur={(e) => { leerContacto(e); verDatos(e); }} /></div>
+            {/* 8/12: 4 de 5 se iban acá. El email es opcional (coordinamos por WhatsApp); Mercado Pago sí lo pide. */}
+            <div><label className="etiqueta" htmlFor="email">{emailPedido ? "Email (lo pide Mercado Pago)" : "Email (opcional)"}</label><input className="campo" id="email" name="email" type="email" autoComplete="email" required={emailPedido} onBlur={(e) => { leerContacto(e); verDatos(e); }} /></div>
           </div>
         </fieldset>
 

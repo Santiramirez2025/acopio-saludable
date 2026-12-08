@@ -75,7 +75,9 @@ export function validarCliente(crudo: unknown): DatosCliente {
   const t = (k: string, max: number) => String(o[k] ?? "").trim().slice(0, max);
   const d = { nombre: t("nombre", 120), email: t("email", 160).toLowerCase(), telefono: t("telefono", 40), calle: t("calle", 160), ciudad: t("ciudad", 100), provincia: t("provincia", 60), notas: t("notas", 500) || null };
   if (d.nombre.length < 3) throw new ErrorPedido("Completá tu nombre y apellido");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) throw new ErrorPedido("Revisá el email");
+  // 8/12: el email es opcional (4 de 5 se iban en «Tus datos»). Si lo escribe, tiene que ser válido;
+  // con Mercado Pago lo exige crearPedido (emailObligatorio), porque Mercado Pago lo pide.
+  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) throw new ErrorPedido("Revisá el email");
   if (d.telefono.replace(/\D/g, "").length < 8) throw new ErrorPedido("Revisá el teléfono (con código de área)");
   if (d.calle.length < 4) throw new ErrorPedido("Completá la dirección de entrega");
   if (d.ciudad.length < 2) throw new ErrorPedido("Completá la localidad");
@@ -85,6 +87,11 @@ export function validarCliente(crudo: unknown): DatosCliente {
   // El teléfono se guarda ya en formato WhatsApp (+549…): así todo lo que se manda le llega a él.
   const wa = telefonoWa(d.telefono);
   return { ...d, telefono: wa ? `+${wa}` : d.telefono, cp };
+}
+
+/** El email solo es obligatorio para pagar con Mercado Pago; al recibir y transferencia siguen por WhatsApp. */
+export function emailObligatorio(medioPago: string): boolean {
+  return medioPago === "MERCADOPAGO";
 }
 
 // ---------- Lista de compra al proveedor ----------

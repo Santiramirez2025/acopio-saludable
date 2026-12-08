@@ -5,7 +5,7 @@
 
 /** Eventos de paso del checkout, en el orden en que los recorre el cliente. */
 export const PASOS_CHECKOUT = [
-  "checkout_datos", // completó nombre, email y WhatsApp
+  "checkout_datos", // completó nombre y WhatsApp (el email es opcional desde el 8/12)
   "checkout_envio", // vio las opciones de envío y puede pagar
   "checkout_confirmar", // tocó «Confirmar» con todo válido
   "checkout_pedido", // el pedido quedó creado (va a Mercado Pago o a los datos de transferencia)
@@ -85,5 +85,7 @@ export function embudoCheckout(sesiones: Iterable<Set<string>>): EmbudoCheckout 
 
 /** Los datos están completos cuando hay nombre (3+ letras), un email con @ y un WhatsApp de 8+ dígitos. */
 export function datosCompletos(nombre: string, email: string, telefono: string): boolean {
-  return nombre.trim().length >= 3 && /.+@.+\..+/.test(email.trim()) && telefono.replace(/\D/g, "").length >= 8;
+  // 8/12: el email es opcional; si lo escribió, tiene que tener forma de email.
+  const e = email.trim();
+  return nombre.trim().length >= 3 && (!e || /.+@.+\..+/.test(e)) && telefono.replace(/\D/g, "").length >= 8;
 }
