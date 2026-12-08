@@ -50,3 +50,25 @@ test("otra localidad de la provincia de Córdoba sigue yendo por correo", () => 
   assert.equal(zonaDeLoDicho("soy de Villa María, Córdoba")?.tipo, "correo");
   assert.equal(zonaDeLoDicho("Río Cuarto Córdoba")?.tipo, "correo");
 });
+
+import { brazoGrafica } from "./grafica-texto";
+
+const KIT = "Kit Regalo de Navidad: 10 kg de frutos secos + balanza, para regalar o para emprender, a $99.000";
+
+test("8/12: quien vino del anuncio del Kit no vuelve a recibir el Kit: va el Trío", () => {
+  assert.equal(brazoGrafica("5493511234561", "Regalá un negocio · Kit $99.000", KIT), "trio-kit");
+  assert.equal(brazoGrafica("5493511234563", "El regalo que se paga solo · $99.000", KIT), "trio-kit");
+  assert.equal(brazoGrafica("5493511234565", "Kit Regalo: 10 kg + balanza · $99.000", KIT), "trio-kit");
+});
+
+test("8/12: el resto se reparte por el último dígito del teléfono (par Trío, impar promo)", () => {
+  assert.equal(brazoGrafica("5493541519630", "$24.000 = 3 kilos", KIT), "trio");
+  assert.equal(brazoGrafica("5493541519631", "3 kilos por $24.000", KIT), "promo");
+  assert.equal(brazoGrafica("5493541519638", null, KIT), "trio");
+  assert.equal(brazoGrafica("5493541519637", null, KIT), "promo");
+});
+
+test("8/12: sin promo vigente va el Trío; si la promo no es el Kit, el anuncio del Kit no decide", () => {
+  assert.equal(brazoGrafica("5493541519631", "Regalá un negocio · Kit $99.000", null), "trio");
+  assert.equal(brazoGrafica("5493541519631", "Regalá un negocio · Kit $99.000", "pistachos tostados a $45.000 el kilo"), "promo");
+});

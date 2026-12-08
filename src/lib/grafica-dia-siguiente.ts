@@ -15,18 +15,18 @@ import { leerPromo, promoVigente } from "./promo-semanal";
 import { imagenCombo } from "./galeria";
 import { urlSitio } from "./sitio";
 import { REEMPLAZO_HOY } from "./stock-dia";
-import { textoPromoGrafica, textoTrioGrafica, zonaDeLoDicho } from "./grafica-texto";
+import { brazoGrafica, textoPromoGrafica, textoTrioGrafica, zonaDeLoDicho } from "./grafica-texto";
 import type { Zona } from "./envio-zona";
 
 const TOPE = 40;
 // «Yo no pedí nada, hay un error» (Nilda, 20/11) también es un no.
 const NO_QUIERE = /no ped[ií]|un error|me confund|no soy de|no estoy en la zona|no gracias|no,? gracias|no me interesa|no quiero|no me escrib|no me manden|dame de baja|baja|no estoy interesad|ya compr[eé]|equivocad/i;
 
-type Candidato = { telefono: string; nombre: string | null; ultimo: string | null };
+type Candidato = { telefono: string; nombre: string | null; ultimo: string | null; anuncio: string | null };
 
 export async function candidatosGrafica(): Promise<Candidato[]> {
   const filas = await prisma.$queryRaw<Candidato[]>`
-    SELECT c."telefono", c."nombre",
+    SELECT c."telefono", c."nombre", c."anuncioTitulo" AS "anuncio",
            -- Todo lo que dijo en los últimos 3 días: «Yo no pedí nada» seguido de «Ok, gracias» sigue siendo un no (Nilda).
            (SELECT string_agg(m."texto", ' | ' ORDER BY m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente' AND m."fecha" > now() - interval '3 days') AS "ultimo"
     FROM "WhatsappConversacion" c
@@ -57,11 +57,17 @@ export async function candidatosGrafica(): Promise<Candidato[]> {
   return filas.filter((f: Candidato) => !NO_QUIERE.test(f.ultimo ?? "") && !postergaCompra((f.ultimo ?? "").split(" | ").pop() ?? ""));
 }
 
-export async function piezaDelDia(): Promise<{ url: string | null; texto: (nombre: string, zona: Zona) => string; nombre: string } | null> {
+type Pieza = { url: string | null; texto: (nombre: string, zona: Zona) => string; nombre: string; titulo?: string };
+
+async function piezaPromo(): Promise<Pieza | null> {
   const promo = await leerPromo().catch(() => null);
   if (promo && promoVigente(promo) && promo.imagen) {
-    return { url: promo.imagen, nombre: "promo de la semana", texto: (n, z) => textoPromoGrafica(n, promo.titulo, z) };
+    return { url: promo.imagen, nombre: "promo de la semana", titulo: promo.titulo, texto: (n, z) => textoPromoGrafica(n, promo.titulo, z) };
   }
+  return null;
+}
+
+function piezaTrio(): Pieza | null {
   const trio = imagenCombo("trio-de-frutos-secos");
   const reemplazo = REEMPLAZO_HOY["trio-de-frutos-secos"];
   // 30/11: la foto del Trío muestra dátiles; mientras va con reemplazo sale solo el texto.
@@ -70,22 +76,36 @@ export async function piezaDelDia(): Promise<{ url: string | null; texto: (nombr
   return { url, nombre: "Trío", texto: (n, z) => textoTrioGrafica(n, z, reemplazo) };
 }
 
-export async function correrGraficaDiaSiguiente(opts: { simular?: boolean } = {}): Promise<{ enviados: string[]; fallidos: number; pieza?: string; candidatos?: number }> {
-  const pieza = await piezaDelDia();
+export async function piezaDelDia(): Promise<Pieza | null> {
+  return (await piezaPromo()) ?? piezaTrio();
+}
+
+export async function correrGraficaDiaSiguiente(opts: { simular?: boolean } = {}): Promise<{ enviados: string[]; fallidos: number; pieza?: string; candidatos?: number; brazos?: Record<string, number> }> {
+  const promo = await piezaPromo();
+  const trio = piezaTrio();
   const lista = await candidatosGrafica();
-  if (!pieza) return { enviados: [], fallidos: 0, candidatos: lista.length };
-  if (opts.simular) return { enviados: lista.map((c) => c.nombre ?? c.telefono.slice(-4)), fallidos: 0, pieza: pieza.nombre, candidatos: lista.length };
+  if (!promo && !trio) return { enviados: [], fallidos: 0, candidatos: lista.length };
+  // La prueba A/B (ver brazoGrafica): si falta una de las dos piezas, va la que hay.
+  const elegir = (c: Candidato) => {
+    const brazo = promo && trio ? brazoGrafica(c.telefono, c.anuncio, promo.titulo) : promo ? "promo" : "trio";
+    return { brazo, pieza: (brazo === "promo" ? promo : trio) as Pieza };
+  };
+  const brazos: Record<string, number> = {};
+  for (const c of lista) { const b = elegir(c).brazo; brazos[b] = (brazos[b] ?? 0) + 1; }
+  const nombrePieza = [promo?.nombre, trio?.nombre].filter(Boolean).join(" / ");
+  if (opts.simular) return { enviados: lista.map((c) => c.nombre ?? c.telefono.slice(-4)), fallidos: 0, pieza: nombrePieza, candidatos: lista.length, brazos };
   const enviados: string[] = [];
   let fallidos = 0;
   for (const c of lista) {
+    const { brazo, pieza } = elegir(c);
     const texto = pieza.texto(primerNombre(c.nombre) ?? "", zonaDeLoDicho(c.ultimo));
     const saliente = pieza.url ? { tipo: "imagen" as const, url: pieza.url, pie: texto } : { tipo: "texto" as const, texto };
     if (await enviarSaliente(c.telefono, saliente)) {
-      const id = `graf.${c.telefono}.${Date.now()}`;
+      const id = `graf.${c.telefono}.${Date.now()}.${brazo}`;
       await prisma.$executeRaw`INSERT INTO "WhatsappMensaje" ("id", "telefono", "de", "texto") VALUES (${id}, ${c.telefono}, 'bot', ${`[Foto] ${texto}`})`;
       enviados.push(c.nombre ?? c.telefono.slice(-4));
     } else fallidos++;
     await new Promise((r) => setTimeout(r, 400));
   }
-  return { enviados, fallidos, pieza: pieza.nombre, candidatos: lista.length };
+  return { enviados, fallidos, pieza: nombrePieza, candidatos: lista.length, brazos };
 }
