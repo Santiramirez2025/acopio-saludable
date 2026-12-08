@@ -30,7 +30,7 @@ test("sin IA, el Trío sale con precio, transferencia, link y la ciudad", () => 
 });
 
 test("un combo chico no promete envío sin cargo, y sin precio no hay texto", () => {
-  const chico = { ...trio, precio: 15000 };
+  const chico = { ...trio, slug: "combo-chico", precio: 15000 };
   const t = textoComboSinIA({ combo: chico, conTransferencia: null, nombre: null, sinCargoDesde: 20000, sitio: "https://x", pesos })!;
   assert.match(t, /^¡Hola! /);
   assert.doesNotMatch(t, /sin cargo|transferencia/);
@@ -72,4 +72,14 @@ test("sin IA, los anuncios de 3 kilos a $24.000 son el Trío (Cris y María Clau
   assert.equal(anuncioDelTrio("Despensa de 4 kilos a $35.268"), false);
   assert.equal(anuncioDelTrio("La ves antes de pagar · Carlos Paz"), false);
   assert.equal(anuncioDelTrio(""), false);
+});
+
+test("8/12: sin IA el Trío sale al precio del anuncio ($24.000) aunque la web diga $30.000", () => {
+  const web = { ...trio, precio: 30000 };
+  const t = textoComboSinIA({ combo: web, conTransferencia: null, nombre: "Silvia", sinCargoDesde: 20000, envioZona: 3000, sitio: "https://www.acopiosaludable.com", pesos })!;
+  assert.match(t, /: \$24\.000\./);
+  assert.doesNotMatch(t, /30\.000/);
+  assert.match(t, /envío \$3\.000/);
+  const q = textoQueTraeSinIA({ combo: web, nombre: null, pesos })!;
+  assert.match(q, /\$24\.000 en total/);
 });
