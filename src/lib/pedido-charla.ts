@@ -1,5 +1,6 @@
 // El pedido que se arma charlando: lo nuevo se suma a lo guardado y la zona ya dicha se reutiliza. Puro.
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
+import { vecinaNombrada } from "./envios/vecinas";
 /** Suma lo nuevo a lo guardado: la misma cosa pisa la cantidad, el resto queda. */
 export function sumarLineas(previas: { tipo: "producto" | "combo"; id: string; cantidad: number }[], nuevas: { tipo: "producto" | "combo"; id: string; cantidad: number }[]) {
   const out = previas.map((l) => ({ ...l }));
@@ -70,6 +71,24 @@ export function envioCotizadoEnCharla(historial: { de: "yo" | "acopio"; texto: s
     const m = h.texto.match(/\benv[ií]o(?: a [^:\n(]{2,40})?:? \(?\$ ?(\d{1,3}(?:\.\d{3})+|\d{3,6})\)?/i);
     if (m) return Number(m[1].replace(/\./g, ""));
     if (/env[ií]o sin cargo|va sin cargo|sin costo de env[ií]o/i.test(h.texto)) return 0;
+  }
+  return null;
+}
+
+/**
+ * 8/12 (Gloria, AS-00241): tocó «Carlos Paz y zona», el bot le cotizó «Envío a Carlos Paz: $ 3.000», ella escribió
+ * «Bialet Masse», el bot le dijo «A Bialet Massé el envío son $5.000, total $33.900», y con la dirección el pedido salió
+ * a Carlos Paz con $3.000 ($31.900): el cierre solo mira el botón y la línea «Envío a X:». La última localidad que
+ * nombró el cliente, si es una vecina con cargo (Bialet, Tanti, Icho Cruz…). null si lo último que nombró es Carlos Paz
+ * o no nombró ninguna. Las calles con nombre de lugar («esq. Tanti 450») no cuentan. Puro.
+ */
+export function vecinaQueDijoElCliente(historial: { de: "yo" | "acopio"; texto: string }[], textoActual = ""): { lugar: string; cargo: number } | null {
+  const delCliente = [...historial.filter((h) => h.de === "yo").map((h) => h.texto), textoActual].filter(Boolean).reverse();
+  for (const crudo of delCliente) {
+    const t = sinCallesConNombreDeLugar(crudo);
+    if (/\b(villa )?carlos paz\b|\bvcp\b/i.test(t)) return null;
+    const v = vecinaNombrada(t);
+    if (v) return v;
   }
   return null;
 }
