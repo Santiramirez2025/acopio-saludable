@@ -1,4 +1,4 @@
-import { hayViajeCordoba, SIN_VIAJE_CORDOBA } from "./cordoba-viaje";
+import { proximoViajeCordoba as proximoViajeCordobaFecha, SIN_VIAJE_CORDOBA } from "./cordoba-viaje";
 
 // Reparto propio en Carlos Paz y la zona (regla de Santiago, 12/11): sale todos los días a las 16,
 // salvo domingo. Lo que se paga antes de las 15 sale ese mismo día; lo que se paga después, en el reparto siguiente.
@@ -54,12 +54,12 @@ export function proximoRepartoTrasHoy(ahoraMs: number): string {
  */
 /** Próximo viaje a Córdoba (martes y viernes), siempre después de hoy: «el viernes 4/12». Puro. */
 export function proximoViajeCordoba(ahoraMs: number): string {
-  const local = new Date(ahoraMs - AR_MS);
-  for (let salto = 1; salto <= 14; salto++) {
-    const d = new Date(local.getTime() + salto * 86_400_000);
-    if (hayViajeCordoba(d)) return `${salto === 1 ? "mañana" : "el"} ${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
-  }
-  return "el martes";
+  // 8/12: mismo cálculo que el resto (cordoba-viaje.ts), con los días extra y su corte.
+  const v = proximoViajeCordobaFecha(new Date(ahoraMs));
+  const hoyAr = new Date(ahoraMs - AR_MS);
+  const dias = Math.round((Date.UTC(v.fecha.getUTCFullYear(), v.fecha.getUTCMonth(), v.fecha.getUTCDate()) - Date.UTC(hoyAr.getUTCFullYear(), hoyAr.getUTCMonth(), hoyAr.getUTCDate())) / 86_400_000);
+  const pre = dias === 0 ? "hoy" : dias === 1 ? "mañana" : "el";
+  return `${pre} ${DIAS[v.fecha.getUTCDay()]} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
 }
 
 /** Feriados sin viaje en los próximos 7 días: «El martes 8/12 es feriado: ese día NO hay viaje a Córdoba.» */
@@ -77,7 +77,7 @@ function feriadosViaje(ahoraMs: number): string {
 
 /** 1/12 (Señor Guía, Yofre Norte): el bot le prometió «mañana miércoles» a Córdoba capital. Córdoba va en el viaje. */
 export function notaViajeCordoba(ahoraMs: number): string {
-  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje de los martes y viernes desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}.${feriadosViaje(ahoraMs)} A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje. EXCEPCIÓN, EL KIT REGALO: NO va en el viaje; lo llevamos aparte, de lunes a sábado, a Córdoba y a Carlos Paz. Si ya tiene su pedido del kit, el día es el que dice el pedido o el que le confirmó el sistema en la charla: nunca lo cambies ni le hables del viaje del martes o del viernes. Si pregunta por otro día, decile que se lo llevamos el día que le quede cómodo de lunes a sábado y que el equipo se lo confirma.)`;
+  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje a Córdoba (martes y viernes, más los días extra que se agreguen) desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}.${feriadosViaje(ahoraMs)} A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje. EXCEPCIÓN, EL KIT REGALO: NO va en el viaje; lo llevamos aparte, de lunes a sábado, a Córdoba y a Carlos Paz. Si ya tiene su pedido del kit, el día es el que dice el pedido o el que le confirmó el sistema en la charla: nunca lo cambies ni le hables del viaje del martes o del viernes. Si pregunta por otro día, decile que se lo llevamos el día que le quede cómodo de lunes a sábado y que el equipo se lo confirma.)`;
 }
 
 export function notaRepartoDeHoy(ahoraMs: number): string {

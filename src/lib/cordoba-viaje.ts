@@ -18,10 +18,22 @@ export const DIAS_VIAJE_CORDOBA = "martes y viernes";
  */
 export const SIN_VIAJE_CORDOBA = new Set<string>(["2026-12-08"]);
 
+/**
+ * Días EXTRA con viaje a Córdoba (AAAA-MM-DD). 8/12 20:39 (Santiago, campaña nueva en Córdoba): «todo lo que entre esta
+ * noche puede ir para mañana; para cerrar ventas prometemos, después lo arreglamos si no podemos ir por un solo envío;
+ * la prioridad es cerrar». En estos días el corte es a las 14 del mismo día («los que contesten que lo quieren mañana tienen hasta las 14»).
+ */
+/** día → desde cuándo se ofrece (los pedidos anteriores ya tenían su día). */
+export const VIAJE_EXTRA_CORDOBA: Record<string, string> = { "2026-12-09": "2026-12-08T23:30:00Z" };
+
+const extraVigente = (dia: string, ahora: Date) => !!VIAJE_EXTRA_CORDOBA[dia] && ahora.getTime() >= Date.parse(VIAJE_EXTRA_CORDOBA[dia]);
+
 /** Hay viaje a Córdoba ese día (fecha con la hora de Argentina en campos UTC). */
-export function hayViajeCordoba(f: Date): boolean {
+export function hayViajeCordoba(f: Date, ahora = new Date()): boolean {
   const dow = f.getUTCDay();
-  return (dow === 2 || dow === 5) && !SIN_VIAJE_CORDOBA.has(f.toISOString().slice(0, 10));
+  const dia = f.toISOString().slice(0, 10);
+  if (extraVigente(dia, ahora)) return true;
+  return (dow === 2 || dow === 5) && !SIN_VIAJE_CORDOBA.has(dia);
 }
 
 /**
@@ -39,15 +51,18 @@ export function barrioPagoAntes(texto: string, lista: string[] = BARRIOS_PAGO_AN
 }
 
 /** Próximo viaje (martes o viernes) desde ahora en Argentina, con corte a las 20 del día anterior. */
-export function proximoViajeCordoba(ahora = new Date()): { dia: "martes" | "viernes"; fecha: Date } {
+const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+export function proximoViajeCordoba(ahora = new Date()): { dia: string; fecha: Date } {
   const ar = new Date(ahora.getTime() - 3 * 3600_000); // hora Argentina en campos UTC
-  for (let d = 1; d <= 15; d++) {
+  for (let d = 0; d <= 15; d++) {
     const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
     const dow = f.getUTCDay();
-    if (!hayViajeCordoba(f)) continue;
+    if (!hayViajeCordoba(f, ahora)) continue;
     // Corte: el día anterior a las 20 h.
-    const corte = new Date(f.getTime() - 4 * 3600_000); // 20:00 del día anterior (hora AR en campos UTC)
-    if (ar.getTime() <= corte.getTime()) return { dia: dow === 2 ? "martes" : "viernes", fecha: f };
+    const extra = extraVigente(f.toISOString().slice(0, 10), ahora);
+    const corte = new Date(f.getTime() + (extra ? 14 * 3600_000 : -4 * 3600_000)); // 20:00 del día anterior (en días extra, hasta las 14 del mismo día)
+    if (ar.getTime() <= corte.getTime()) return { dia: NOMBRE_DIA[dow], fecha: f };
   }
   return { dia: "martes", fecha: ar };
 }
