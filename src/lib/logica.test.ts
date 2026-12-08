@@ -2158,6 +2158,12 @@ test("promo semanal: baja de promos y vigencia", async () => {
   assert.ok(p.pideNoPromos("No me manden promos"));
   assert.ok(p.pideNoPromos("por favor no me manden más ofertas"));
   assert.ok(!p.pideNoPromos("No, mandame la promo de nuez"));
+  // 8/12 (seguridad): otras formas de pedir la baja también cortan las promos.
+  for (const t of ["Stop", "baja", "Dame de baja", "No me escriban más", "dejen de mandarme mensajes", "No quiero recibir más publicidad",
+    "por favor no me envíen más mensajes", "Paren de enviarme promociones", "Ya les dije, dejen de escribirme"]) assert.ok(p.pideNoPromos(t), t);
+  // …y un pedido normal no.
+  for (const t of ["No me manden más de 2 kg", "no quiero recibir el pedido el martes", "dame 1 kg de nuez", "Bajá el precio?",
+    "No me mandaste el mensaje con el total", "mandame la promo"]) assert.ok(!p.pideNoPromos(t), t);
   const hoy = new Date("2026-11-26T14:40:00Z");
   const base = { titulo: "x", contexto: "y", imagen: "https://a/b.jpg", hasta: "2026-11-29" };
   assert.ok(p.promoVigente({ ...base, creada: "2026-11-25T20:00:00Z" }, hoy));

@@ -204,7 +204,16 @@ export async function bajaDePromos(telefono: string): Promise<void> {
 }
 
 export function pideNoPromos(texto: string): boolean {
-  return /^\s*no me manden (m[aá]s )?promos\s*$/i.test(texto) || /\b(no me (manden|mandes|env[ií]en) (m[aá]s )?(promos|promociones|ofertas))\b/i.test(texto);
+  // 8/12 (Rodri, seguridad y datos personales): un pedido de no recibir publicidad se respeta siempre (Ley 25.326, art. 27,
+  // y las reglas de WhatsApp Business: ignorar una baja trae bloqueos y denuncias que bajan la calidad del número).
+  // Antes solo se entendía «no me manden promos/ofertas»; «no me escriban más», «dejen de mandarme mensajes», «no quiero
+  // recibir publicidad», «stop» o «dame de baja» seguían recibiendo la promo. Solo corta las promos: si escribe, se lo atiende.
+  const MARKETING = "(promos?|promociones|ofertas|publicidad(es)?|mensajes|propagandas?|cadenas)";
+  if (/^\s*(stop|baja|dame de baja|darme de baja|quiero darme de baja|no me escriban m[aá]s|no me escribas m[aá]s)\s*[.!]*\s*$/i.test(texto)) return true;
+  if (new RegExp(`\\bno me (manden|mandes|env[ií]en|env[ií]es) (m[aá]s )?${MARKETING}\\b`, "i").test(texto)) return true;
+  if (new RegExp(`\\bno quiero (recibir |que me manden |que me env[ií]en )(m[aá]s )?${MARKETING}\\b`, "i").test(texto)) return true;
+  if (new RegExp(`\\b(dejen|dej[aá]|paren|par[aá]) de (mandar(me)?|enviar(me)?) ${MARKETING}\\b`, "i").test(texto)) return true;
+  return /\bno me escriban m[aá]s\b|\bdejen de escribirme\b/i.test(texto);
 }
 
 /**
