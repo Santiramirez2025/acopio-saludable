@@ -31,6 +31,17 @@ export function montoTransferenciaAlRecibir(c: { subtotal: number; base: number;
   return Math.min(calculado, c.total);
 }
 
+/**
+ * 8/12 (Gloria, AS-00241: «lo pagás ahí $31.900… si preferís pagarlo antes por transferencia, te queda en $37.500»):
+ * el cierre calculaba «pagando antes» sobre el subtotal de lista (el Trío a $30.000 de la web) sin restar el respeto del
+ * Trío a $24.000. Lo que paga si transfiere antes, sobre el pedido real; null si no le conviene (nunca más que al recibir).
+ */
+export function montoPagandoAntes(c: { subtotal: number; base: number; baseConDescuento: number; envio: number; descuento: number; total: number }): number | null {
+  if (!(c.base > 0) || !(c.baseConDescuento < c.base)) return null;
+  const monto = Math.round(montoTransferenciaAlRecibir(c) / 100) * 100;
+  return monto < c.total ? monto : null;
+}
+
 /** «Te transfiero» en la zona: se paga por transferencia cuando llega, sin alias ahora. */
 export function textoTransferirAlRecibir(c: { quien: string; monto: string; pedido: string }): string {
   return `Dale${c.quien}, lo pagás por transferencia cuando te lo llevamos: ${c.monto} (pedido ${c.pedido}). En el momento te pasamos el alias, no hace falta que transfieras antes 🙌`;

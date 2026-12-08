@@ -25,7 +25,7 @@ import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsa
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
-import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde } from "./pedido-charla";
+import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
@@ -65,7 +65,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { sinPerfecto } from "./sin-perfecto";
 import { horaSalidaPactada, textoSalidaReparto } from "./salida-reparto";
-import { montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
+import { montoPagandoAntes, montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
 
 const SALUD =
   "Entiendo, y qué bueno que te estés cuidando 💚 Sobre salud no te puedo aconsejar, eso lo ve mejor tu médico o nutricionista. " +
@@ -279,8 +279,12 @@ async function cerrarVenta(
   // 21/11 (Santiago): «no cobramos más 22mil de ninguna manera». El Trío no tiene precio por transferencia: solo lleva descuento el resto.
   const subA = Number(pedido.subtotal);
   const baseA = baseTransferencia(pedido.items.map((i) => ({ comboSlug: i.comboSlug, importe: Number(i.precioUnitario) * i.cantidad })));
-  const antes = medio === "AL_RECIBIR" && baseA > 0 ? subA - baseA + (precioTransferencia(baseA, cfg.descuentoTransferenciaPct) ?? baseA) : null;
-  const ahorroAntes = antes && antes < subA ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(Math.round((antes + Number(pedido.envioCobrado)) / 100) * 100)}: decime y te paso el alias` : "";
+  // 8/12 (Gloria, AS-00241): sobre el pedido real (con el Trío respetado a $24.000), nunca más caro que al recibir.
+  const antes =
+    medio === "AL_RECIBIR"
+      ? montoPagandoAntes({ subtotal: subA, base: baseA, baseConDescuento: precioTransferencia(baseA, cfg.descuentoTransferenciaPct) ?? baseA, envio: Number(pedido.envioCobrado), descuento: Number(pedido.descuento), total: Number(pedido.total) })
+      : null;
+  const ahorroAntes = antes ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(antes)}: decime y te paso el alias` : "";
   // 2/12: Córdoba Capital no sale en el reparto de las 16: va en el viaje a Córdoba (martes y viernes). No se le promete
   // el envío de $6.000 por transferir: el pedido ya quedó con $9.000 y el alias cobraría ese total (no otro número).
   const viajeCba = medio === "AL_RECIBIR" && envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordoba(new Date()) : null;
@@ -773,10 +777,13 @@ export async function atender(e: Entrada): Promise<void> {
       const lugarCap = esCapital(ultimoEnvio) ? String(ultimoEnvio) : esCapital(lugarCharla) ? String(lugarCharla) : "Córdoba Capital";
       return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
     }
-    const lugarPR = ultimoEnvio ?? lugarCharla ?? "Villa Carlos Paz";
+    // 8/12 (Gloria, AS-00241): si después del botón «Carlos Paz y zona» escribió «Bialet Masse», vale Bialet ($5.000).
+    const vecinaPR = vecinaQueDijoElCliente(histRecibir, texto);
+    const lugarPR0 = ultimoEnvio ?? lugarCharla ?? "Villa Carlos Paz";
+    const lugarPR = vecinaPR && vecinaPR.cargo > cargoVecinaPorLugar(lugarPR0) ? vecinaPR.lugar : lugarPR0;
     // Sin lugar dicho, vale el envío que ya le cotizamos en la charla (Bialet, Tanti…): no se le promete «sin cargo» después de cotizarle $3.000.
     // 28/11 (Carlos, AS-193): sin lugar dicho, «Villa Carlos Paz» por defecto tapaba el «Cabalango» de la dirección ($3.000 en vez de $4.000).
-    const cargoPR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarCharla ? `${lugarPR} ${direccion ?? ""}` : (direccion ?? lugarPR)), ultimoEnvio || lugarCharla ? 0 : (envioCotizadoEnCharla(histRecibir) ?? 0));
+    const cargoPR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarCharla ? `${lugarPR} ${direccion ?? ""}` : (direccion ?? lugarPR)), ultimoEnvio || lugarCharla ? 0 : (envioCotizadoEnCharla(histRecibir) ?? 0), vecinaPR?.cargo ?? 0);
     return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoPR, lugar: lugarPR }, direccion || undefined);
   }
 
@@ -813,8 +820,11 @@ export async function atender(e: Entrada): Promise<void> {
           return cerrarVenta(e.clave, e.nombre, "TRANSFERENCIA", guardado, { costo: ENVIO_CORDOBA_TRANSFERENCIA, lugar: lugarCap }, direccion || undefined);
         return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
       }
-      const lugarAR = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";
-      const cargoAR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarHist ? lugarAR : (direccion ?? lugarAR)), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0));
+      // 8/12 (Gloria, AS-00241): botón «Carlos Paz y zona», después «Bialet Masse» y la dirección → Bialet, $5.000 (no $3.000).
+      const vecinaAR = vecinaQueDijoElCliente(hist, texto);
+      const lugarAR0 = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";
+      const lugarAR = vecinaAR && vecinaAR.cargo > cargoVecinaPorLugar(lugarAR0) ? vecinaAR.lugar : lugarAR0;
+      const cargoAR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarHist ? lugarAR : (direccion ?? lugarAR)), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0), vecinaAR?.cargo ?? 0);
       return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoAR, lugar: lugarAR }, direccion || undefined);
     }
   }

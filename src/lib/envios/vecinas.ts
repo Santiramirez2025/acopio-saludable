@@ -53,6 +53,25 @@ export function cargoVecinaPorLugar(lugar: string): number {
   return POR_NOMBRE.find(([re]) => re.test(t))?.[1] ?? 0;
 }
 
+const NOMBRES_VECINAS: [RegExp, string][] = [
+  [/\b(villa parque siquiman|parque siquiman|siquiman)\b/, "Parque Siquiman"],
+  [/\b(villa rio icho cruz|icho cruz)\b/, "Icho Cruz"],
+  [/\bbialet( masse)?\b/, "Bialet Massé"],
+  [/\bcuesta blanca\b/, "Cuesta Blanca"],
+  [/\btanti\b/, "Tanti"],
+  [/\bmayu sumaj\b/, "Mayu Sumaj"],
+  [/\btala huasi\b/, "Tala Huasi"],
+  [/\bcabalango\b/, "Cabalango"],
+];
+
+/** La vecina con cargo que nombra un texto («Bialet Masse», «soy de Tanti»), con su nombre de tienda; null si no nombra ninguna o nombra Carlos Paz. */
+export function vecinaNombrada(texto: string): { lugar: string; cargo: number } | null {
+  const cargo = cargoVecinaPorLugar(texto);
+  if (!cargo) return null;
+  const t = sinTildes(texto);
+  return { lugar: NOMBRES_VECINAS.find(([re]) => re.test(t))?.[1] ?? texto.trim().slice(0, 60), cargo };
+}
+
 /** Lo que se cobra en una vecina: el cargo, siempre (sin umbral de pedido grande). */
 export function envioVecina(cargo: number, _subtotal?: number): number {
   return cargo > 0 ? cargo : 0;
