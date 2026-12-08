@@ -273,7 +273,7 @@ async function cerrarVenta(
   const total = pesos(Number(pedido.total));
   // 26/11 (María Ilda, Nancy, Sandra…): «$27.000 con envío sin cargo» con los $3.000 adentro. Manda lo que cobró el pedido.
   const envioPedido = Number(pedido.envioCobrado);
-  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : "más $3.000 de envío si es en Carlos Paz (si es en otra localidad, te confirmo el costo)";
+  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : "más $5.000 de envío si es en Carlos Paz (si es en otra localidad, te confirmo el costo)";
   // 18/11: a Cris (Av. Cárcano, Carlos Paz) le llegó «$22.000 más el envío, que te confirmo» después de que el bot le dijo «sin cargo».
   // 17/11 (Santiago): dos precios según CUÁNDO paga. Al recibir, el de lista; pagando antes por transferencia, con descuento.
   // 21/11 (Santiago): «no cobramos más 22mil de ninguna manera». El Trío no tiene precio por transferencia: solo lleva descuento el resto.
@@ -1256,7 +1256,7 @@ export async function pensar(c: {
   // 29/11 (Santiago): en ciertos barrios de Córdoba no se va a cobrar a la puerta: ahí se pide la transferencia antes.
   const barrioAntes = barrioPagoAntes([c.texto, ...c.historial.filter((h) => h.de === "yo").slice(-8).map((h) => h.texto)].join(" \n "));
   const cobroTxt = barrioAntes
-    ? `<cobro>En ${barrioAntes} el pedido se paga ANTES por transferencia (no se cobra en la puerta). Decilo amable y sin explicar el motivo: «para tu zona lo coordinamos con el pago por transferencia antes del viaje», con el envío de $6.000, y pasale alias y monto. No ofrezcas pagar al recibir.</cobro>\n`
+    ? `<cobro>En ${barrioAntes} el pedido se paga ANTES por transferencia (no se cobra en la puerta). Decilo amable y sin explicar el motivo: «para tu zona lo coordinamos con el pago por transferencia antes del viaje», con el envío de $10.900, y pasale alias y monto. No ofrezcas pagar al recibir.</cobro>\n`
     : "";
   const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).

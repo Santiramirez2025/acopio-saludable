@@ -13,7 +13,7 @@ test("28/11 Carlos AS-193: «Si, lo pago cuando llegue, calle el aromo 47 Cabala
   const dir = soloDireccion(sinFrasePago(texto));
   assert.equal(dir, "calle el aromo 47 Cabalango");
   // Con la dirección sola (sin «Villa Carlos Paz» por defecto delante) sale el cargo de Cabalango.
-  assert.equal(cargoVecinaPorLugar(dir), 5000);
+  assert.equal(cargoVecinaPorLugar(dir), 7000);
   assert.equal(cargoVecinaPorLugar(`Villa Carlos Paz ${dir}`), 0);
 });
 

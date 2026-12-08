@@ -11,7 +11,7 @@ test("3/12: la respuesta a comentarios cotiza el Trío de la mañana a $24.000, 
   assert.match(t, /\$\s?24\.000/);
   assert.doesNotMatch(t, /30\.000/);
   assert.doesNotMatch(t, /transferencia|pagando antes/i);
-  assert.match(t, /\$3\.000 de envío/);
+  assert.match(t, /\$5\.000 de envío/);
   assert.match(t, /pagás al recibir/);
 });
 

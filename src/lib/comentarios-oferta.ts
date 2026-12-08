@@ -20,5 +20,5 @@ type ComboOferta = {
 export function ofertaTrioComentario(trio: ComboOferta | null | undefined): string | null {
   if (!trio || trio.slug !== TRIO_COMENTARIOS || !(trio.precio > 0)) return null;
   const trae = trio.items.map((i) => renglonCombo(i.producto, i.cantidad)).join(", ");
-  return `El Trío son 3 kg (${trae}): ${pesos(Math.round(trio.precio))}, más $3.000 de envío en Carlos Paz y la zona; lo pagás al recibir. A otras ciudades va por correo y se paga antes.`;
+  return `El Trío son 3 kg (${trae}): ${pesos(Math.round(trio.precio))}, más $5.000 de envío en Carlos Paz; lo pagás al recibir. A otras ciudades va por correo y se paga antes.`;
 }

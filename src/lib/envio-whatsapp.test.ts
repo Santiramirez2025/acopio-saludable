@@ -13,8 +13,9 @@ test("un 0 viejo del bot en la zona no regala el envío: se cobra el de la zona"
   assert.equal(r.retiro, false);
 });
 
-test("Córdoba: $6.000 si transfiere, $9.000 al recibir; correo: lo que se cotizó", () => {
-  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 9000, medioPago: "TRANSFERENCIA" }).envio, 6000);
+test("Córdoba: $10.900 pague como pague (8/12); un $9.000 ya cotizado se respeta; correo: lo que se cotizó", () => {
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 10900, medioPago: "TRANSFERENCIA" }).envio, 10900);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 10900, medioPago: "AL_RECIBIR" }).envio, 10900);
   assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 9000, medioPago: "AL_RECIBIR" }).envio, 9000);
   const correo = envioPedidoWhatsapp({ zonaPropia: false, capital: false, envioZona: 0, costo: 15500, medioPago: "TRANSFERENCIA" });
   assert.deepEqual(correo, { envio: 15500, propia: false, retiro: false });

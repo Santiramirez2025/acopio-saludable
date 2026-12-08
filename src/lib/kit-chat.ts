@@ -20,7 +20,7 @@ import type { Saliente } from "./whatsapp-interactivo";
 
 export const ID_KIT = "kit|";
 export const CODIGO_KIT = "KIT-REGALO";
-export const ENVIO_KIT_VCP = 3000;
+export const ENVIO_KIT_VCP = 5000;
 /** Lo que pesa armado: 10 kg de mercadería, la balanza y el packaging. */
 export const PESO_KIT_G = 12000;
 
@@ -138,7 +138,7 @@ export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string
  * venta): a Cosquín el kit va en reparto propio, $10.000 de envío, y se paga al recibir. Lo demás a Cosquín sigue
  * por correo, cotizado solo.
  */
-export const ENVIO_KIT_COSQUIN = 10_000;
+export const ENVIO_KIT_COSQUIN = 13_000;
 export const esCosquin = (t: string) => /\bcosquin\b/.test(sinAcento(t ?? ""));
 
 const VECINAS = ["Cosquín", "Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];

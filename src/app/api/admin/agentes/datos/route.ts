@@ -193,6 +193,16 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!(await esAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const b = (await req.json().catch(() => ({}))) as { accion?: string; id?: number; estado?: string; nota?: string; notas?: string; silencioso?: boolean; producto?: string; presentacion?: string; cantidad?: number; precio?: number; costo?: number; total?: number; quitar?: boolean };
+  // 8/12: envíos de la zona propia (lo mismo que el panel → Configuración y Envíos), para que los agentes los cambien
+  // cuando Santiago lo pide. { accion: "envios", carlosPaz?: 5000, cordoba?: 10900 }
+  if (b.accion === "envios") {
+    const e = b as unknown as { carlosPaz?: number; cordoba?: number };
+    const cp = Number(e.carlosPaz), cba = Number(e.cordoba);
+    if (cp > 0 && cp < 20000) await prisma.$executeRaw`UPDATE "Setting" SET "envioBajoMinimo" = ${cp} WHERE "id" = 1`;
+    if (cba > 0 && cba < 40000) await prisma.$executeRaw`UPDATE "Setting" SET "tablaEnvios" = jsonb_set("tablaEnvios"::jsonb, '{propiaPaga,precio}', to_jsonb(${cba}::int)) WHERE "id" = 1 AND "tablaEnvios"::jsonb ? 'propiaPaga'`;
+    const r = await prisma.$queryRaw<{ cp: unknown; tabla: unknown }[]>`SELECT "envioBajoMinimo" AS cp, "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
+    return NextResponse.json({ ok: true, carlosPaz: n(r[0]?.cp), propiaPaga: (r[0]?.tabla as { propiaPaga?: unknown } | null)?.propiaPaga ?? null });
+  }
   // Pedido cotizado a mano (Sara, 29/10: cacao Alzol y pasas rubias sin código): el panel quedaba $22.100 abajo.
   if (b.accion === "item" || b.accion === "total") {
     const id = Number(b.id);

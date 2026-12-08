@@ -47,9 +47,9 @@ test("kit: botones y estado van y vuelven", () => {
 
 test("kit: las cuentas no pierden plata", () => {
   const vcp = cuentasKitChat({ zona: "vcp", caja: false });
-  assert.deepEqual([vcp.subtotal, vcp.envio, vcp.total], [99000, 3000, 102000]);
+  assert.deepEqual([vcp.subtotal, vcp.envio, vcp.total], [99000, 5000, 104000]);
   const cba = cuentasKitChat({ zona: "cba", caja: true });
-  assert.deepEqual([cba.subtotal, cba.envio, cba.total], [104000, 9000, 113000]);
+  assert.deepEqual([cba.subtotal, cba.envio, cba.total], [104000, 10900, 114900]);
   assert.ok(vcp.costo > 65000 && vcp.costo < 80000, String(vcp.costo));
   assert.ok(vcp.subtotal - vcp.costo > 20000);
   assert.ok(cba.costo - vcp.costo < 5000); // la caja deja margen
@@ -91,11 +91,11 @@ test("kit: todo lo que sale respeta los topes de WhatsApp", () => {
 test("kit: el presupuesto dice el total y el día; nunca un nombre propio ni proveedor", () => {
   const b = planPresupuestoKit("vcp", ms("2026-12-04T02:30:00Z")).find((s) => s.tipo === "botones");
   assert.ok(b && b.tipo === "botones");
-  assert.match(b.cuerpo, /Total: \$\s?102\.000/);
+  assert.match(b.cuerpo, /Total: \$\s?104\.000/);
   assert.match(b.cuerpo, /mañana viernes 4\/12 desde las 16/);
   const todo = [...planPresentaKit(null), ...planPresupuestoKit("cba"), ...planTraeKit(null), ...planOtraCiudadKit()].map((s) => JSON.stringify(s)).join(" ") + textoPideDireccionKit({ zona: "cba", caja: true }) + notasKit({ zona: "vcp", caja: false });
   assert.ok(!/santiago|granja|marcilli|nico\b/i.test(todo));
-  assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /113\.000/);
+  assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /114\.900/);
 });
 
 test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () => {
@@ -108,10 +108,10 @@ test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () 
   // Vecina con cargo: el presupuesto dice su envío y su nombre.
   const b = planPresupuestoKit("vcp", Date.now(), "soy de Tanti").find((s) => s.tipo === "botones");
   assert.ok(b && b.tipo === "botones");
-  assert.match(b.cuerpo, /Envío a Tanti: \$\s?7\.000/);
-  assert.match(b.cuerpo, /Total: \$\s?106\.000/);
-  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 7000);
-  assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 9000);
+  assert.match(b.cuerpo, /Envío a Tanti: \$\s?10\.000/);
+  assert.match(b.cuerpo, /Total: \$\s?109\.000/);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 10000);
+  assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 10900);
 });
 
 test("kit: la zona ya cotizada se lee de la charla", () => {
@@ -160,13 +160,13 @@ test("kit: una despedida no es un sí", () => {
   for (const t of ["lo quiero, gracias", "dale lo quiero"]) assert.ok(quiereElKit(t), t);
 });
 
-test("kit: Cosquín va en reparto propio a $10.000 (5/12, Pochi)", () => {
+test("kit: Cosquín va en reparto propio a $13.000 (5/12, Pochi; 8/12 sube)", () => {
   assert.equal(zonaKitDeTexto("Calle cordoba 1428 Alto Mieres cosquin"), "vcp");
-  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").envio, 10000);
-  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").total, 109000);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").envio, 13000);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Cosquín").total, 112000);
   assert.deepEqual(leerToqueKit("kit|zona|cosquin"), { paso: "zona", zona: "vcp", lugar: "Cosquín" });
   const b = planPresupuestoKit("vcp", Date.now(), "Cosquín").find((x) => x.tipo === "botones");
-  assert.ok(b && b.tipo === "botones" && /Envío a Cosquín: \$\s?10\.000/.test(b.cuerpo) && /109\.000/.test(b.cuerpo));
+  assert.ok(b && b.tipo === "botones" && /Envío a Cosquín: \$\s?13\.000/.test(b.cuerpo) && /112\.000/.test(b.cuerpo));
   assert.deepEqual(zonaKitDelHistorial([{ de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Cosquín: $10.000" }]), { zona: "vcp", lugar: "Cosquín" });
   const o = planOtraCiudadKit()[0];
   assert.ok(o.tipo === "botones" && o.botones.length <= 3 && o.botones.every((x) => x.titulo.length <= 20));
