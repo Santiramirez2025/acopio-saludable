@@ -47,3 +47,21 @@ export function textoTrioGrafica(nombre: string, zona: Zona, reemplazo: string |
 export function textoPromoGrafica(nombre: string, titulo: string, zona: Zona): string {
   return `¡Hola${nombre ? ` ${nombre}` : ""}! Te escribe Nico, de Acopio 🙂 Te dejo la promo de la semana: ${titulo}. ${entregaSegunZona(zona)}${zona ? " ¿Te guardo uno?" : ""}`;
 }
+
+// 8/12 (Martín): en 7 días la gráfica salió 110 veces con la promo de la semana (el Kit Regalo de $99.000): 20
+// contestaron y 0 compraron. 63 de esas 110 personas venían de un anuncio del Trío de $24.000 (saltar a un producto
+// 4 veces más caro) y 40 de un anuncio del mismo Kit (se les repetía lo que ya no compraron). Con el Trío salió 7
+// veces y contestaron las 7. Prueba controlada, una sola variable (qué pieza va):
+// - Quien vino de un anuncio del Kit y la promo es el Kit: va el Trío (no se le repite lo que ya no compró).
+// - El resto se reparte por el último dígito del teléfono: par → Trío, impar → promo de la semana.
+// El brazo queda en el id del mensaje (graf.<tel>.<ts>.<brazo>) para medir respuestas y compras a 72 h.
+const ES_KIT = /\bkit\b|99\.000|regal[aá] un negocio|se paga solo/i;
+
+export type Brazo = "trio" | "promo" | "trio-kit";
+
+export function brazoGrafica(telefono: string, anuncio: string | null | undefined, tituloPromo: string | null | undefined): Brazo {
+  if (!tituloPromo) return "trio";
+  if (ES_KIT.test(anuncio ?? "") && ES_KIT.test(tituloPromo)) return "trio-kit";
+  const ultimo = Number((telefono.match(/\d(?=\D*$)/) ?? ["1"])[0]);
+  return ultimo % 2 === 0 ? "trio" : "promo";
+}
