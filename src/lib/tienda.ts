@@ -1,3 +1,4 @@
+import { PRECIO_CHAT } from "./precio-chat";
 // Capa de lectura de la tienda pública. Nada de lo que sale de acá incluye el costo.
 
 import { queTraeMix } from "./mix-composicion";
@@ -101,6 +102,10 @@ export function comboVigente(c: Combo, ahora = new Date()): boolean {
 export function aComboTienda(c: ComboConItems, margenMinimoPct: number, reglas: ReglasPrecio = {}): ComboTienda {
   const lineas = c.items.map((i) => ({ precio: precioVenta(Number(i.product.precioPublico), reglas.recargoPrecioPct ?? 0), costo: Number(i.product.costo), cantidad: i.cantidad }));
   const calc = calcularCombo(lineas, Number(c.descuentoPct), margenMinimoPct);
+  // 8/12 (Santiago: «no puede decir un precio en un lado y otro en el otro»): el Trío vale lo mismo en la web que en
+  // el chat y el anuncio ($24.000). La web mostraba $30.000.
+  const fijo = PRECIO_CHAT[c.slug];
+  if (fijo) calc.precioCombo = fijo;
   return {
     slug: c.slug,
     nombre: c.nombre,
