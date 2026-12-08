@@ -58,6 +58,7 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
+import { esperaRafagaMs, ESPERA_MEDIO_MS } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
@@ -74,7 +75,6 @@ const SALUD =
 const DERIVADO = "Dale, ya le paso tu mensaje al equipo y te escribimos por acá en un rato 🙌";
 
 // Un identificador no va entero a los logs: con los últimos cuatro alcanza para seguir una charla.
-const ESPERA_RAFAGA_MS = 4000;
 
 export const cola = (n: string) => `…${n.slice(-4)}`;
 
@@ -659,7 +659,7 @@ export async function atender(e: Entrada): Promise<void> {
   // comprobante, la dirección, el audio) ya se hizo; ahora se espera un momento y, si entró otro mensaje
   // después de este, contesta ese (que ve todo en el historial) y este se calla.
   if (e.texto === null) {
-    await new Promise((r) => setTimeout(r, 4000));
+    await new Promise((r) => setTimeout(r, ESPERA_MEDIO_MS));
     const masNuevo = await ultimoDelCliente(e.clave).catch(() => null);
     if (masNuevo && masNuevo !== e.idMensaje) {
       console.log("chat: llegó otro mensaje enseguida, contesta ese", cola(e.clave));
@@ -724,7 +724,7 @@ export async function atender(e: Entrada): Promise<void> {
   // si llegó otro mensaje después de este, se deja que conteste ese, que ya ve toda la ráfaga.
   // Antes se contestaba cada uno por separado: tres respuestas casi iguales seguidas, como un robot.
   if (!e.toque) {
-    await new Promise((r) => setTimeout(r, ESPERA_RAFAGA_MS));
+    await new Promise((r) => setTimeout(r, esperaRafagaMs(texto)));
     const ultimo = await ultimoDelCliente(e.clave);
     if (ultimo && ultimo !== e.idMensaje) {
       console.log("chat: llegó otro después, contesta ese", cola(e.clave));
