@@ -822,8 +822,12 @@ export async function atender(e: Entrada): Promise<void> {
       }
       // 8/12 (Gloria, AS-00241): botón «Carlos Paz y zona», después «Bialet Masse» y la dirección → Bialet, $5.000 (no $3.000).
       const vecinaAR = vecinaQueDijoElCliente(hist, texto);
-      const lugarAR0 = ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz";
-      const lugarAR = vecinaAR && vecinaAR.cargo > cargoVecinaPorLugar(lugarAR0) ? vecinaAR.lugar : lugarAR0;
+      // 8/12 (Roxi, AS-00243): dijo «San Antonio de Arredondo» y el pedido quedó «Villa Carlos Paz»: el cadete no sabía a dónde ir.
+      const dijoSanAntonio = [...hist.filter((h) => h.de === "yo").map((h) => h.texto), texto].some((t) => /san antonio|arredondo/i.test(t));
+      const lugarAR0 = ultimoEnvio && !/carlos paz/i.test(ultimoEnvio) ? ultimoEnvio : dijoSanAntonio ? "San Antonio de Arredondo" : (ultimoEnvio ?? lugarHist ?? "Villa Carlos Paz");
+      // 8/12 (Roxi, AS-00243): escribió «San Antonio de Arredondo» (mismo $3.000) y el pedido quedó como «Villa Carlos Paz»:
+      // la localidad que nombró el cliente va al pedido aunque el envío cueste lo mismo.
+      const lugarAR = vecinaAR && (vecinaAR.cargo > cargoVecinaPorLugar(lugarAR0) || /carlos paz/i.test(lugarAR0)) ? vecinaAR.lugar : lugarAR0;
       const cargoAR = Math.max(cargoVecinaPorLugar(ultimoEnvio || lugarHist ? lugarAR : (direccion ?? lugarAR)), ultimoEnvio || lugarHist ? 0 : (envioCotizadoEnCharla(hist) ?? 0), vecinaAR?.cargo ?? 0);
       return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoAR, lugar: lugarAR }, direccion || undefined);
     }

@@ -108,9 +108,9 @@ test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () 
   // Vecina con cargo: el presupuesto dice su envío y su nombre.
   const b = planPresupuestoKit("vcp", Date.now(), "soy de Tanti").find((s) => s.tipo === "botones");
   assert.ok(b && b.tipo === "botones");
-  assert.match(b.cuerpo, /Envío a Tanti: \$\s?5\.000/);
-  assert.match(b.cuerpo, /Total: \$\s?104\.000/);
-  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 5000);
+  assert.match(b.cuerpo, /Envío a Tanti: \$\s?7\.000/);
+  assert.match(b.cuerpo, /Total: \$\s?106\.000/);
+  assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 7000);
   assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 9000);
 });
 

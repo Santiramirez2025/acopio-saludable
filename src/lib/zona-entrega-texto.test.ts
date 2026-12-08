@@ -1,5 +1,5 @@
 // Regla del 16/11 (Santiago): sin cargo solo en Villa Carlos Paz, San Antonio de Arredondo y Mayu Sumaj;
-// Icho Cruz, Cuesta Blanca y Tala Huasi $ 4.000; Tanti, Cabalango, Bialet Massé y Parque Siquiman $ 5.000.
+// Icho Cruz, Cuesta Blanca y Tala Huasi $ 5.000; Tanti, Cabalango, Bialet Massé y Parque Siquiman $ 7.000.
 // Los textos de la tienda salen de la misma tabla que cobra el chat: si cambia un cargo, cambia el texto.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,8 +18,8 @@ test("zona: cada vecina con cargo de la tienda cobra lo mismo en el chat", () =>
 test("zona: el texto de entrega no promete sin cargo a Icho Cruz ni a Cuesta Blanca", () => {
   const t = sinEsp(textoEntregaZona(regla));
   assert.ok(t.startsWith(`En ${ZONA_SIN_CARGO}, envío $ 3.000 por pedido.`), t);
-  assert.match(t, /Mayu Sumaj, Tala Huasi y Cabalango, \$ 4\.000/);
-  assert.match(t, /Tanti, Cuesta Blanca, Icho Cruz y Bialet Massé, \$ 5\.000/);
+  assert.match(t, /Mayu Sumaj, Tala Huasi y Cabalango, \$ 5\.000/);
+  assert.match(t, /Tanti, Cuesta Blanca, Icho Cruz y Bialet Massé, \$ 7\.000/);
   assert.doesNotMatch(t.split("Al resto de la zona")[0], /Icho Cruz|Cuesta Blanca/);
   assert.equal(sinEsp(textoVecinasConCargo()).split(";").length, 2);
 });
@@ -31,10 +31,10 @@ test("zona: las frases de compra mínima dicen dónde va sin cargo", () => {
 });
 
 test("zona: la descripción de los combos ya no dice «sin cargo en Carlos Paz y sur de Punilla»", () => {
-  const c = { nombre: "Trío de frutos secos", precio: 24000, ahorro: 3300, items: [] };
+  const c = { nombre: "Trío de frutos secos", precio: 25000, ahorro: 3300, items: [] };
   const d = seoCombo(c, 20000).description;
   assert.doesNotMatch(d, /sur de Punilla/);
   assert.doesNotMatch(d, /[Ss]in cargo/);
   assert.match(d, /Entrega en Carlos Paz y la zona/);
-  assert.doesNotMatch(seoCombo({ ...c, precio: 15000 }, 20000).description, /[Ss]in cargo/);
+  assert.doesNotMatch(seoCombo({ ...c, precio: 17000 }, 20000).description, /[Ss]in cargo/);
 });

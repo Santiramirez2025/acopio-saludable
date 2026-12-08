@@ -10,11 +10,11 @@ const charla: { de: "yo" | "acopio"; texto: string }[] = [
   { de: "yo", texto: "Carlos Paz y zona" },
   { de: "acopio", texto: "¡Buenísimo! Envío a Carlos Paz: $ 3.000 con cualquier pedido, y lo pagás al recibir." },
   { de: "yo", texto: "Bialet Masse" },
-  { de: "acopio", texto: "Gracias, Gloria. A Bialet Massé el envío son $5.000, así que el total queda en $33.900. ¿Me pasás calle y número?" },
+  { de: "acopio", texto: "Gracias, Gloria. A Bialet Massé el envío son $7.000, así que el total queda en $33.900. ¿Me pasás calle y número?" },
 ];
 
-test("8/12 Gloria AS-00241: después del botón «Carlos Paz y zona», «Bialet Masse» es lo que vale ($5.000)", () => {
-  assert.deepEqual(vecinaQueDijoElCliente(charla, "Carcano 201 esquina 27 de abril"), { lugar: "Bialet Massé", cargo: 5000 });
+test("8/12 Gloria AS-00241: después del botón «Carlos Paz y zona», «Bialet Masse» es lo que vale ($7.000)", () => {
+  assert.deepEqual(vecinaQueDijoElCliente(charla, "Carcano 201 esquina 27 de abril"), { lugar: "Bialet Massé", cargo: 7000 });
 });
 
 test("8/12: si lo último que nombró es Carlos Paz, no hay vecina (manda Carlos Paz)", () => {
@@ -23,10 +23,10 @@ test("8/12: si lo último que nombró es Carlos Paz, no hay vecina (manda Carlos
   assert.equal(vecinaQueDijoElCliente([{ de: "yo", texto: "Carlos Paz y zona" }], "Carcano 201"), null);
 });
 
-test("8/12: una calle con nombre de vecina no es la localidad; Tala Huasi y Cabalango van a $4.000", () => {
+test("8/12: una calle con nombre de vecina no es la localidad; Tala Huasi y Cabalango van a $5.000", () => {
   assert.equal(vecinaQueDijoElCliente([], "esquina Tanti 450"), null);
-  assert.deepEqual(vecinaQueDijoElCliente([{ de: "yo", texto: "soy de tala huasi" }]), { lugar: "Tala Huasi", cargo: 4000 });
-  assert.deepEqual(vecinaNombrada("Cabalango"), { lugar: "Cabalango", cargo: 4000 });
+  assert.deepEqual(vecinaQueDijoElCliente([{ de: "yo", texto: "soy de tala huasi" }]), { lugar: "Tala Huasi", cargo: 5000 });
+  assert.deepEqual(vecinaNombrada("Cabalango"), { lugar: "Cabalango", cargo: 5000 });
   assert.equal(vecinaNombrada("Villa Carlos Paz"), null);
 });
 

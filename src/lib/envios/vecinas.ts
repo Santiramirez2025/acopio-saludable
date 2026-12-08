@@ -21,8 +21,10 @@
 // 25/11 (Santiago, repartiendo): «en Carlos Paz sí cobramos $3.000, pero Bialet, Parque Siquiman, ya saliendo, eso ya no es
 // Carlos Paz: agregale $1.000 o $2.000 más, que sea $5.000 el envío, siempre que no perdamos la venta».
 // Carlos Paz y San Antonio $3.000 (config); 8 a 14 km $4.000; más de 14 km $5.000. Los pedidos ya tomados quedan como se vendieron.
-export const CARGO_CERCA = 4000;
-export const CARGO_LEJOS = 5000;
+// 8/12 (Santiago: «fijate lo que cobran los cadetes y, sin que afecte tanto la conversión, metele más de envío»):
+// 8 a 14 km $5.000 y más de 14 km $7.000 (antes $4.000 y $5.000).
+export const CARGO_CERCA = 5000;
+export const CARGO_LEJOS = 7000;
 
 // 26/11 (Santiago): «Bialet Massé, Icho Cruz, 5 lucas lo cobramos».
 const POR_CP: Record<string, number> = { "5155": CARGO_LEJOS, "5158": CARGO_LEJOS };
