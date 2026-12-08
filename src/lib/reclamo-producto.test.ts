@@ -47,3 +47,12 @@ test("5/12 (Edith): «no llego con ese monto» es plata, no alguien esperando al
     assert.equal(esperaElPedido(t), true, t);
   }
 });
+
+test("8/12 (Cecilia): «hacemos que no pasó nada» es una frase hecha, no alguien esperando al cadete", () => {
+  for (const t of [
+    "Pero si vos sos distribuidor debes tener tu domicilio quiero pagar lo que cuesta la promoción un peso menos ni un peso más, y si no no importa hacemos que no paso nada",
+    "Bueno no pasa nada, otro día",
+    "Si no se puede no pasó nada",
+  ]) assert.equal(esperaElPedido(t), false, t);
+  for (const t of ["No pasó el cadete", "No pasó nadie y sigo esperando", "No pasó el chico todavía"]) assert.equal(esperaElPedido(t), true, t);
+});
