@@ -585,9 +585,12 @@ export function tieneDireccion(texto: string): boolean {
     .replace(/\b(la|el|los|las) de \d{1,3}\b/g, " ")
     .replace(/\b\d{1,3} ?(mil|lucas|luquitas)\b/g, " ");
   if (sinPrecios !== t && !/\b[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b/.test(sinPrecios) && !/\b(calle|avenida|av\.|esquina|barrio|b°|manzana|lote|depto|departamento|piso)\b/.test(sinPrecios)) return false;
+  // 8/12 (Beatriz Lara, AS-00240): «Noooo.!!!! Esa cantidad no!!! Querría 1 Mix de $ 11.500.- Mas el envío!» se tomó como
+  // domicilio («Querría 1») y se creó un pedido de $132.200 con esa queja como dirección. «Querría 1 mix», «quisiera 2
+  // pasas» son cantidades de producto, no calle y número.
   // La palabra «dirección» sola no es un domicilio: tiene que venir como «mi/la dirección es …» o «dirección: …».
   if (/\b(mi|la) direccion (es|seria)\b|\bdireccion ?:/.test(t) && t.replace(/.*\bdireccion (es|seria)?:? ?/, "").trim().length >= 4) return true;
-  return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?!\.\d{3}\b| ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas|de (?:pasas|mix|datiles|nuez|nueces|almendras|mani|granola|avena|caju|castanas|pistachos|higos|semillas)\b))/.test(t);
+  return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|querria|quisiera|necesito|pido|llevo|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?!\.\d{3}\b| ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas|(?:de )?(?:pasas|mix|datiles|nuez|nueces|almendras|mani|granola|avena|caju|castanas|pistachos|higos|semillas|trios?|combos?|kits?)\b))/.test(t);
 }
 
 /**
