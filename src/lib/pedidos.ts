@@ -19,7 +19,7 @@ import { enviarEmail, escaparHtml } from "./email";
 import { SITIO, urlSitio } from "./sitio";
 import { buscarPagosDelPedido, mpConfigurado } from "./mercadopago";
 import { linkSeguimiento } from "./envios/seguimiento";
-import { AL_RECIBIR_MAX_ABIERTOS_POR_TEL, decisionPagoMp, ErrorPedido, envioQueSeCobra, listaDeCompra, medioPagoWeb, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
+import { AL_RECIBIR_MAX_ABIERTOS_POR_TEL, decisionPagoMp, emailObligatorio, ErrorPedido, envioQueSeCobra, listaDeCompra, medioPagoWeb, NOMBRE_MEDIO, numeroPedido, unirNotas, validarCliente } from "./pedido-calculos";
 import { beneficioRecomendacion } from "./recomendacion-db";
 import { ORDEN_PROVEEDORES, PROVEEDORES, proveedorDe } from "./proveedores";
 
@@ -137,6 +137,7 @@ export async function crearPedido(args: { lineas?: unknown; cliente?: unknown; e
   const opcion = prep.opciones.find((o) => o.id === args.envioOpcionId);
   if (!opcion) throw new ErrorPedido("Esa opción de envío ya no está disponible. Volvé a elegir el envío.");
   const medioPago = medioPagoWeb(args.medioPago, opcion.modalidad, args.mpDisponible);
+  if (emailObligatorio(medioPago) && !cliente.email) throw new ErrorPedido("Para pagar con Mercado Pago necesitamos tu email");
   if (medioPago === "AL_RECIBIR") {
     const fin = telefonoFin(cliente.telefono);
     const abiertos = await prisma.order.findMany({
@@ -319,6 +320,7 @@ function plantilla(titulo: string, cuerpo: string, token: string): string {
 }
 
 async function avisarPedidoRecibido(pedido: Order, cfg: Config) {
+  if (!pedido.email) return; // sin email (opcional desde el 8/12) el aviso va por WhatsApp
   const items = await prisma.orderItem.findMany({ where: { orderId: pedido.id } });
   const filas = items.map((i) => `<li>${i.cantidad} × ${escaparHtml(i.producto)} <span style="color:#78716c">${escaparHtml(i.presentacion)}</span></li>`).join("");
   const pago =
@@ -342,7 +344,7 @@ async function avisarPedidoRecibido(pedido: Order, cfg: Config) {
  */
 export async function avisarDespachado(orderId: number): Promise<boolean> {
   const [pedido, cfg] = await Promise.all([prisma.order.findUnique({ where: { id: orderId } }), leerConfig()]);
-  if (!pedido) return false;
+  if (!pedido?.email) return false;
   const rastreo = linkSeguimiento(cfg.tabla.correo, pedido.tracking);
   const seguimiento = pedido.tracking
     ? `<p>Número de seguimiento: <b>${escaparHtml(pedido.tracking)}</b>${rastreo ? ` · <a href="${rastreo}">seguí tu envío</a>` : ""}</p>`
