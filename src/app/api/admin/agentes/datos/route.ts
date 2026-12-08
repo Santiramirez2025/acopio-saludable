@@ -36,6 +36,33 @@ export async function GET(req: Request) {
     return NextResponse.json({ resumenes, charlas: m.ultimaCuenta, fallo: m.ultimoFallo || undefined });
   }
 
+  // 8/12: qué anuncio trajo ventas de verdad (no solo conversaciones). Por anuncio: charlas que llegaron y pedidos
+  // (no cancelados) de esos teléfonos desde que tocaron el anuncio. ?dias=20
+  if (que === "anuncios") {
+    const dias = Math.min(90, Number(u.get("dias")) || 20);
+    type Fila = { anuncio: string | null; titulo: string | null; charlas: bigint; pedidos: bigint; compradores: bigint; kits: bigint; plata: unknown };
+    const filas: Fila[] = await prisma.$queryRaw<Fila[]>`
+      WITH c AS (
+        SELECT telefono, COALESCE("anuncioId", "primerAnuncioId") AS anuncio, "anuncioTitulo" AS titulo,
+               COALESCE("anuncioFecha", creado) AS desde, right(regexp_replace(telefono, '\D', '', 'g'), 10) AS t10
+        FROM "WhatsappConversacion"
+        WHERE COALESCE("anuncioFecha", creado) > now() - make_interval(days => ${dias})
+          AND COALESCE("anuncioId", "primerAnuncioId") IS NOT NULL
+      ), p AS (
+        SELECT c.anuncio, o.id, o.total, c.telefono,
+               EXISTS (SELECT 1 FROM "OrderItem" i WHERE i."orderId" = o.id AND i.producto ILIKE '%kit%') AS kit
+        FROM c JOIN "Order" o ON right(regexp_replace(o.telefono, '\D', '', 'g'), 10) = c.t10
+          AND o."createdAt" >= c.desde - interval '1 hour' AND o.estado <> 'CANCELADO'
+      )
+      SELECT c.anuncio, max(c.titulo) AS titulo, count(DISTINCT c.telefono) AS charlas,
+             (SELECT count(*) FROM p WHERE p.anuncio = c.anuncio) AS pedidos,
+             (SELECT count(DISTINCT p.telefono) FROM p WHERE p.anuncio = c.anuncio) AS compradores,
+             (SELECT count(*) FROM p WHERE p.anuncio = c.anuncio AND p.kit) AS kits,
+             (SELECT COALESCE(sum(p.total), 0) FROM p WHERE p.anuncio = c.anuncio) AS plata
+      FROM c GROUP BY c.anuncio ORDER BY charlas DESC`;
+    return NextResponse.json({ dias, anuncios: filas.map((f: Fila) => ({ anuncio: f.anuncio, titulo: f.titulo, charlas: Number(f.charlas), pedidos: Number(f.pedidos), compradores: Number(f.compradores), kits: Number(f.kits), plata: n(f.plata) })) });
+  }
+
   if (que === "pedidos") {
     const hace7 = new Date(Date.now() - 7 * 86_400_000);
     // ?codigo=AS-00034 trae ese pedido aunque sea viejo (para recompras: ver la dirección de la vez pasada).
