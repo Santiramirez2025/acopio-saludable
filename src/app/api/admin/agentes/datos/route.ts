@@ -123,6 +123,11 @@ export async function GET(req: Request) {
   }
 
   // 6/12: a quién le sale hoy la vuelta por promesa de compra («cuando cobre», «te aviso el lunes»), sin mandar nada.
+  // 8/12: cuánto gasta el bot en la API de Claude por día (dólares).
+  if (que === "gasto-ia") {
+    const { gastoPorDia } = await import("@/lib/ia-gasto");
+    return NextResponse.json({ dias: await gastoPorDia(Number(u.get("dias") ?? 7)) });
+  }
   if (que === "vueltas") {
     const { correrVueltas } = await import("@/lib/promesa-compra");
     return NextResponse.json(await correrVueltas({ simular: true }));

@@ -9,6 +9,7 @@
 // 3) Las instrucciones y las herramientas van con cache_control: son idénticas en cada mensaje,
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
+import { registrarUso, type Uso } from "./ia-gasto";
 import { enModoCerrador, NOTA_CERRADOR } from "./cerrador";
 import { faltaHoy, REEMPLAZO_HOY } from "./stock-dia";
 // El precio del Trío en el chat ($24.000 del anuncio) vive en precio-chat.ts (también lo usa el resumen del carrito).
@@ -988,7 +989,8 @@ export async function responderComoVendedor(
         await alertarIACaida(res.status, cuerpo);
         return null;
       }
-      const data = (await res.json()) as { content?: Bloque[]; stop_reason?: string };
+      const data = (await res.json()) as { content?: Bloque[]; stop_reason?: string; usage?: Uso };
+      void registrarUso(modelo, data.usage, cerrador ? "cerrador" : "vendedor");
       let bloques = data.content ?? [];
       // Una respuesta cortada («No hace fal») no sale nunca: se descarta el texto y se le pide de nuevo.
       if (data.stop_reason === "max_tokens") {

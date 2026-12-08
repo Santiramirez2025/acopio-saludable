@@ -522,3 +522,10 @@ test("7/12 Ana María: pedir «1 k de dátiles.1 de pasas y 1 de mix» no es un 
   assert.equal(tieneDireccion("Salta 360"), true);
   assert.equal(tieneDireccion("José Ingenieros 239. La casa del fondo"), true);
 });
+
+import { costoUso } from "./ia-gasto";
+test("gasto IA: Sonnet con caché leído es barato; Opus cuesta el doble", () => {
+  const u = { input_tokens: 3000, output_tokens: 200, cache_read_input_tokens: 20000 };
+  assert.equal(+costoUso("claude-sonnet-5-5", u).toFixed(4), 0.012);
+  assert.equal(+costoUso("claude-opus-5-5", u).toFixed(4), 0.024);
+});
