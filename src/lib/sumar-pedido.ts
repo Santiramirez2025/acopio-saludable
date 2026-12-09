@@ -14,3 +14,15 @@ export function puedeSumarAOrden(o: { estado: string; pagadoAt?: Date | string |
 export function avisarCambioNoCargado(estado: string | null | undefined): boolean {
   return estado === "PENDIENTE_PAGO" || estado === "PAGADO";
 }
+
+/**
+ * 9/12 (Olga, AS-00257): pidió 1 kg de nuez, el bot lo sumó al pedido y le dijo «tocá el botón para confirmarlo»; ella
+ * preguntó «¿qué botón?» y el bot lo volvió a sumar: el pedido quedó con 2 kg y $83.900 en vez de $59.400. Lo mismo
+ * que ya se sumó en los últimos 5 minutos no se suma de nuevo (es la misma charla re-explicándose, no un pedido nuevo).
+ * Puro.
+ */
+export function yaSumadoRecien(eventos: { nota: string | null; fecha: Date | string }[], agregado: string, ahora: number = Date.now()): boolean {
+  if (!agregado) return false;
+  const marca = `Sumó por WhatsApp: ${agregado} (`;
+  return eventos.some((e) => (e.nota ?? "").startsWith(marca) && ahora - new Date(e.fecha).getTime() < 5 * 60_000);
+}

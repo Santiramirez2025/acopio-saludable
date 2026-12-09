@@ -31,7 +31,7 @@ export * from "./pedido-calculos";
 // Renglon y aItemDePedido viven en pedido-calculos (sin base de datos) y ya salen por el `export *` de arriba.
 import { aItemDePedido, type Renglon } from "./pedido-calculos";
 import { telefonoFin } from "./telefono";
-import { puedeSumarAOrden } from "./sumar-pedido";
+import { puedeSumarAOrden, yaSumadoRecien } from "./sumar-pedido";
 
 /** Abre productos y combos en renglones con precio y costo. Solo entra lo que hoy se vende. */
 export async function expandirCarrito(entrada: unknown, cfg: Config): Promise<Renglon[]> {
@@ -615,6 +615,9 @@ export async function sumarAOrden(orderId: number, lineas: { tipo: "producto" | 
   const total = redondear2(Number(o.total) + parte.total);
   const costo = redondear2(Number(o.costoProductos) + renglones.reduce((s, r) => s + r.costoUnitario * r.cantidad, 0));
   const agregado = cot.lineas.map((l) => `${l.cantidad > 1 ? `${l.cantidad} × ` : ""}${l.nombre}`).join(", ");
+  // 9/12 (Olga, AS-00257): si lo mismo se sumó hace un momento, es la charla re-explicándose: no se suma dos veces.
+  const recientes = await prisma.orderEvent.findMany({ where: { orderId, fecha: { gte: new Date(Date.now() - 5 * 60_000) } }, select: { nota: true, fecha: true } });
+  if (yaSumadoRecien(recientes, agregado)) return { total: Number(o.total), agregado };
   await prisma.order.update({
     where: { id: orderId },
     data: {
