@@ -83,3 +83,11 @@ test("8/12: sin IA el Trío sale al precio del anuncio ($24.000) aunque la web d
   const q = textoQueTraeSinIA({ combo: web, nombre: null, pesos })!;
   assert.match(q, /\$24\.000 en total/);
 });
+
+test("9/12: los anuncios nuevos del Trío sin «$24.000» también son el Trío", () => {
+  assert.equal(anuncioDelTrio("3 kilos para todo el mes, en la puerta de tu casa 🏠"), true);
+  assert.equal(anuncioDelTrio("3 kilos a tu casa: $34.900"), true);
+  assert.equal(anuncioDelTrio("Kit Regalo 10 kg + balanza · $109.900 con envío"), false);
+  assert.equal(anuncioDelTrio("Trío de la mañana: 3 kilos para todo el mes con avena y granola"), true); // nombra «trío»: lo decide comboDelAnuncio antes
+  assert.equal(anuncioDelTrio("3 kilos para el desayuno de todo el mes"), false);
+});
