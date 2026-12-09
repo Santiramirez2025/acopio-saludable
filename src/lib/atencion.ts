@@ -50,7 +50,7 @@ import { cargoVecinaPorLugar } from "./envios/vecinas";
 const transferenciaAlCien = (precio: number, pct: number) => (pct > 0 ? Math.round((precio * (1 - pct / 100)) / 100) * 100 : null);
 import { urlSitio } from "./sitio";
 import { canalDe, enviarMeta, marcarVistoMeta } from "./meta-mensajes";
-import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, entrantesRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida } from "./whatsapp-memoria";
+import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, entrantesRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida, anuncioSinContestar } from "./whatsapp-memoria";
 import { bajaDePromos, esMensajeDeOferta, leerPromo, pideNoPromos, promoVigente } from "./promo-semanal";
 import { contextoProspecto, darDeBaja, datosProspecto, enviarProspecto, esBaja } from "./whatsapp-prospectos";
 import { derivacion } from "./derivacion";
@@ -941,7 +941,8 @@ export async function atender(e: Entrada): Promise<void> {
     texto,
     toque,
     historial,
-    anuncio: ref ? { titulo: ref.titulo, texto: ref.texto } : null,
+    // 9/12 (Lia): en una ráfaga, el anuncio viene solo en el primer mensaje; el último lo hereda si no le contestamos.
+    anuncio: ref ? { titulo: ref.titulo, texto: ref.texto } : canal === "whatsapp" ? await anuncioSinContestar(e.clave).catch(() => null) : null,
     nombre: e.nombre,
     negocio: prospecto.prospecto ? contextoProspecto(prospecto.prospecto, prospecto.negocio) : "",
   });
