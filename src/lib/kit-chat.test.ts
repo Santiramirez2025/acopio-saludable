@@ -170,6 +170,9 @@ test("kit: Cosquín va en reparto propio a $13.000 (5/12, Pochi; 8/12 sube)", ()
   assert.deepEqual(zonaKitDelHistorial([{ de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Cosquín: $10.000" }]), { zona: "vcp", lugar: "Cosquín" });
   const o = planOtraCiudadKit()[0];
   assert.ok(o.tipo === "botones" && o.botones.length <= 3 && o.botones.every((x) => x.titulo.length <= 20));
+
+  // 9/12 (Carina, Adriana): el mensaje de «Otra ciudad» seguía diciendo $10.000 a Cosquín.
+  assert.ok(o.tipo === "botones" && /Cosquín[^\n]*\$\s?13\.000/.test(o.cuerpo) && !/10\.000/.test(o.cuerpo), o.tipo === "botones" ? o.cuerpo : "");
 });
 
 test("8/12 (Nina): «la semana que viene» + «Lunes» → el lunes 14/12, no mañana", async () => {

@@ -157,7 +157,7 @@ export function entregaKit(zona: ZonaKit, ahoraMs = Date.now(), elegido: number 
 
 /**
  * 5/12 (Santiago, por Pochi: el bot le cerró el kit con $10.000 de envío y después «se corrigió» a correo y perdió la
- * venta): a Cosquín el kit va en reparto propio, $10.000 de envío, y se paga al recibir. Lo demás a Cosquín sigue
+ * venta): a Cosquín el kit va en reparto propio, $13.000 de envío desde el 8/12 (antes $10.000), y se paga al recibir. Lo demás a Cosquín sigue
  * por correo, cotizado solo.
  */
 export const ENVIO_KIT_COSQUIN = 13_000;
@@ -301,7 +301,7 @@ export function planOtraCiudadKit(): Saliente[] {
   return [
     {
       tipo: "botones",
-      cuerpo: "A Cosquín te lo llevamos nosotros: $10.000 de envío y pagás al recibir.\n\nA otras ciudades va por correo (pesa 12 kg, unos $37.000, se paga antes). Para lejos conviene el Trío de 3 kg. ¿De dónde sos?",
+      cuerpo: `A Cosquín te lo llevamos nosotros: ${pesos(ENVIO_KIT_COSQUIN)} de envío y pagás al recibir.\n\nA otras ciudades va por correo (pesa 12 kg, unos $37.000, se paga antes). Para lejos conviene el Trío de 3 kg. ¿De dónde sos?`,
       botones: [
         { id: `${ID_KIT}zona|cosquin`, titulo: "Soy de Cosquín" },
         { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
