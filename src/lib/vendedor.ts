@@ -9,7 +9,7 @@
 // 3) Las instrucciones y las herramientas van con cache_control: son idénticas en cada mensaje,
 //    así que se cobran una vez cada cinco minutos en lugar de una vez por mensaje.
 
-import { registrarUso, type Uso } from "./ia-gasto";
+import { registrarUso, registrarFalla, type Uso } from "./ia-gasto";
 import { enModoCerrador, NOTA_CERRADOR } from "./cerrador";
 import { faltaHoy, REEMPLAZO_HOY } from "./stock-dia";
 // El precio del Trío en el chat ($24.000 del anuncio) vive en precio-chat.ts (también lo usa el resumen del carrito).
@@ -986,6 +986,7 @@ export async function responderComoVendedor(
       if (!res.ok) {
         const cuerpo = (await res.text()).slice(0, 300);
         console.error("vendedor: la API rechazó", res.status, cuerpo);
+        await registrarFalla("api", { modelo, status: res.status, error: cuerpo, vuelta });
         await alertarIACaida(res.status, cuerpo);
         return null;
       }
@@ -1025,7 +1026,10 @@ export async function responderComoVendedor(
           }
           if (acciones.length) {
             texto = "¡Listo! Ya te armé el pedido. ¿De qué ciudad sos así te digo el envío?";
-          } else if (!fichas.length) return null;
+          } else if (!fichas.length) {
+            await registrarFalla("sin-texto", { modelo, vuelta });
+            return null;
+          }
           // Ya no va la lista debajo: los precios tienen que estar en el texto.
           // 23/11: «Hola, quiero el Trío con las 3 recetas» (el mensaje del anuncio) caía acá y salía
           // «Alacena $37.000, Mix con maní, Maní». Si pidió el Trío, se le contesta el Trío.
@@ -1094,8 +1098,10 @@ export async function responderComoVendedor(
     }
   } catch (e) {
     console.error("vendedor: falló", e);
+    await registrarFalla("excepcion", { modelo, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     return null;
   }
   console.error("vendedor: se quedó sin vueltas");
+  await registrarFalla("sin-vueltas", { modelo });
   return null;
 }

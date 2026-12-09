@@ -962,7 +962,11 @@ export function anuncioDelTrio(texto: string): boolean {
   const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (!t.trim() || /\bkit\b|despensa|10 ?kg|4 kilos/.test(t)) return false;
   if (/\btrio\b/.test(t)) return true;
-  return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|\b3 recetas\b)/.test(t);
+  // 9/12 (Martín): los anuncios nuevos de Santiago «3 kilos para todo el mes, en la puerta de tu casa» y «3 kilos a tu
+  // casa: $34.900» (Córdoba, con envío) no dicen $24.000: sin IA, 10 clientes recibieron «En un rato te escribimos»
+  // en vez del Trío, y la IA no sabía qué era «esto» en «¿Puedo obtener más información sobre esto?».
+  if (/\b3 (kilos|kg)\b/.test(t) && /(de la manana|desayuno|avena|granola)/.test(t)) return false;
+  return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|34[.,]?900|\b3 recetas\b|todo el mes|tu casa|tu puerta|la puerta)/.test(t);
 }
 
 type ItemCombo = { producto: { producto: string; presentacion: string }; cantidad: number };

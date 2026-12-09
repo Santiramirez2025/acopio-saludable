@@ -56,3 +56,34 @@ export async function gastoPorDia(dias = 7): Promise<{ dia: string; llamadas: nu
   }
   return [...por.entries()].sort(([a], [b]) => (a < b ? 1 : -1)).map(([dia, x]) => ({ dia, llamadas: x.llamadas, usd: +x.usd.toFixed(3), porModelo: x.porModelo }));
 }
+
+/**
+ * 9/12 (Martín): desde las 0 h de hoy, 14 clientes de anuncio recibieron «En un rato te escribimos con los precios»
+ * porque el vendedor devolvió null, y no había forma de saber por qué (sin logs de Vercel para los agentes, y solo
+ * los errores HTTP mandan alerta). Cada vez que el vendedor se rinde queda registrado el motivo (tabla CronCorrida,
+ * nombre «ia-falla»), sin datos del cliente: motivo, modelo, estado HTTP y el comienzo del error.
+ */
+export async function registrarFalla(motivo: string, extra: { modelo?: string; status?: number; error?: string; vuelta?: number } = {}): Promise<void> {
+  try {
+    const prisma = await db();
+    const det = JSON.stringify({ motivo, ...extra, error: extra.error?.slice(0, 200) });
+    await prisma.$executeRaw`INSERT INTO "CronCorrida" ("nombre", "ok", "detalle") VALUES ('ia-falla', false, ${det})`;
+  } catch {
+    /* medir nunca rompe la venta */
+  }
+}
+
+/** Fallas del vendedor de las últimas `horas`, más nuevas primero, con el conteo por motivo. */
+export async function fallasRecientes(horas = 24): Promise<{ total: number; porMotivo: Record<string, number>; ultimas: { fecha: string; detalle: unknown }[] }> {
+  const prisma = await db();
+  const filas = await prisma.$queryRaw<{ fecha: Date; detalle: string }[]>`
+    SELECT "fecha", "detalle" FROM "CronCorrida" WHERE "nombre" = 'ia-falla' AND "fecha" > now() - make_interval(hours => ${horas}) ORDER BY "fecha" DESC`;
+  const porMotivo: Record<string, number> = {};
+  const ultimas = filas.map((f: { fecha: Date; detalle: string }) => {
+    let d: { motivo?: string } = {};
+    try { d = JSON.parse(f.detalle); } catch { /* fila vieja */ }
+    porMotivo[d.motivo ?? "?"] = (porMotivo[d.motivo ?? "?"] ?? 0) + 1;
+    return { fecha: new Date(f.fecha).toISOString(), detalle: d };
+  });
+  return { total: filas.length, porMotivo, ultimas: ultimas.slice(0, 30) };
+}
