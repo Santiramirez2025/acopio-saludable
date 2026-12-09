@@ -38,3 +38,21 @@ test("zona: la descripción de los combos ya no dice «sin cargo en Carlos Paz y
   assert.match(d, /Entrega en Carlos Paz y la zona/);
   assert.doesNotMatch(seoCombo({ ...c, precio: 17000 }, 20000).description, /[Ss]in cargo/);
 });
+
+// Mateo 9/12: las páginas de Navidad y locales decían que a Córdoba Capital «el envío se calcula en el carrito».
+import { textoCapitalYPais } from "./minimo-zona";
+
+test("Córdoba Capital: las páginas dicen el envío del viaje, que se paga al recibir, y el mínimo de la ruta", () => {
+  const t = sinEsp(textoCapitalYPais(regla, { nombre: "Córdoba capital", precio: 10900, plazo: "nuestro próximo viaje a Córdoba" }));
+  assert.match(t, /^A Córdoba capital también te lo llevamos nosotros: \$ 10\.900 por pedido/);
+  assert.match(t, /martes y viernes/);
+  assert.match(t, /lo pagás cuando te llega/);
+  assert.match(t, /compra mínima \$ 20\.000/);
+  assert.match(t, /resto del país va por correo/);
+  assert.doesNotMatch(t, /60\.000/);
+});
+
+test("Córdoba Capital: sin zona paga configurada, vuelve al texto del correo", () => {
+  assert.match(textoCapitalYPais(regla, null), /se calcula en el carrito/);
+  assert.match(textoCapitalYPais({ ...regla, entregaPropiaActiva: false }, { nombre: "Córdoba capital", precio: 10900 }), /se calcula en el carrito/);
+});

@@ -6,6 +6,8 @@
 
 import { pesos } from "./precios";
 import { VECINAS_CON_CARGO } from "./envios/vecinas";
+import { MINIMO_ZONA_PAGA } from "./envios/tabla";
+import { DIAS_VIAJE_CORDOBA } from "./cordoba-viaje";
 
 export type ReglaMinimo = { compraMinima: number; compraMinimaPropia: number; envioBajoMinimo: number; entregaPropiaActiva: boolean };
 
@@ -91,4 +93,17 @@ export function textoCompraMinima(c: ReglaMinimo): string {
   if (zonaSinMinimo(c)) return `${textoZonaSinMinimo(c)} Para envíos al resto del país la compra mínima es ${general}`;
   const propia = c.entregaPropiaActiva && c.compraMinimaPropia < c.compraMinima ? ` En Villa Carlos Paz y el sur de Punilla (reparto propio), ${pesos(c.compraMinimaPropia)}.` : "";
   return `${general}${propia}`;
+}
+
+/**
+ * Córdoba Capital (zona propia con cargo) y resto del país, en una frase para páginas y FAQ.
+ * Mateo 9/12: las páginas locales y de Navidad (incluida «Regalos navideños en Córdoba») decían «A Córdoba Capital
+ * el envío se paga y se calcula en el carrito», cuando desde el 8/12 va en nuestro viaje a $ 10.900 y se paga al
+ * recibir, igual que en el checkout (modalidad propia) y en /envios. El precio y el nombre salen de la tabla de envíos.
+ */
+export function textoCapitalYPais(c: ReglaMinimo, zonaPaga: { nombre: string; precio: number; plazo?: string } | null): string {
+  if (!c.entregaPropiaActiva || !zonaPaga || !(zonaPaga.precio > 0)) return "A Córdoba Capital y al resto del país el envío se paga y se calcula en el carrito.";
+  const minimo = Math.min(MINIMO_ZONA_PAGA, c.compraMinima);
+  const plazo = zonaPaga.plazo || "nuestro viaje a Córdoba";
+  return `A ${zonaPaga.nombre} también te lo llevamos nosotros: ${pesos(zonaPaga.precio)} por pedido, en ${plazo} (${DIAS_VIAJE_CORDOBA}), y lo pagás cuando te llega; compra mínima ${pesos(minimo)}. Al resto del país va por correo y el envío se calcula en el carrito.`;
 }
