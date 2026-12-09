@@ -24,3 +24,14 @@ test("el aviso a Santiago cubre pendiente y cobrado, no lo que ya salió", () =>
   assert.equal(avisarCambioNoCargado("ENVIADO"), false);
   assert.equal(avisarCambioNoCargado(null), false);
 });
+
+test("lo mismo sumado hace menos de 5 minutos no se vuelve a sumar (Olga, AS-00257: nuez x2)", async () => {
+  const { yaSumadoRecien } = await import("./sumar-pedido");
+  const ahora = Date.parse("2026-12-09T20:19:40Z");
+  const ev = [{ nota: "Sumó por WhatsApp: Nuez Mariposa blanca light (+$ 24.500). Total nuevo $ 59.400", fecha: "2026-12-09T20:18:06Z" }];
+  assert.equal(yaSumadoRecien(ev, "Nuez Mariposa blanca light", ahora), true);
+  // Otro producto, o el mismo media hora después (pide otro kilo de verdad): se suma.
+  assert.equal(yaSumadoRecien(ev, "Almendras Guara", ahora), false);
+  assert.equal(yaSumadoRecien(ev, "Nuez Mariposa blanca light", ahora + 30 * 60_000), false);
+  assert.equal(yaSumadoRecien([], "Nuez Mariposa blanca light", ahora), false);
+});
