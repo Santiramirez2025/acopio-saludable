@@ -35,3 +35,22 @@ test("lo mismo sumado hace menos de 5 minutos no se vuelve a sumar (Olga, AS-002
   assert.equal(yaSumadoRecien(ev, "Nuez Mariposa blanca light", ahora + 30 * 60_000), false);
   assert.equal(yaSumadoRecien([], "Nuez Mariposa blanca light", ahora), false);
 });
+
+test("ya sumado al pedido: el texto no la manda a tocar un botón que no existe (Olga, AS-00257)", async () => {
+  const { textoTrasSumar } = await import("./sumar-pedido");
+  const olga = "Dale, Olga. Te dejé 1 kg de nuez mariposa para sumar: $24.500, y va en el mismo viaje del viernes 11/12 sin costo de envío extra. Con eso el total queda en $59.400, y lo pagás cuando te llega. Tocá el botón para confirmarlo.";
+  const r = textoTrasSumar(olga, 59400);
+  assert.doesNotMatch(r, /bot[oó]n|toc[aá] el/i);
+  assert.match(r, /\$59\.400/);
+  assert.match(r, /Ya quedó sumado a tu pedido, no tenés que tocar nada\.$/);
+  const r2 = textoTrasSumar("Perdón, Olga, te compliqué con lo del botón. Ahí abajo te quedó un botón para sumar el kilo de nuez mariposa ($24.500). Tocalo una vez y queda en el mismo viaje del viernes. Con eso el total es $59.400.", 59400);
+  assert.doesNotMatch(r2, /bot[oó]n|tocalo/i);
+  assert.match(r2, /total es \$59\.400/);
+});
+
+test("ya sumado: si el texto no habla de botones queda igual; si quedó vacío, dice el total", async () => {
+  const { textoTrasSumar } = await import("./sumar-pedido");
+  const bien = "Listo, Olga, ya te sumé 1 kg de nuez. Total $59.400 al recibir.";
+  assert.equal(textoTrasSumar(bien, 59400), bien);
+  assert.equal(textoTrasSumar("Tocá el botón.", 59400), "Ya quedó sumado a tu pedido: el total queda en $59.400, no tenés que tocar nada.");
+});

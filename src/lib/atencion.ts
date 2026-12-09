@@ -31,7 +31,7 @@ import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
-import { avisarCambioNoCargado } from "./sumar-pedido";
+import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
@@ -1409,7 +1409,8 @@ export async function pensar(c: {
     const sumado = await sumarAOrden(ordenId, nuevas).catch((e) => { console.error("sumar al pedido", e); return null; });
     if (sumado) {
       nuevas = [];
-      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false };
+      // 9/12 (Olga): ya quedó en el pedido y los botones se sacan: el texto no puede mandarla a «tocar el botón».
+      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false, texto: respuesta.texto ? textoTrasSumar(respuesta.texto, sumado.total) : respuesta.texto };
     }
   } else if (ordenId && avisarCambioNoCargado(estadoOrden) && ((estadoOrden === "PAGADO" && nuevas.length) || (!nuevas.length && pideCambioDePedido(c.texto)))) {
     // Pidió cambiar el pedido y el vendedor no lo sumó con la herramienta (o el pedido ya está cobrado): que no se
