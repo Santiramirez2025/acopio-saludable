@@ -26,3 +26,23 @@ export function yaSumadoRecien(eventos: { nota: string | null; fecha: Date | str
   const marca = `Sumó por WhatsApp: ${agregado} (`;
   return eventos.some((e) => (e.nota ?? "").startsWith(marca) && ahora - new Date(e.fecha).getTime() < 5 * 60_000);
 }
+
+/**
+ * 9/12 (Olga, AS-00257): con el pedido ya tomado, lo que pide se suma DIRECTO al pedido y los botones se sacan, pero el
+ * texto del modelo seguía diciendo «Tocá el botón para confirmarlo». Ella contestó «¿Qué botón? No entiendo» y hubo que
+ * escribirle a mano. Ya sumado: se sacan las frases que la mandan a tocar un botón y, si no quedó dicho, se avisa que ya
+ * está en el pedido con el total nuevo. Puro.
+ */
+export function textoTrasSumar(texto: string, total: number): string {
+  const plata = `$${Math.round(total).toLocaleString("es-AR")}`;
+  const frases = texto.split(/(?<=[.!?])\s+/);
+  const quedan = frases.filter((f) => !/\bbot[oó]n|\btoc(?:á|a|ar|alo|álo|ás|as)\b/i.test(f));
+  let limpio = quedan.join(" ").trim();
+  const sacoAlgo = quedan.length < frases.length;
+  if (sacoAlgo || !limpio) {
+    const yaDice = /ya (?:te )?(?:lo |la |los |las )?(?:sum|agreg)|qued[oó] sumad/i.test(limpio);
+    const aviso = yaDice ? "" : `Ya quedó sumado a tu pedido${limpio.includes(plata) ? "" : `: el total queda en ${plata}`}, no tenés que tocar nada.`;
+    limpio = [limpio, aviso].filter(Boolean).join(" ").trim();
+  }
+  return limpio;
+}
