@@ -4,7 +4,8 @@ import { leerConfig } from "@/lib/config";
 import { combosTienda, productosTienda, type ComboTienda } from "@/lib/tienda";
 import { comboConFaltante, nombreFaltaHoy } from "@/lib/faltante-web";
 import { pesos } from "@/lib/precios";
-import { textoEntregaZona, textoZonaSinMinimo, umbralZona, zonaSinMinimo } from "@/lib/minimo-zona";
+import { textoEntregaZona, textoZonaSinMinimo, umbralZona, zonaSinMinimo, textoCapitalYPais } from "@/lib/minimo-zona";
+import { zonaPagaDe } from "@/lib/envios/tabla";
 import { textoComoPagar } from "@/lib/como-pagar";
 import { urlSitio } from "@/lib/sitio";
 import { KIT_REGALO, nombreProducto } from "@/lib/punto-acopio";
@@ -61,7 +62,7 @@ export default async function RegalosNavidenosCordoba() {
     ...(kit ? [["¿Qué trae el Kit Pan Dulce casero?", `${queTrae(kit)}: lo que va adentro del pan dulce o del budín, en una sola bolsa. Sale ${pesos(kit.precio)}.`] as [string, string]] : []),
     [
       "¿Cobran el envío?",
-      `${textoEntregaZona(cfg)} Te lo llevamos en ${cfg.plazoEntregaPropia}. A Córdoba Capital y al resto del país el envío se paga y se calcula en el carrito.`,
+      `${textoEntregaZona(cfg)} Te lo llevamos en ${cfg.plazoEntregaPropia}. ${textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}`,
     ],
     ["¿Hay compra mínima?", sinMinimo ? `No. ${textoZonaSinMinimo(cfg)} Sumás combos y cualquier otro producto de la tienda.` : `Sí, ${minimo} por pedido en la zona de entrega, sumando combos y cualquier otro producto de la tienda.`],
     ["¿Puedo armar mi propio regalo?", "Sí. Elegí los frutos secos y las frutas desecadas que quieras en el catálogo, o usá el armador de pedidos. Si es para regalar, avisanos por WhatsApp y lo separamos por persona."],
@@ -95,7 +96,7 @@ export default async function RegalosNavidenosCordoba() {
         {[
           ["Para regalar", `Frutos secos, ${nombreFaltaHoy("Dátiles") ? "pasas" : "dátiles"} y nuestros mixes armados en casa, en bolsas de 500 g y 1 kg. Un regalo rico que se usa.`],
           ["Para empresas", "Decinos cuántos regalos, presupuesto por persona y fecha. Te pasamos una propuesta por WhatsApp."],
-          ["Entrega en la zona", `${textoEntregaZona(cfg)} A Córdoba Capital, con envío pago.`],
+          ["Entrega en la zona y en Córdoba", `${textoEntregaZona(cfg)} ${textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}`],
         ].map(([t, d]) => (
           <div key={t} className="rounded-2xl bg-white p-4 shadow-ficha">
             <h2 className="font-display text-lg font-bold">{t}</h2>

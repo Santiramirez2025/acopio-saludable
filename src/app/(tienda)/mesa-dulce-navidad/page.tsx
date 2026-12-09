@@ -3,7 +3,8 @@ import Link from "next/link";
 import { leerConfig } from "@/lib/config";
 import { combosTienda, productosTienda } from "@/lib/tienda";
 import { pesos } from "@/lib/precios";
-import { textoEntregaZona, umbralZona, zonaSinMinimo } from "@/lib/minimo-zona";
+import { textoEntregaZona, umbralZona, zonaSinMinimo, textoCapitalYPais } from "@/lib/minimo-zona";
+import { zonaPagaDe } from "@/lib/envios/tabla";
 import { textoComoPagar } from "@/lib/como-pagar";
 import { urlSitio } from "@/lib/sitio";
 import { GRUPOS, MESA_DULCE, presupuestoMesa } from "@/lib/mesa-dulce";
@@ -48,7 +49,7 @@ export default async function MesaDulceNavidad() {
     ...(p8 ? [["¿Cuánto sale armar una mesa dulce para 8 personas?", `Con nuestros precios de hoy, unos ${pesos(p8.total)} (${pesos(p8.porPersona)} por persona), contando envases enteros. El precio exacto lo ves en el carrito.`] as [string, string]] : []),
     ...(mesa ? [["¿Qué trae el combo Mesa navideña?", `${mesa.items.map((i) => i.producto.producto).join(", ")}. Sale ${pesos(mesa.precio)}.`] as [string, string]] : []),
     ["¿Cuánto antes conviene comprar?", "Los frutos secos y las garrapiñadas en frasco hermético se mantienen bien varias semanas, así que podés comprar a principios de diciembre y evitar las corridas de la última semana."],
-    ["¿Hacen entrega en Carlos Paz?", `Sí, en ${cfg.plazoEntregaPropia}${sinMinimo ? ", sin compra mínima" : `, con compra mínima de ${minimo}`}. ${textoEntregaZona(cfg)} A Córdoba Capital y al resto del país el envío se paga y se calcula en el carrito.`],
+    ["¿Hacen entrega en Carlos Paz?", `Sí, en ${cfg.plazoEntregaPropia}${sinMinimo ? ", sin compra mínima" : `, con compra mínima de ${minimo}`}. ${textoEntregaZona(cfg)} ${textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}`],
     ["¿Cómo pago?", textoComoPagar()],
   ];
 
