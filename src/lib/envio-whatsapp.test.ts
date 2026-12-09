@@ -28,3 +28,12 @@ test("esRetiro: explícito, o 0 a mano con «retira»/«YPF»; un 0 solo no", ()
   assert.equal(esRetiro({ costoEnvio: 0, lugar: "Villa Carlos Paz" }), false);
   assert.equal(esRetiro({ costoEnvio: 3000, direccion: "Retira en la YPF" }), false);
 });
+
+test("9/12: un costo imposible no se usa (AS-00255 envío = total; AS-00254 Córdoba con $5.000 de Carlos Paz)", () => {
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: true, capital: false, envioZona: 10000, costo: 91200, medioPago: "AL_RECIBIR" }).envio, 10000);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: true, capital: false, envioZona: 5000, costo: 13000, medioPago: "AL_RECIBIR" }).envio, 13000);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 5000, medioPago: "AL_RECIBIR" }).envio, 10900);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 109900, medioPago: "AL_RECIBIR" }).envio, 10900);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: null, medioPago: "AL_RECIBIR" }).envio, 10900);
+  assert.equal(envioPedidoWhatsapp({ zonaPropia: false, capital: true, envioZona: 0, costo: 6000, medioPago: "TRANSFERENCIA" }).envio, 6000);
+});

@@ -7,6 +7,11 @@
 
 import { ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA } from "./cordoba-viaje";
 
+/** La tarifa más alta del reparto propio (Cosquín, $13.000, 8/12). */
+export const ENVIO_PROPIO_MAX = 13000;
+/** A Córdoba Capital: $10.900 desde el 8/12; $6.000 y $9.000 solo si ya se le habían prometido. */
+const ENVIOS_CORDOBA_VALIDOS = [ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, 6000, 9000];
+
 export type EnvioWhatsapp = { envio: number; propia: boolean; retiro: boolean };
 
 /**
@@ -25,10 +30,17 @@ export function envioPedidoWhatsapp(a: {
   // 6/12 (calidad: Jose AS-00226 Bialet, Moises AS-00225 Tanti): el bot cotizó $5.000 y el cierre pasó el lugar
   // por defecto «Villa Carlos Paz», así que la zona recalculaba $3.000 y el pedido salió «$27.000 con $3.000».
   // En la zona propia vale lo mayor entre la regla de la zona y lo que ya le cotizamos: nunca menos que lo dicho.
+  // 9/12 (calidad: Moni AS-00255 Bialet, Rosanna AS-00254 B° Alberdi): el cierre pasó como costo de envío el total
+  // del pedido ($91.200) y, a Córdoba Capital, los $5.000 de Carlos Paz. Un costo fuera de lo posible no se usa:
+  // en la zona propia ninguna tarifa pasa de ENVIO_PROPIO_MAX, y a Córdoba solo valen $10.900 o un $6.000/$9.000 ya prometido.
+  const costoZona = a.costo !== null && a.costo <= ENVIO_PROPIO_MAX ? a.costo : 0;
+  const costoCapital = a.costo !== null && ENVIOS_CORDOBA_VALIDOS.includes(a.costo) ? a.costo : ENVIO_CORDOBA_AL_RECIBIR;
   const envio = a.zonaPropia
-    ? Math.max(a.envioZona, a.costo ?? 0)
-    : a.capital && a.costo === ENVIO_CORDOBA_AL_RECIBIR && a.medioPago === "TRANSFERENCIA"
-      ? ENVIO_CORDOBA_TRANSFERENCIA
+    ? Math.max(a.envioZona, costoZona)
+    : a.capital
+      ? costoCapital === ENVIO_CORDOBA_AL_RECIBIR && a.medioPago === "TRANSFERENCIA"
+        ? ENVIO_CORDOBA_TRANSFERENCIA
+        : costoCapital
       : (a.costo ?? 0);
   const propia = a.zonaPropia || a.capital || (a.costo !== null && (a.costo === 0 || a.medioPago === "AL_RECIBIR"));
   return { envio, propia, retiro: false };
