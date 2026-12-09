@@ -5,6 +5,7 @@
 // una persona tomó la charla o si el prospecto pidió la baja, y contesta el mismo vendedor.
 // Lo único que cambia por canal es cómo se manda la respuesta.
 
+import { diaElegidoKit } from "./kit-chat";
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
@@ -58,7 +59,7 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { esperaRafagaMs, ESPERA_MEDIO_MS } from "./espera-rafaga";
+import { esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
@@ -323,9 +324,11 @@ async function cerrarVenta(
 async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   const nombre = primerNombre(e.nombre);
   const t = leerToqueKit(e.toque);
+  // 8/12 (Nina): el día que eligió el cliente («la semana que viene», «lunes») manda sobre «mañana».
+  const elegido = diaElegidoKit(await historialDe(e.clave, 14).catch(() => []));
   if (t?.paso === "zona") {
     console.log("kit: eligió zona", cola(e.clave), t.zona);
-    await responderWhatsapp(e.clave, t.zona === "otra" ? planOtraCiudadKit() : planPresupuestoKit(t.zona, Date.now(), t.lugar ?? ""));
+    await responderWhatsapp(e.clave, t.zona === "otra" ? planOtraCiudadKit() : planPresupuestoKit(t.zona, Date.now(), t.lugar ?? "", elegido));
     return true;
   }
   if (t?.paso === "trae") {
@@ -347,10 +350,10 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     const dada = desde >= 0 ? [...previo.slice(desde)].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto : undefined;
     if (dada) {
       try {
-        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dada)), zona: t.zona, caja: t.caja, lugar });
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dada)), zona: t.zona, caja: t.caja, lugar , elegido });
         await guardarPedido(e.clave, `orden:${pedido.id}`);
         console.log("kit: pedido creado con la dirección que ya había pasado", cola(e.clave), pedido.id);
-        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: t, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: t, total: Number(pedido.total), envio: Number(pedido.envioCobrado), elegido }));
         return true;
       } catch (x) {
         console.error("kit: no se pudo crear el pedido con la dirección previa", cola(e.clave), x);
@@ -369,10 +372,10 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   if (estado && tieneDireccion(texto)) {
     const direccion = soloDireccion(sinFrasePago(texto));
     try {
-      const { pedido, repetido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: estado.zona, caja: estado.caja, lugar: cotizado?.lugar });
+      const { pedido, repetido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: estado.zona, caja: estado.caja, lugar: cotizado?.lugar , elegido });
       await guardarPedido(e.clave, `orden:${pedido.id}`);
       console.log("kit: pedido creado", cola(e.clave), pedido.id, { repetido });
-      await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+      await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado, total: Number(pedido.total), envio: Number(pedido.envioCobrado), elegido }));
     } catch (x) {
       console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
       await responder(e.clave, "¡Genial! Ya le paso tu pedido al equipo y te escribimos enseguida para confirmarlo 🙌");
@@ -407,7 +410,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
-      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit() : planPresupuestoKit(z, Date.now(), texto));
+      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit() : planPresupuestoKit(z, Date.now(), texto, elegido));
       return true;
     }
   }
@@ -425,10 +428,10 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     if (laPedimos || yaConfirmada) {
       const est = { zona: cotizado.zona, caja: /\bcon (la )?caja\b/i.test(texto) };
       try {
-        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: est.zona, caja: est.caja, lugar: cotizado.lugar });
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion, zona: est.zona, caja: est.caja, lugar: cotizado.lugar , elegido });
         await guardarPedido(e.clave, `orden:${pedido.id}`);
         console.log("kit: pedido creado con la dirección", cola(e.clave), pedido.id, { laPedimos, yaConfirmada });
-        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado), elegido }));
         return true;
       } catch (x) {
         console.error("kit: no se pudo crear el pedido", cola(e.clave), x);
@@ -438,7 +441,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
         return true;
       }
     }
-    await responderWhatsapp(e.clave, planConfirmaDireccionKit(cotizado.zona, direccion, cotizado.lugar));
+    await responderWhatsapp(e.clave, planConfirmaDireccionKit(cotizado.zona, direccion, cotizado.lugar, Date.now(), elegido));
     return true;
   }
   // Escribió «lo quiero» (o tocó un botón del vendedor) en vez de tocar el del presupuesto.
@@ -462,10 +465,10 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     if (dirPrevia) {
       try {
         const est = { zona: cot.zona, caja };
-        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dirPrevia)), zona: est.zona, caja, lugar: cot.lugar });
+        const { pedido } = await crearPedidoKit({ telefono: e.clave, nombre: e.nombre, direccion: soloDireccion(sinFrasePago(dirPrevia)), zona: est.zona, caja, lugar: cot.lugar , elegido });
         await guardarPedido(e.clave, `orden:${pedido.id}`);
         console.log("kit: pedido creado con el sí y la dirección previa", cola(e.clave), pedido.id);
-        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado) }));
+        await responderWhatsapp(e.clave, planConfirmaKit({ numero: numeroPedido(pedido.id), nombre, direccion: pedido.calle, estado: est, total: Number(pedido.total), envio: Number(pedido.envioCobrado), elegido }));
         return true;
       } catch (x) {
         console.error("kit: no se pudo crear el pedido con la dirección previa", cola(e.clave), x);
@@ -740,7 +743,9 @@ export async function atender(e: Entrada): Promise<void> {
   if (toque?.tipo === "recibir") return cerrarVenta(e.clave, e.nombre, PAGO_AL_RECIBIR && recibeEnZonaPropia(toque.envio?.lugar) ? "AL_RECIBIR" : "TRANSFERENCIA", toque.camino, toque.envio);
 
   // 3/12 (campaña del Kit Regalo publicada): el kit se vende con foto y botones, sin modelo (kit-chat.ts).
-  if (canal === "whatsapp" && (await atenderKit(e, texto))) return;
+  // 8/12 (Nina): el kit mira la ráfaga entera (dirección en un mensaje, nombre en el siguiente).
+  const textoKit = canal === "whatsapp" && !e.toque ? textoDeRafaga(await historialDe(e.clave, 6).catch(() => []), texto) : texto;
+  if (canal === "whatsapp" && (await atenderKit(e, textoKit))) return;
 
   // «Pago aquí» con el pedido armado: se cierra al recibir, sin preguntar zona (pagar al recibir
   // es solo en Carlos Paz y alrededores). Si en el mismo mensaje viene la dirección, queda anotada.

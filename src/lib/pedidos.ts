@@ -641,7 +641,7 @@ export async function kitAbierto(telefono: string): Promise<Order | null> {
  * pedido se crea acá, con un solo renglón y lo que hay que armar en las notas. Se paga al recibir, en Carlos Paz y zona
  * o en Córdoba (el kit no espera el viaje de martes y viernes: va el mismo día o al siguiente). Si la dirección nombra una localidad vecina con cargo, el envío es el de esa localidad.
  */
-export async function crearPedidoKit(a: { telefono: string; nombre: string | null; direccion: string; zona: "vcp" | "cba"; caja: boolean; lugar?: string }): Promise<{ pedido: Order; repetido: boolean }> {
+export async function crearPedidoKit(a: { telefono: string; nombre: string | null; direccion: string; zona: "vcp" | "cba"; caja: boolean; lugar?: string; elegido?: number | null }): Promise<{ pedido: Order; repetido: boolean }> {
   const { CODIGO_KIT, LUGAR_KIT, PESO_KIT_G, cuentasKitChat, entregaKit, notasKit } = await import("./kit-chat");
   // Doble toque o un mensaje repetido: si ya tiene un kit abierto de los últimos 3 días, es ese.
   const igual = await kitAbierto(a.telefono);
@@ -661,7 +661,7 @@ export async function crearPedidoKit(a: { telefono: string; nombre: string | nul
       ciudad: LUGAR_KIT[a.zona],
       provincia: "Córdoba",
       cp: "",
-      notas: notasKit({ zona: a.zona, caja: a.caja }).slice(0, 900),
+      notas: notasKit({ zona: a.zona, caja: a.caja }, Date.now(), a.elegido ?? null).slice(0, 900),
       subtotal: c.subtotal,
       descuento: 0,
       envioCobrado: envio,
@@ -672,7 +672,7 @@ export async function crearPedidoKit(a: { telefono: string; nombre: string | nul
       costoPackaging: 0,
       envioOpcionId: "propia",
       envioNombre: "Entrega propia",
-      envioPlazo: entregaKit(a.zona).corta,
+      envioPlazo: entregaKit(a.zona, Date.now(), a.elegido ?? null).corta,
       envioOrigen: "propia",
       pesoTotalG: PESO_KIT_G,
       bultos: 1,

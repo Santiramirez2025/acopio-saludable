@@ -368,6 +368,11 @@ const VIDEOS: [RegExp, string, string][] = [
   // (CONFIANZA PRIMERO) y salía junto con foto y texto: tres mensajes por una pregunta (Norberto).
 ];
 
+/** La charla es del Kit Regalo (lo nombramos o lo pidió). */
+export function charlaDelKit(historial: Turno[], entrante = ""): boolean {
+  return [...historial.slice(-12).map((t) => t.texto), entrante].some((t) => /kit regalo|\bkit\b/i.test(t));
+}
+
 export function fotosOportunas(a: { entrante: string; respuesta: string; combos?: string[]; historial: Turno[]; mixClasicoDisponible?: boolean; ahoraMs?: number; faltantes?: { etiqueta: string }[]; comboAnuncio?: { slug: string; nombre: string } | null }): FotoOportuna[] {
   // 6/12 (calidad: Toti «Donde esran», Tomás «dónde venden los productos»): venían del anuncio del Trío, el vendedor
   // contestó solo dónde estamos y la primera respuesta salió sin la foto del Trío. A quien llega por el anuncio de un
@@ -387,6 +392,9 @@ export function fotosOportunas(a: { entrante: string; respuesta: string; combos?
   // «Trío de frutos secos · mix…» y «Trío de frutos secos: mix…» son la misma foto: se compara el nombre (hasta «·» o «:»).
   const yaSalio = (f: FotoOportuna) => nuestras.some((t) => t.toLowerCase().includes(nombreDePie(f.pie)));
   return fotosOportunasSinTope(a)
+    // 8/12 (Nina, AS-00246): pidió el Kit con caja y le salió «Así llega tu pedido: en bolsa kraft». En una charla del
+    // Kit no van las fotos ni el video de cómo llega un pedido común (bolsa kraft): el kit va en caja o bolsas rojas.
+    .filter((f) => !(charlaDelKit(a.historial, a.entrante) && /bolsa kraft/i.test(f.pie)))
     .filter((f) => !yaSalio(f) && !(yaVideo && /\.mp4$/i.test(f.url)) && !muestraFaltante(f, a.faltantes))
     // 25/11 (Santiago, por María Ilda: «más imágenes, no tanto texto»): si pide ver qué más hay, van hasta 3 kits juntos.
     .slice(0, PIDE_OPCIONES.test(a.entrante) ? Math.min(3, TOPE_CHARLA - nuestras.length) : 1);

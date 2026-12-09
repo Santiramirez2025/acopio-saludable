@@ -171,3 +171,18 @@ test("kit: Cosquín va en reparto propio a $13.000 (5/12, Pochi; 8/12 sube)", ()
   const o = planOtraCiudadKit()[0];
   assert.ok(o.tipo === "botones" && o.botones.length <= 3 && o.botones.every((x) => x.titulo.length <= 20));
 });
+
+test("8/12 (Nina): «la semana que viene» + «Lunes» → el lunes 14/12, no mañana", async () => {
+  const { diaElegidoKit, entregaKit } = await import("./kit-chat");
+  const ahora = new Date("2026-12-09T00:23:00Z").getTime(); // martes 8/12 21:23 AR
+  const h = [
+    { de: "yo", texto: "Sería para la semana q viene" },
+    { de: "acopio", texto: "¿Qué día de la semana que viene te viene bien?" },
+    { de: "yo", texto: "Lunes" },
+  ];
+  const d = diaElegidoKit(h, ahora);
+  assert.equal(d, 6);
+  assert.match(entregaKit("cba", ahora, d).frase, /lunes 14\/12/);
+  assert.equal(diaElegidoKit([{ de: "yo", texto: "Córdoba Capital" }], ahora), null);
+  assert.match(entregaKit("cba", ahora, null).frase, /mañana miércoles 9\/12/);
+});

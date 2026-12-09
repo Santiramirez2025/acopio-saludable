@@ -23,3 +23,18 @@ export function esperaRafagaMs(texto: string): number {
 
 /** Después de una foto o un archivo (el comprobante y atrás «ahí te lo mandé»). */
 export const ESPERA_MEDIO_MS = 8000;
+
+/**
+ * 8/12 (Nina, AS-00246): mandó «Rio primero 1467 barrio Altamira» y enseguida «Gallo Maria de los Angeles». La ráfaga
+ * la contesta solo el último mensaje, y ese no traía la dirección: el kit no se agendó y el bot repreguntó. Los pasos
+ * fijos (kit, cierre) miran la ráfaga entera: los mensajes seguidos del cliente desde nuestra última respuesta (hasta 4).
+ * `historial` incluye el mensaje actual al final (como lo devuelve historialDe).
+ */
+export function textoDeRafaga(historial: { de: "yo" | "acopio"; texto: string }[], actual: string): string {
+  const previos: string[] = [];
+  for (let i = historial.length - 2; i >= 0 && historial[i].de === "yo" && previos.length < 3; i--) {
+    const t = historial[i].texto.trim();
+    if (t && !t.startsWith("[")) previos.unshift(t.slice(0, 200));
+  }
+  return [...previos, actual].join("\n");
+}

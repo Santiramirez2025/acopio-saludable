@@ -120,9 +120,31 @@ export const CORTE_KIT_HOY = 13;
  */
 export const KIT_DIAS_COMPLETOS = new Set<string>(["2026-12-05"]);
 
-export function entregaKit(zona: ZonaKit, ahoraMs = Date.now()): { corta: string; frase: string; hoy: boolean } {
+/**
+ * 8/12 (Nina, AS-00246): dijo «sería para la semana que viene» y eligió «Lunes», y el presupuesto del kit le dijo
+ * «mañana miércoles». El día que eligió el cliente manda: devuelve cuántos días faltan (o null si no eligió).
+ */
+export function diaElegidoKit(historial: { de: string; texto: string }[], ahoraMs = Date.now()): number | null {
+  const suyos = historial.filter((h) => h.de === "yo").slice(-8).map((h) => h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+  const semanaQueViene = suyos.some((t) => /semana que viene|proxima semana|la otra semana/.test(t));
+  const NOMBRES = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  for (let i = suyos.length - 1; i >= 0; i--) {
+    const m = /\b(lunes|martes|miercoles|jueves|viernes|sabado)\b/.exec(suyos[i]);
+    if (!m) continue;
+    const objetivo = NOMBRES.indexOf(m[1]);
+    const hoy = new Date(ahoraMs - AR_MS).getUTCDay();
+    let salto = (objetivo - hoy + 7) % 7 || 7;
+    const hastaLunes = (1 - hoy + 7) % 7 || 7;
+    if (semanaQueViene && salto < hastaLunes) salto += 7;
+    return salto;
+  }
+  return null;
+}
+
+export function entregaKit(zona: ZonaKit, ahoraMs = Date.now(), elegido: number | null = null): { corta: string; frase: string; hoy: boolean } {
   const local = new Date(ahoraMs - AR_MS);
   let salto = local.getUTCHours() < CORTE_KIT_HOY ? 0 : 1;
+  if (elegido !== null && elegido > salto) salto = elegido;
   const dia = () => new Date(ahoraMs - AR_MS + salto * 86_400_000);
   const clave = () => dia().toISOString().slice(0, 10);
   while (dia().getUTCDay() === 0 || SIN_REPARTO.has(clave()) || KIT_DIAS_COMPLETOS.has(clave())) salto++;
@@ -211,10 +233,10 @@ export function planPresentaKit(nombre: string | null, texto = ""): Saliente[] {
 export const CONTENIDO_CORTO = "4 kg de mix de frutos secos, 2 kg de maní, 2 kg de pasas, 1,5 kg de granola, ½ kg de nuez, balanza con bowl, 30 bolsas con precintos y moño con tarjeta";
 
 /** Eligió la zona: presupuesto en imagen y el total con el día, a un toque de cerrarlo. */
-export function planPresupuestoKit(zona: ZonaKit, ahoraMs = Date.now(), lugar = ""): Saliente[] {
+export function planPresupuestoKit(zona: ZonaKit, ahoraMs = Date.now(), lugar = "", elegido: number | null = null): Saliente[] {
   const c = cuentasKitChat({ zona, caja: false }, lugar);
   const vecina = zona === "vcp" && c.envio > ENVIO_KIT_VCP ? nombreVecina(lugar) : null;
-  const e = entregaKit(zona, ahoraMs);
+  const e = entregaKit(zona, ahoraMs, elegido);
   const url = urlComprobanteSync({
     t: "p",
     fecha: fechaLarga(ahoraMs),
@@ -294,12 +316,12 @@ export function planOtraCiudadKit(): Saliente[] {
  * Duarte Quirós 3800», y después «no, yo te aviso»). Una dirección no es un sí: se le confirma a dónde y cuándo iría,
  * y el pedido se crea recién cuando toca «Lo quiero».
  */
-export function planConfirmaDireccionKit(zona: ZonaKit, direccion: string, lugar = "", ahoraMs = Date.now()): Saliente[] {
+export function planConfirmaDireccionKit(zona: ZonaKit, direccion: string, lugar = "", ahoraMs = Date.now(), elegido: number | null = null): Saliente[] {
   const c = cuentasKitChat({ zona, caja: false }, `${lugar} ${direccion}`);
   return [
     {
       tipo: "botones",
-      cuerpo: `Te lo llevamos ${entregaKit(zona, ahoraMs).frase} a ${direccion.slice(0, 100)}: ${pesos(c.total)} con envío, y lo pagás cuando te llega.\n\n¿Te lo dejo agendado?`,
+      cuerpo: `Te lo llevamos ${entregaKit(zona, ahoraMs, elegido).frase} a ${direccion.slice(0, 100)}: ${pesos(c.total)} con envío, y lo pagás cuando te llega.\n\n¿Te lo dejo agendado?`,
       botones: [
         { id: `${ID_KIT}quiero|${zona}|0`, titulo: "Lo quiero 🎁" },
         { id: `${ID_KIT}quiero|${zona}|1`, titulo: `Con caja +${pesos(KIT_REGALO.extraCaja)}` },
@@ -316,8 +338,8 @@ export function textoPideDireccionKit(e: EstadoKit, lugar = ""): string {
 }
 
 /** Con el pedido creado: el recibo en imagen y la confirmación. */
-export function planConfirmaKit(p: { numero: string; nombre: string | null; direccion: string; estado: EstadoKit; total: number; envio: number }, ahoraMs = Date.now()): Saliente[] {
-  const e = entregaKit(p.estado.zona, ahoraMs);
+export function planConfirmaKit(p: { numero: string; nombre: string | null; direccion: string; estado: EstadoKit; total: number; envio: number; elegido?: number | null }, ahoraMs = Date.now()): Saliente[] {
+  const e = entregaKit(p.estado.zona, ahoraMs, p.elegido ?? null);
   const url = urlComprobanteSync({
     t: "r",
     nro: p.numero,
@@ -339,7 +361,7 @@ export function planConfirmaKit(p: { numero: string; nombre: string | null; dire
 }
 
 /** Lo que el equipo ve en el pedido para armarlo. */
-export function notasKit(e: EstadoKit, ahoraMs = Date.now()): string {
+export function notasKit(e: EstadoKit, ahoraMs = Date.now(), elegido: number | null = null): string {
   const kilos = Object.entries(KIT_REGALO.kilos)
     .map(([c, kg]) => `${String(kg).replace(".", ",")} kg ${PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.nombre ?? c}`)
     .join(" · ");
@@ -347,5 +369,5 @@ export function notasKit(e: EstadoKit, ahoraMs = Date.now()): string {
   // por producto (el mix en dos de 2 kg); aparte, las 30 vacías para que fraccione. Sin caja, el kit se entrega en 3
   // bolsas rojas; con caja (+$5.000), en la caja.
   const entrega = e.caja ? "CAJA de regalo con moño y tarjeta" : "3 BOLSAS ROJAS con moño y tarjeta";
-  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · mercadería en bolsas 30×40 con precinto, una por producto (mix en 2 de 2 kg), etiquetadas · balanza Ultracomb con bowl · para fraccionar, aparte con gomita: 20 bolsas de 500 g (20×30) + 10 de 1 kg (30×40) + 30 precintos · entrega: ${entrega} · ${entregaKit(e.zona, ahoraMs).corta}`;
+  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · mercadería en bolsas 30×40 con precinto, una por producto (mix en 2 de 2 kg), etiquetadas · balanza Ultracomb con bowl · para fraccionar, aparte con gomita: 20 bolsas de 500 g (20×30) + 10 de 1 kg (30×40) + 30 precintos · entrega: ${entrega} · ${entregaKit(e.zona, ahoraMs, elegido).corta}`;
 }
