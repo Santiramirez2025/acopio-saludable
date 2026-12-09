@@ -24,7 +24,8 @@ export function mensajeDespacho(p: Pick<Order, "id" | "nombre" | "medioPago" | "
         ? `Lo pagás cuando te llega: ${pesos(Number(p.total))}, en efectivo o por transferencia.${antes && antes.monto < Number(p.total) ? ` Si lo transferís antes de que llegue el cadete, te queda en ${pesos(antes.monto)} (alias ${antes.alias}; mandanos el comprobante por acá).` : ""}`
         : `Queda pendiente el pago de ${pesos(Number(p.total))}.`;
   // No «ya salió» (no sabe a qué hora le llega): va en el reparto de hoy y el repartidor le escribe antes.
-  return `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Tu pedido ${numeroPedido(p.id)} ya está en el reparto de hoy. Durante el día te va a escribir por acá el cadete para coordinar la entrega. ${pago}`;
+  // 9/12 (Jorge): «durante el día» le hizo esperar desde la mañana; el reparto sale a la tarde: se dice «desde las 16».
+  return `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Tu pedido ${numeroPedido(p.id)} va en el reparto de hoy a la tarde, desde las 16. El cadete te escribe por acá antes de llegar. ${pago}`;
 }
 
 /**
