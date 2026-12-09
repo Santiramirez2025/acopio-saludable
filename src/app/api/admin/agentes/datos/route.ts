@@ -16,6 +16,7 @@ import { urlSitio } from "@/lib/sitio";
 import type { EstadoPedido } from "@prisma/client";
 import { esAdmin, esSesionAdmin } from "@/lib/admin-acceso";
 import { cobroRequiereSesion } from "@/lib/cobro-permiso";
+import { motivoRechazoKit, registroCambioEnvios } from "@/lib/acciones-agente";
 import { prisma } from "@/lib/prisma";
 import { aplicarEstadoPedido } from "@/lib/pedido-estado";
 
@@ -198,9 +199,19 @@ export async function POST(req: Request) {
   if (b.accion === "envios") {
     const e = b as unknown as { carlosPaz?: number; cordoba?: number };
     const cp = Number(e.carlosPaz), cba = Number(e.cordoba);
+    const leerEnvios = async () => {
+      const f = await prisma.$queryRaw<{ cp: unknown; tabla: unknown }[]>`SELECT "envioBajoMinimo" AS cp, "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
+      const pp = (f[0]?.tabla as { propiaPaga?: { precio?: unknown } } | null)?.propiaPaga;
+      return { carlosPaz: f[0]?.cp == null ? null : n(f[0].cp), cordoba: pp?.precio == null ? null : Number(pp.precio), fila: f[0] };
+    };
+    const antes = await leerEnvios();
     if (cp > 0 && cp < 20000) await prisma.$executeRaw`UPDATE "Setting" SET "envioBajoMinimo" = ${cp} WHERE "id" = 1`;
     if (cba > 0 && cba < 40000) await prisma.$executeRaw`UPDATE "Setting" SET "tablaEnvios" = jsonb_set("tablaEnvios"::jsonb, '{propiaPaga,precio}', to_jsonb(${cba}::int)) WHERE "id" = 1 AND "tablaEnvios"::jsonb ? 'propiaPaga'`;
-    const r = await prisma.$queryRaw<{ cp: unknown; tabla: unknown }[]>`SELECT "envioBajoMinimo" AS cp, "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
+    const despues = await leerEnvios();
+    // 9/12 (Rodri): cada cambio de envío queda registrado (antes → después y quién), para verlo y volver atrás.
+    const det = registroCambioEnvios(antes, despues, (await esSesionAdmin()) ? "santiago" : "agente");
+    if (det) await prisma.$executeRaw`INSERT INTO "CronCorrida" ("nombre", "ok", "detalle") VALUES ('cambio-envios', true, ${det})`.catch(() => {});
+    const r = [despues.fila];
     return NextResponse.json({ ok: true, carlosPaz: n(r[0]?.cp), propiaPaga: (r[0]?.tabla as { propiaPaga?: unknown } | null)?.propiaPaga ?? null });
   }
   // Pedido cotizado a mano (Sara, 29/10: cacao Alzol y pasas rubias sin código): el panel quedaba $22.100 abajo.
@@ -266,6 +277,9 @@ export async function POST(req: Request) {
     const { planConfirmaKit } = await import("@/lib/kit-chat");
     const { guardarPedido } = await import("@/lib/whatsapp-memoria");
     const c = await prisma.$queryRaw<{ nombre: string | null }[]>`SELECT "nombre" FROM "WhatsappConversacion" WHERE "telefono" = ${telefono}`;
+    // 9/12 (Rodri): solo para quien ya nos escribió; la clave de agentes no crea pedidos ni escribe a cualquier número.
+    const rechazo = motivoRechazoKit({ telefono, charlaExiste: c.length > 0 });
+    if (rechazo) return NextResponse.json({ error: rechazo }, { status: 404 });
     const nombre = c[0]?.nombre ?? null;
     const { pedido, repetido } = await crearPedidoKit({ telefono, nombre, direccion: k.direccion.trim(), zona, caja: !!k.caja, lugar: k.lugar });
     await guardarPedido(telefono, `orden:${pedido.id}`);
