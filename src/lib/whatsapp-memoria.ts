@@ -13,6 +13,7 @@ import { prisma } from "./prisma";
 import type { Turno } from "./vendedor";
 import { sinIds } from "./whatsapp-media";
 import { telefonoFin } from "./telefono";
+import { anuncioDeLaRafaga } from "./anuncio-rafaga";
 
 export type EstadoConversacion = "bot" | "persona";
 
@@ -73,6 +74,16 @@ export async function registrarAnuncio(telefono: string, r: Referido): Promise<v
         "anuncioFecha" = now()
     WHERE "telefono" = ${telefono}
   `;
+}
+
+/** El anuncio guardado de la charla, si todavía no le contestamos nada desde ese clic (ver anuncio-rafaga.ts). */
+export async function anuncioSinContestar(telefono: string): Promise<{ titulo: string; texto: null } | null> {
+  const f = await prisma.$queryRaw<{ titulo: string | null; fecha: Date | null; salida: Date | null }[]>`
+    SELECT c."anuncioTitulo" AS "titulo", c."anuncioFecha" AS "fecha",
+           (SELECT MAX(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" <> 'cliente') AS "salida"
+    FROM "WhatsappConversacion" c WHERE c."telefono" = ${telefono}
+  `;
+  return anuncioDeLaRafaga(f[0] ?? null, f[0]?.salida ?? null);
 }
 
 /** Lo que contestó el bot o una persona. El id se inventa: Meta no lo manda en el envío. */
