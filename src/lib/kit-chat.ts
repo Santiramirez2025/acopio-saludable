@@ -226,17 +226,24 @@ export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/im
  * que más llegan del anuncio (4/12: «¿qué trae?» y «¿de dónde son?»): antes respondía el mismo pitch a todos, el botón
  * «¿Qué trae?» aparecía recién después de elegir la zona y 20 de 29 charlas quedaron en este mensaje.
  */
-export function planPresentaKit(nombre: string | null, texto = ""): Saliente[] {
+export function planPresentaKit(nombre: string | null, texto = "", ahoraMs = Date.now()): Saliente[] {
   const t = sinAcento(texto);
+  // 10/12: 11 de 13 charlas del anuncio de Córdoba quedaron en este mensaje. Veían «$99.000» y el anuncio decía
+  // «$109.900 con envío»; ahora va de entrada el total a la puerta en Córdoba y el día que llega.
+  const cba = cuentasKitChat({ zona: "cba", caja: false }, "");
+  const vcp = cuentasKitChat({ zona: "vcp", caja: false }, "");
+  const dia = entregaKit("cba", ahoraMs).frase.replace(/ a la tarde.*$| desde las.*$/, "");
   const preguntaDonde = /\b(donde|domicili\w*|direccion|ubicad\w*|de que (ciudad|lugar))\b/.test(t);
   const cuerpo = [
     `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba: somos Acopio Saludable y repartimos a domicilio." : "Somos Acopio Saludable, de Villa Carlos Paz."}`,
     "",
-    `El Kit Regalo (${pesos(KIT_REGALO.precio)}) trae ${CONTENIDO_CORTO}: todo para fraccionar en bolsitas y vender.`,
+    `👉 *${pesos(cba.total)} con envío a tu casa en Córdoba Capital.* Te lo llevamos ${dia} y lo pagás cuando te llega (en Carlos Paz y zona, ${pesos(vcp.total)}).`,
     "",
-    `En Carlos Paz y Córdoba lo pagás cuando te llega. ${MARCA_PRESENTACION}`,
+    `Trae ${CONTENIDO_CORTO}: todo para fraccionar en bolsitas y vender.`,
+    "",
+    MARCA_PRESENTACION,
   ].join("\n");
-  return [fotoKit(), { tipo: "botones", cuerpo, botones: botonesZona }];
+  return [{ ...fotoKit(), pie: `Kit Regalo · ${pesos(cba.total)} con envío a Córdoba` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];
 }
 
 /** Lo que trae, en una línea (la lista larga está en planTraeKit). */

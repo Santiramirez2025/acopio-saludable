@@ -144,7 +144,8 @@ test("kit: el primer mensaje contesta qué trae y de dónde somos (4/12: 20 de 2
   const base = cuerpo("Hola, quiero el Kit Regalo de Navidad");
   assert.match(base, /Villa Carlos Paz/);
   assert.match(base, /4 kg de mix.*2 kg de maní.*2 kg de pasas.*1,5 kg de granola.*½ kg de nuez.*balanza/);
-  assert.match(base, /\$\s?99\.000/);
+  assert.match(base, /\$\s?109\.900 con envío a tu casa en Córdoba/);
+  assert.match(base, /lo pagás cuando te llega/);
   assert.ok(base.includes(MARCA_PRESENTACION));
   assert.ok(!/santiago|granja|marcilli/i.test(base));
   // Pregunta dónde están: la respuesta va primero.
