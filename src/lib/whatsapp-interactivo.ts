@@ -590,6 +590,10 @@ export function tieneDireccion(texto: string): boolean {
   // pasas» son cantidades de producto, no calle y número.
   // La palabra «dirección» sola no es un domicilio: tiene que venir como «mi/la dirección es …» o «dirección: …».
   if (/\b(mi|la) direccion (es|seria)\b|\bdireccion ?:/.test(t) && t.replace(/.*\bdireccion (es|seria)?:? ?/, "").trim().length >= 4) return true;
+  // 10/12 (AS-00263, «Soy de Barrio San Roque»): el barrio solo, sin calle ni número, es la respuesta a «¿de qué barrio
+  // sos?», no un domicilio. Contaba como dirección, cerró el pedido «Va a Soy de Barrio San Roque… sale hoy» sin calle y
+  // con la zona equivocada (hay Barrio San Roque en Córdoba Capital). Con barrio y sin número, primero se pide calle y número.
+  if (/\b(barrio|b°)\b/.test(t) && !/\d/.test(t) && !/\b(calle|avenida|av\.|pasaje|esquina|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t)) return false;
   return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|querria|quisiera|necesito|pido|llevo|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?!\.\d{3}\b| ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas|(?:de )?(?:pasas|mix|datiles|nuez|nueces|almendras|mani|granola|avena|caju|castanas|pistachos|higos|semillas|trios?|combos?|kits?)\b))/.test(t);
 }
 
