@@ -10,6 +10,8 @@ export type Comprobante = {
   t: "p" | "r" | "n";
   /** Caja navideña: lo que sale por separado, tachado arriba del total. */
   antes?: string;
+  /** Caja navideña: el precio de la caja (sin envío). */
+  precioCaja?: string;
   /** AS-00199 (solo recibo) */
   nro?: string;
   /** Primer nombre del cliente */

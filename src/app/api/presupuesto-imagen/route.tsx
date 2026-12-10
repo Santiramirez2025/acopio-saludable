@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   const items = c.items.slice(0, 12);
   // Alto según renglones: un nombre largo ocupa dos líneas.
   const altoItems = items.reduce((a, [n]) => a + (n.length > 30 ? 128 : 92), 0);
-  const alto = 470 + altoItems + (c.envio ? 92 : 0) + (caja && c.antes ? 92 : 0) + 130 + (c.entrega || c.pago ? 60 + (c.entrega ? 70 : 0) + (c.pago ? 70 : 0) : 0) + 120;
+  const alto = 470 + altoItems + (c.envio ? 92 : 0) + (caja && c.antes ? 92 : 0) + (caja && c.precioCaja ? 92 : 0) + 130 + (c.entrega || c.pago ? 60 + (c.entrega ? 70 : 0) + (c.pago ? 70 : 0) : 0) + 120;
 
   const fila = (izq: string, der: string, opts: { fuerte?: boolean; tenue?: boolean; key?: string } = {}) => (
     <div
@@ -104,6 +104,7 @@ export async function GET(req: Request) {
           </div>
           {items.map(([n, p], i) => fila(n, p, { key: `i${i}` }))}
           {caja && c.antes ? fila("Por separado", c.antes, { tenue: true }) : null}
+          {caja && c.precioCaja ? fila("Precio de caja", c.precioCaja) : null}
           {c.envio ? fila("Envío", c.envio, { tenue: true }) : null}
           {fila("Total", c.total, { fuerte: true })}
         </div>
