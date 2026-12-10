@@ -243,7 +243,7 @@ export function planPresentaKit(nombre: string | null, texto = "", ahoraMs = Dat
     "",
     MARCA_PRESENTACION,
   ].join("\n");
-  return [{ ...fotoKit(), pie: `Kit Regalo · ${pesos(cba.total)} con envío a Córdoba` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];
+  return [{ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo · ${pesos(cba.total)} con envío a Córdoba` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];
 }
 
 /** Lo que trae, en una línea (la lista larga está en planTraeKit). */
