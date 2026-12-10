@@ -50,11 +50,15 @@ test("5/12 (Hilda, AS-00217): sin zona a la vista, lo que le cotizamos (viaje a 
     yo("La direccion es es Puerto Rico 2449 barrio talleres este"),
     acopio("Gracias, Hilda. Te lo llevamos a Puerto Rico 2449, barrio Talleres Este, en el viaje del martes 8/12, desde las 16. Son $33.000 y los pagás cuando llega. ¿Te lo dejo listo?"),
   ];
-  assert.equal(zonaQueDijoElCliente(hist, "Sí, dejalo listo"), null);
+  assert.equal(zonaQueDijoElCliente(hist, "Sí, dejalo listo"), "capital"); // 10/12: Talleres Este ya se reconoce como Córdoba
   assert.equal(cotizamosViajeCordoba(hist), true);
   // Carlos Paz: el reparto de hoy no es el viaje a Córdoba.
   assert.equal(cotizamosViajeCordoba([acopio("Te lo llevamos hoy en el reparto de las 16, con $3.000 de envío. ¿Te lo dejo listo?")]), false);
   // Lo último que se cotizó vale: antes Córdoba, después Carlos Paz.
   assert.equal(cotizamosViajeCordoba([acopio("Para Córdoba Capital el envío son $9.000."), yo("no, es en Carlos Paz"), acopio("Dale, en Carlos Paz el envío son $3.000.")]), false);
   assert.equal(cotizamosViajeCordoba([]), false);
+});
+
+test("10/12 (Elder Cecilia, AS-00262): barrio René Favaloro Sud (zona ruta 20) es Córdoba Capital", () => {
+  assert.equal(zonaQueDijoElCliente([], "Rufino Varela Ortiz 3697 esquina Bonn Barrio Rene Favaloro Sud (zona ruta 20)"), "capital");
 });
