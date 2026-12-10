@@ -112,7 +112,7 @@ export function plazoZonaPropia(guardado: string | undefined, ahoraMs: number): 
   const nombre = (salto: number) => DIAS[(dia + salto) % 7];
   if (a.dia === "hoy") {
     const sig = proximoRepartoTrasHoy(ahoraMs);
-    return `el reparto de hoy a las 16 si se paga antes de las 15 (si no, ${sig === "mañana" ? `mañana ${nombre(1)}` : sig} desde las 16)`;
+    return `el reparto de hoy a las 16 si se pide antes de las 15 (si no, ${sig === "mañana" ? `mañana ${nombre(1)}` : sig} desde las 16)`;
   }
   return `el reparto de ${a.dia === "mañana" ? `mañana ${nombre(1)}` : a.dia} desde las 16`;
 }
