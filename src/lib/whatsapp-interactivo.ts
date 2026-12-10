@@ -1032,7 +1032,8 @@ export function textoComboSinIA(c: {
   const combo = { ...c.combo, precio: precioEnChat(c.combo.slug, c.combo.precio) };
   const nombreCombo = combo.nombre.split("·")[0].trim();
   const listaTrae = listaQueTrae(combo.items);
-  const conTransferencia = c.conTransferencia && c.conTransferencia < combo.precio ? c.conTransferencia : null;
+  // 10/12: un solo precio en todos lados (Santiago: «todo tiene que estar alineado»).
+  const conTransferencia: number | null = null;
   const precio = conTransferencia ? `${c.pesos(conTransferencia)} pagando antes por transferencia, o ${c.pesos(combo.precio)} al recibir` : c.pesos(combo.precio);
   const zona = c.envioZona ? `En Carlos Paz te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}).` : combo.precio >= c.sinCargoDesde ? "En Carlos Paz te lo llevamos sin cargo." : "En Carlos Paz te lo llevamos nosotros.";
   return [

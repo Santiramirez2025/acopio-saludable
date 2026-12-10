@@ -101,7 +101,9 @@ export function instruccionPedidoNegocio(nicho: string): string {
 
 /** Pie de la foto de un combo: que el precio llegue aunque el texto que sigue no salga (AS-00043, 5/11). */
 export function pieFotoCombo(nombre: string, precio: string, transferencia: string | null): string {
-  return transferencia ? `${nombre}: ${transferencia} pagando antes por transferencia, o ${precio} al recibir` : `${nombre}: ${precio}`;
+  // 10/12 (Santiago: «todo tiene que estar alineado, no puede decir un precio en un lado y otro en el otro»): un solo precio.
+  void transferencia;
+  return `${nombre}: ${precio}`;
 }
 
 /**

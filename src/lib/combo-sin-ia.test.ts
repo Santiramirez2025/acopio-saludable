@@ -21,9 +21,9 @@ test("el texto precargado del anuncio nombra el Trío", () => {
   assert.equal(nombraElTrio("triología"), false);
 });
 
-test("sin IA, el Trío sale con precio, transferencia, link y la ciudad", () => {
+test("sin IA, el Trío sale con un solo precio, link y la ciudad", () => {
   const t = textoComboSinIA({ combo: trio, conTransferencia: 22000, nombre: "Elizabeth", sinCargoDesde: 20000, sitio: "https://www.acopiosaludable.com", pesos })!;
-  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$22\.000 pagando antes por transferencia, o \$24\.000 al recibir\./);
+  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$24\.000\./);
   assert.match(t, /carrito\?p=c-trio-de-frutos-secos\*1&utm_source=whatsapp/);
   assert.match(t, /¿De qué ciudad sos\? En Carlos Paz te lo llevamos sin cargo\./);
   assert.doesNotMatch(t, /perfecto|antes de pagar|Santiago/i);
