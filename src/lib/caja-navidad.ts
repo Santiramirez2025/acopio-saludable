@@ -165,8 +165,10 @@ export async function armarCaja(f: Fila): Promise<Caja | null> {
   const sueltos: ItemCaja[] = base.map((p) => ({ codigo: p.codigo, nombre: `${p.producto} ${p.presentacion.replace(/^x\s*/, "")}`.trim(), precio: p.precio, costo: costos.get(p.codigo) ?? p.precio * 0.65 }));
   const items = agruparTrio(sueltos);
   const lista = items.reduce((a, i) => a + i.precio, 0);
-  const costo = items.reduce((a, i) => a + i.costo, 0);
-  const precio = precioCaja(lista, costo);
+  // El Trío ya va a precio de promo ($24.000): el descuento de caja sale del resto.
+  const trio = items.find((i) => i.codigo === "trio-de-frutos-secos");
+  const resto = items.filter((i) => i !== trio);
+  const precio = (trio?.precio ?? 0) + (resto.length ? precioCaja(resto.reduce((a, i) => a + i.precio, 0), resto.reduce((a, i) => a + i.costo, 0)) : 0);
   const envio = envioCaja(f.ciudad ?? "");
   return { telefono: f.telefono, nombre: f.nombre ?? "", ciudad: f.ciudad ?? "", items, lista, precio, envio, total: precio + (envio ?? 0) };
 }
