@@ -15,6 +15,7 @@ import { urlComprobanteSync } from "./presupuesto-firma";
 import { zonaDeLugar } from "./envio-zona";
 import { cargoVecinaPorLugar } from "./envios/vecinas";
 import { ENVIO_CORDOBA_AL_RECIBIR } from "./cordoba-viaje";
+import { PRECIO_CHAT } from "./precio-chat";
 import { PLANTILLA_PROMO, BOTON_SI, BOTON_AHORA_NO, BOTON_NO_PROMOS } from "./promo-semanal";
 
 const db = async () => (await import("./prisma")).prisma;
@@ -119,6 +120,17 @@ export async function candidatosCaja(): Promise<Fila[]> {
     ORDER BY c."ultimoMensaje" DESC`;
 }
 
+const ES_TRIO: RegExp[] = [/^mix cl[aá]sico con caj[uú] y girasol 1 kg$/i, /^d[aá]tiles con carozo 1 kg$/i, /^pasas de uva negras sin semilla 1 kg$/i];
+
+/** Mix + dátiles + pasas de 1 kg son el Trío: van juntos al precio del Trío ($24.000), no por separado. */
+export function agruparTrio(items: ItemCaja[]): ItemCaja[] {
+  const del = ES_TRIO.map((r) => items.find((i) => r.test(i.nombre)));
+  if (del.some((x) => !x)) return items;
+  const trio = del as ItemCaja[];
+  const junto: ItemCaja = { codigo: "trio-de-frutos-secos", nombre: "Trío: mix con cajú, dátiles y pasas (3 kg)", precio: PRECIO_CHAT["trio-de-frutos-secos"] ?? 24000, costo: trio.reduce((a, i) => a + i.costo, 0) };
+  return [junto, ...items.filter((i) => !trio.includes(i))];
+}
+
 /** Arma la caja de un cliente con lo que más compró y lo de Navidad que no probó. */
 export async function armarCaja(f: Fila): Promise<Caja | null> {
   const prisma = await db();
@@ -150,7 +162,8 @@ export async function armarCaja(f: Fila): Promise<Caja | null> {
   const costos = new Map(
     (await prisma.product.findMany({ where: { codigo: { in: base.map((p) => p.codigo) } }, select: { codigo: true, costo: true } })).map((c: { codigo: string; costo: unknown }) => [c.codigo, Number(c.costo)]),
   );
-  const items: ItemCaja[] = base.map((p) => ({ codigo: p.codigo, nombre: `${p.producto} ${p.presentacion.replace(/^x\s*/, "")}`.trim(), precio: p.precio, costo: costos.get(p.codigo) ?? p.precio * 0.65 }));
+  const sueltos: ItemCaja[] = base.map((p) => ({ codigo: p.codigo, nombre: `${p.producto} ${p.presentacion.replace(/^x\s*/, "")}`.trim(), precio: p.precio, costo: costos.get(p.codigo) ?? p.precio * 0.65 }));
+  const items = agruparTrio(sueltos);
   const lista = items.reduce((a, i) => a + i.precio, 0);
   const costo = items.reduce((a, i) => a + i.costo, 0);
   const precio = precioCaja(lista, costo);

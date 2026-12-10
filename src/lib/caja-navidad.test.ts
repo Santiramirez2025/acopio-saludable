@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { envioCaja, precioCaja, tituloCaja, textoCaja } from "./caja-navidad";
+import { agruparTrio, envioCaja, precioCaja, tituloCaja, textoCaja } from "./caja-navidad";
 
 test("caja navideña: ≈12% menos, termina en 900 y nunca debajo del costo + 35%", () => {
   assert.equal(precioCaja(54000, 30000), 47900);
@@ -26,4 +26,12 @@ test("caja navideña: el texto nombra sus productos, el precio y no dice nombres
   assert.match(x, /^\[Promo semanal\] ¡Hola Marta!/);
   assert.match(x, /TOTAL \$\s?25\.900/);
   assert.ok(!/santiago|granja|marcilli/i.test(t));
+});
+
+test("caja navideña: mix + dátiles + pasas van como Trío a $24.000", () => {
+  const it = (nombre: string, precio: number) => ({ codigo: nombre, nombre, precio, costo: precio * 0.6 });
+  const r = agruparTrio([it("Dátiles con carozo 1 kg", 14000), it("Mix Clásico con cajú y girasol 1 kg", 11500), it("Pasas de uva negras sin semilla 1 kg", 5900), it("Higos negros secos 500 g", 12400)]);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].precio, 24000);
+  assert.equal(r[1].nombre, "Higos negros secos 500 g");
 });
