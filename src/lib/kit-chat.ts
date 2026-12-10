@@ -184,6 +184,16 @@ export function zonaKitDelHistorial(historial: { de: string; texto: string }[]):
   return null;
 }
 
+/**
+ * El último mensaje nuestro cotiza otra cosa (un carrito, el Trío, el Kit Pan Dulce) y no el Kit Regalo. Mari (10/12)
+ * pidió el Kit Pan Dulce, escribió «Córdoba capital» sobre los botones de zona del carrito y le llegó el presupuesto
+ * del Kit Regalo ($109.900).
+ */
+export function hablaDeOtroProducto(texto: string): boolean {
+  if (/Kit Regalo/i.test(texto ?? "")) return false;
+  return /Total: \$|•[^\n]*\$|\bTr[ií]o\b|Pan [Dd]ulce/.test(texto ?? "");
+}
+
 /** Botones de zona solos, para cuando dijo que lo quiere y todavía no sabemos a dónde va. */
 export function planPreguntaZonaKit(): Saliente[] {
   return [{ tipo: "botones", cuerpo: `¡Dale! 🎁 ${MARCA_PRESENTACION}`, botones: botonesZona }];

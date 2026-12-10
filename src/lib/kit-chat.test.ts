@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, provinciaCorreoKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit, CONTENIDO_CORTO } from "./kit-chat";
+import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, provinciaCorreoKit, hablaDeOtroProducto, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit, CONTENIDO_CORTO } from "./kit-chat";
 import { cuerpoGraph, type Saliente } from "./whatsapp-interactivo";
 import { KIT_REGALO } from "./punto-acopio";
 
@@ -199,4 +199,11 @@ test("Kit, otra ciudad con la provincia dicha (Ino, Jujuy; 🤣, Corrientes 10/1
   assert.match(txt, /A Jujuy el Kit va por correo/);
   assert.doesNotMatch(txt, /Cosqu[ií]n|De dónde sos/);
   assert.match(JSON.stringify(planOtraCiudadKit()), /Cosquín/);
+});
+
+test("Kit: los botones de zona de un carrito de otra cosa no disparan el presupuesto del Kit Regalo (Mari, 10/12)", () => {
+  assert.equal(hablaDeOtroProducto("Dale, ya te dejé el Kit Pan Dulce ($22.000) para sumar.\n\n• Pan dulce casero · pasas y dátiles — $ 22.000\nTotal: $ 46.000\n[Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]"), true);
+  assert.equal(hablaDeOtroProducto("El Trío trae 1 kg de mix… ¿De qué ciudad sos? [Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]"), true);
+  assert.equal(hablaDeOtroProducto("🎄 El Kit Regalo ($ 99.000) trae… ¿A dónde te lo llevamos? [Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]"), false);
+  assert.equal(hablaDeOtroProducto("Dale. ¿De qué ciudad sos? [Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]"), false);
 });

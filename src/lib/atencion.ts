@@ -30,7 +30,7 @@ import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimo
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
-import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
+import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
@@ -406,7 +406,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   // Le preguntamos a dónde y lo escribió en vez de tocar el botón («soy de Tanti», «Córdoba capital», «de Rosario»).
   // También si la pregunta la repitió el vendedor (botones «Carlos Paz y zona · Córdoba Capital · Otra ciudad») y
   // todavía no le cotizamos: Irma (4/12) tocó «Carlos Paz y zona» y siguió el modelo en vez del presupuesto.
-  if ((ultimoNuestro.includes(MARCA_PRESENTACION) || (!cotizado && /Carlos Paz y zona/.test(ultimoNuestro))) && texto.length <= 80) {
+  if ((ultimoNuestro.includes(MARCA_PRESENTACION) || (!cotizado && /Carlos Paz y zona/.test(ultimoNuestro) && !hablaDeOtroProducto(ultimoNuestro))) && texto.length <= 80) {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
