@@ -371,6 +371,17 @@ test("2/12: «después te respondo» / «cuando lo defina te lo digo» no recibe
   assert.ok(!cierraLaCharla("soy de carlos paz", "Son $24.000 más $3.000 de envío."));
 });
 
+// 10/12 (calidad): quedaron en pasar la dirección más tarde y el bot les colgó la pregunta de cierre igual.
+test("10/12: «apenas hable con ella te paso datos» / «escribinos cuando cobres» no reciben la pregunta de cierre", () => {
+  assert.ok(cierraLaCharla("Ahh ok . Bueno apenas hable con ella re paso datos y hacemos la compra .", "Dale, cuando hables con ella me pasás calle y número y lo dejamos listo."));
+  assert.ok(cierraLaCharla("Ahí ledigoa mi hija y te paso direccion", "Dale, Ana, tranqui. Cuando hables con tu hija, pasame calle y número y lo anotamos para mañana."));
+  assert.ok(cierraLaCharla("Gracias,hijo muchas suerte para Ti tmbn....todo vuelve.", "¡Gracias, Marta, qué lindo mensaje! Cuando cobres el aguinaldo, escribinos y lo coordinamos. 🎄"));
+  assert.ok(cierraLaCharla("No tengo problema con los días, soy jubilada", "Qué bueno. Cuando te decidas, escribinos y lo sumamos al próximo viaje."));
+  // La venta normal sigue con su pregunta.
+  assert.ok(!cierraLaCharla("Córdoba Capital", "Para Córdoba Capital el Trío queda en $34.900 con el envío."));
+  assert.ok(!cierraLaCharla("Lo quiero", "Dale, el Trío sale $24.000."));
+});
+
 // 3/12: la promo semanal saludó «¡Hola ¿cómo estás?!» a Nancy y el seguimiento no reconocía a «NURIA OCHOA»:
 // faltaban nombres de pila comunes en la lista.
 test("nombres de pila comunes que faltaban (Nancy, Nuria, Mirtha…)", async () => {

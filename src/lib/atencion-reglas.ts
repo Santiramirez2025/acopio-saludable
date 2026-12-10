@@ -304,7 +304,12 @@ export function cierraLaCharla(entrante: string, respuesta: string): boolean {
     // 2/12 (calidad: Eva «Después te respondo», Virginia «Cuando lo defina te lo digo»): les llegó «¿Me pasás calle y número…?»
     // pegado a «tomate el tiempo». Lo deja para después o la respuesta ya lo despide → sin pregunta de cierre.
     || /\b(despu[eé]s (te|le|les) (respondo|contesto|digo|confirmo)|te lo digo|cuando lo (defina|decida|piense)|(me|nos) (estar[eé] |estaremos )?comunic(o|amos|ando|ar[eé])|lo veo y te|m[aá]s tarde te)\b/i.test(entrante)
-    || /\b(t[oó]mate (el|tu)|t[oó]mese (el|su)|cuando quiera|cuando lo tengas)\b/i.test(respuesta);
+    || /\b(t[oó]mate (el|tu)|t[oó]mese (el|su)|cuando quiera|cuando lo tengas)\b/i.test(respuesta)
+    // 10/12 (calidad: Claudia «apenas hable con ella te paso datos», Ana «le digo a mi hija y te paso dirección», Marta
+    // «suerte para vos», Yo «la semana próxima me contacto»): el bot ya les decía «cuando hables con ella / escribinos»
+    // y además les colgaba «¿Me pasás calle y número…?» o «¿De qué barrio o ciudad sos?».
+    || /\b((te|le|les) (paso|mando) (los |la |mis )?(datos|direcci[oó]n|dire)|apenas (hable|pueda|sepa)|le (digo|pregunto) a|me contacto|suerte)\b/i.test(entrante)
+    || /\b(escribinos|escr[ií]banos|cuando (te decidas|hables|cobres|puedas)|cuando la tengas)\b/i.test(respuesta);
 }
 
 /**
