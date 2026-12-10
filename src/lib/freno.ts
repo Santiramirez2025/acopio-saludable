@@ -67,6 +67,20 @@ export const VENTANA_PUBLICA_MS = 10 * 60_000;
 export const LISTA_PRECIOS_MAX_POR_IP = 20;
 
 /**
+ * POST /api/recomendacion (pública, sin sesión): dado un teléfono o email dice si tiene premio por recomendar.
+ * Cada consulta recorre todos los pedidos de la base, y la respuesta revela si ese teléfono ya compró y si un
+ * amigo suyo compró con su link. El checkout la llama al salir de los campos de contacto (2 a 6 veces por
+ * compra). 20 en 10 minutos por IP sobra para quien compra o corrige su número y corta a un script que pruebe
+ * una lista de teléfonos. Pasado el tope contesta «sin beneficio»: no cambia lo que se cobra, porque el
+ * servidor vuelve a calcular el beneficio al confirmar el pedido.
+ */
+export const RECOMENDACION_MAX_POR_IP = 20;
+export const SIN_BENEFICIO = { pct: 0, texto: null } as const;
+export function respuestaRecomendacion<T>(admite: boolean, calcular: () => Promise<T>): Promise<T | typeof SIN_BENEFICIO> {
+  return admite ? calcular() : Promise.resolve(SIN_BENEFICIO);
+}
+
+/**
  * Freno del login con contraseña, sobre los fallos de los últimos 15 minutos (contados en la base).
  * Por IP corta a quien prueba desde una máquina sin afectar a Santiago; el tope global acota un ataque
  * desde muchas IPs. Hace falta más de una IP para llegar al aviso, así un error de tipeo propio no avisa.

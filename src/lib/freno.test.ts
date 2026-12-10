@@ -77,3 +77,23 @@ test("freno de rutas públicas: pedidos y asistente tienen cupos separados por I
   // Los topes no frenan a una persona normal: un pedido con algún reintento y una charla larga.
   assert.ok(PEDIDOS_MAX_POR_IP >= 5 && ASISTENTE_IA_MAX_POR_IP >= 25);
 });
+
+test("recomendación: 20 consultas por IP en 10 min; la 21 contesta «sin beneficio» sin tocar la base", async () => {
+  const { RECOMENDACION_MAX_POR_IP, respuestaRecomendacion, SIN_BENEFICIO, VENTANA_PUBLICA_MS } = await import("./freno");
+  const t0 = 5_000_000;
+  let consultas = 0;
+  const calcular = async () => {
+    consultas += 1;
+    return { pct: 5, texto: "Premio por recomendar (5%)", tipo: "premio" };
+  };
+  for (let i = 0; i < RECOMENDACION_MAX_POR_IP; i++) {
+    const r = await respuestaRecomendacion(admiteFreno("recomendacion:9.9.9.9", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + i), calcular);
+    assert.equal(r.pct, 5);
+  }
+  const frenada = await respuestaRecomendacion(admiteFreno("recomendacion:9.9.9.9", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + 100), calcular);
+  assert.deepEqual(frenada, SIN_BENEFICIO);
+  assert.equal(consultas, RECOMENDACION_MAX_POR_IP); // la frenada no consultó
+  // Otra IP (otro cliente) no se ve afectada, y pasada la ventana vuelve a tener cupo.
+  assert.equal((await respuestaRecomendacion(admiteFreno("recomendacion:1.1.1.1", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + 100), calcular)).pct, 5);
+  assert.equal((await respuestaRecomendacion(admiteFreno("recomendacion:9.9.9.9", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + VENTANA_PUBLICA_MS + 1), calcular)).pct, 5);
+});
