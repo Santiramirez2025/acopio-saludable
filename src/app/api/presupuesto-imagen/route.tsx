@@ -27,10 +27,11 @@ export async function GET(req: Request) {
   const [s400, s600, s700, i500, i700] = [fS400(), fS600(), fS700(), fI500(), fI700()];
 
   const recibo = c.t === "r";
+  const caja = c.t === "n";
   const items = c.items.slice(0, 12);
   // Alto según renglones: un nombre largo ocupa dos líneas.
   const altoItems = items.reduce((a, [n]) => a + (n.length > 30 ? 128 : 92), 0);
-  const alto = 470 + altoItems + (c.envio ? 92 : 0) + 130 + (c.entrega || c.pago ? 60 + (c.entrega ? 70 : 0) + (c.pago ? 70 : 0) : 0) + 120;
+  const alto = 470 + altoItems + (c.envio ? 92 : 0) + (caja && c.antes ? 92 : 0) + 130 + (c.entrega || c.pago ? 60 + (c.entrega ? 70 : 0) + (c.pago ? 70 : 0) : 0) + 120;
 
   const fila = (izq: string, der: string, opts: { fuerte?: boolean; tenue?: boolean; key?: string } = {}) => (
     <div
@@ -81,17 +82,17 @@ export async function GET(req: Request) {
               borderRadius: 999,
             }}
           >
-            {recibo ? "PEDIDO CONFIRMADO" : "PRESUPUESTO"}
+            {recibo ? "PEDIDO CONFIRMADO" : caja ? "CAJA NAVIDEÑA" : "PRESUPUESTO"}
           </div>
         </div>
 
         {/* Título */}
         <div style={{ display: "flex", flexDirection: "column", marginTop: 56 }}>
           <div style={{ display: "flex", fontFamily: "Serif", fontWeight: 600, fontSize: 62, lineHeight: 1.1 }}>
-            {recibo ? `Tu pedido${c.para ? `, ${c.para}` : ""}` : `Tu presupuesto${c.para ? `, ${c.para}` : ""}`}
+            {recibo ? `Tu pedido${c.para ? `, ${c.para}` : ""}` : caja ? `Tu Caja Navideña${c.para ? `, ${c.para}` : ""}` : `Tu presupuesto${c.para ? `, ${c.para}` : ""}`}
           </div>
           <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 26, color: SUAVE, marginTop: 14 }}>
-            {[c.nro, c.fecha.charAt(0).toUpperCase() + c.fecha.slice(1), recibo ? null : "Precios válidos por 48 h"].filter(Boolean).join("  ·  ")}
+            {[c.nro, c.fecha.charAt(0).toUpperCase() + c.fecha.slice(1), recibo ? null : caja ? "Armada con lo que más te gustó · vale hasta el 23/12" : "Precios válidos por 48 h"].filter(Boolean).join("  ·  ")}
           </div>
         </div>
 
@@ -102,6 +103,7 @@ export async function GET(req: Request) {
             <div style={{ display: "flex", fontFamily: "Serif", fontWeight: 700, fontSize: 40 }}>Precio</div>
           </div>
           {items.map(([n, p], i) => fila(n, p, { key: `i${i}` }))}
+          {caja && c.antes ? fila("Por separado", c.antes, { tenue: true }) : null}
           {c.envio ? fila("Envío", c.envio, { tenue: true }) : null}
           {fila("Total", c.total, { fuerte: true })}
         </div>
