@@ -150,8 +150,8 @@ export async function subirMedia(bytes: ArrayBuffer, mime: string, nombre: strin
 }
 
 /** Manda una foto (con texto opcional) o un documento ya subido. */
-export async function enviarMedia(a: string, tipo: "image" | "document", mediaId: string, caption: string, nombreArchivo?: string): Promise<boolean> {
-  const media = tipo === "image" ? { id: mediaId, ...(caption ? { caption: caption.slice(0, 1024) } : {}) } : { id: mediaId, filename: nombreArchivo ?? "archivo", ...(caption ? { caption: caption.slice(0, 1024) } : {}) };
+export async function enviarMedia(a: string, tipo: "image" | "document" | "video", mediaId: string, caption: string, nombreArchivo?: string): Promise<boolean> {
+  const media = tipo !== "document" ? { id: mediaId, ...(caption ? { caption: caption.slice(0, 1024) } : {}) } : { id: mediaId, filename: nombreArchivo ?? "archivo", ...(caption ? { caption: caption.slice(0, 1024) } : {}) };
   for (const destino of variantesArgentinas(a)) {
     const r = await graph("messages", { messaging_product: "whatsapp", recipient_type: "individual", to: destino, type: tipo, [tipo]: media }, "archivo");
     if (r.ok) return true;

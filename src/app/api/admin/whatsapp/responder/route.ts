@@ -206,8 +206,9 @@ async function responderConArchivo(req: Request) {
   if (!(archivo instanceof File) || !archivo.size) return NextResponse.json({ error: "Falta el archivo" }, { status: 400 });
   if (archivo.size > TOPE_ARCHIVO) return NextResponse.json({ error: "El archivo pesa más de 15 MB" }, { status: 400 });
   const mime = archivo.type || "application/octet-stream";
-  const tipo = IMAGENES.has(mime) ? "image" : DOCUMENTOS.has(mime) ? "document" : null;
-  if (!tipo) return NextResponse.json({ error: "Formato no admitido: mandá JPG, PNG o PDF" }, { status: 400 });
+  // 10/12: también video MP4 (ej. la balanza probada para Roberto). Ojo: Vercel corta el cuerpo en ~4,5 MB.
+  const tipo = IMAGENES.has(mime) ? "image" : mime === "video/mp4" ? "video" : DOCUMENTOS.has(mime) ? "document" : null;
+  if (!tipo) return NextResponse.json({ error: "Formato no admitido: mandá JPG, PNG, MP4 o PDF" }, { status: 400 });
   if (!(await ventanaAbierta(telefono).catch(() => true))) {
     return NextResponse.json({ error: "Pasaron más de 24 horas desde su último mensaje: WhatsApp no deja mandar archivos. Hace falta una plantilla." }, { status: 409 });
   }
