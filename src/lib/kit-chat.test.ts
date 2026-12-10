@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit, CONTENIDO_CORTO } from "./kit-chat";
+import { anuncioDelKit, cuentasKitChat, entregaKit, guardadoKit, leerGuardadoKit, leerToqueKit, nombraElKit, notasKit, planOtraCiudadKit, provinciaCorreoKit, planPresentaKit, planPresupuestoKit, planTraeKit, textoPideDireccionKit, tocaPresentarKit, MARCA_PRESENTACION, quiereElKit, zonaKitDeTexto, zonaKitDelHistorial, planPreguntaZonaKit, CONTENIDO_CORTO } from "./kit-chat";
 import { cuerpoGraph, type Saliente } from "./whatsapp-interactivo";
 import { KIT_REGALO } from "./punto-acopio";
 
@@ -188,4 +188,15 @@ test("8/12 (Nina): «la semana que viene» + «Lunes» → el lunes 14/12, no ma
   assert.match(entregaKit("cba", ahora, d).frase, /lunes 14\/12/);
   assert.equal(diaElegidoKit([{ de: "yo", texto: "Córdoba Capital" }], ahora), null);
   assert.match(entregaKit("cba", ahora, null).frase, /mañana miércoles 9\/12/);
+});
+
+test("Kit, otra ciudad con la provincia dicha (Ino, Jujuy; 🤣, Corrientes 10/12): correo a su provincia, sin Cosquín", () => {
+  assert.equal(provinciaCorreoKit("Jujuy"), "Jujuy");
+  assert.equal(provinciaCorreoKit("Soy de corrientes"), "Corrientes");
+  assert.equal(provinciaCorreoKit("Calle cordoba 1428 Alto Mieres cosquin"), null);
+  assert.equal(provinciaCorreoKit("otra ciudad"), null);
+  const txt = JSON.stringify(planOtraCiudadKit(provinciaCorreoKit("Jujuy")));
+  assert.match(txt, /A Jujuy el Kit va por correo/);
+  assert.doesNotMatch(txt, /Cosqu[ií]n|De dónde sos/);
+  assert.match(JSON.stringify(planOtraCiudadKit()), /Cosquín/);
 });

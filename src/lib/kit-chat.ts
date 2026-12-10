@@ -296,8 +296,34 @@ export function planTraeKit(zona: ZonaKit | null): Saliente[] {
   ];
 }
 
-/** Otra ciudad: la verdad del envío de entrada, y dos salidas a un toque (las atiende el vendedor). */
-export function planOtraCiudadKit(): Saliente[] {
+/**
+ * Escribió una provincia de lejos («Jujuy», «soy de corrientes»): ya sabemos que va por correo. Córdoba no cuenta
+ * (un pueblo de Córdoba que no reconocemos puede ser reparto propio).
+ */
+export function provinciaCorreoKit(texto: string): string | null {
+  if (esCosquin(texto)) return null;
+  const z = zonaDeLugar(texto, null);
+  return z?.tipo === "correo" && !/^c[oó]rdoba$/i.test(z.provincia) ? z.provincia : null;
+}
+
+/**
+ * Otra ciudad: la verdad del envío de entrada, y dos salidas a un toque (las atiende el vendedor).
+ * 10/12 (Ino, Jujuy; 🤣, Corrientes): si ya dijo la provincia, no se le habla de Cosquín ni se le vuelve a preguntar
+ * «¿De dónde sos?»: se le dice el correo a su provincia.
+ */
+export function planOtraCiudadKit(provincia: string | null = null): Saliente[] {
+  if (provincia) {
+    return [
+      {
+        tipo: "botones",
+        cuerpo: `A ${provincia} el Kit va por correo: pesa 12 kg, el envío sale unos $37.000 y se paga antes de despachar.\n\nPara lejos conviene el Trío de 3 kg, que viaja mucho más barato. ¿Cuál preferís?`,
+        botones: [
+          { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
+          { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
+        ],
+      },
+    ];
+  }
   return [
     {
       tipo: "botones",

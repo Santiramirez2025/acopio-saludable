@@ -30,7 +30,7 @@ import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimo
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
-import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
+import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
@@ -410,7 +410,7 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
-      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit() : planPresupuestoKit(z, Date.now(), texto, elegido));
+      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit(provinciaCorreoKit(texto)) : planPresupuestoKit(z, Date.now(), texto, elegido));
       return true;
     }
   }
