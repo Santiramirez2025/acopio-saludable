@@ -9,7 +9,7 @@
 // venta (lo quiero, la zona del envío, cómo paga). Una pregunta para conocer al cliente («¿para tu casa o
 // para un negocio?») va en texto, sin botones: con botones en cada mensaje la charla parecía un menú.
 
-import { imagenPresupuesto } from "./presupuesto-firma";
+import { imagenPresupuesto, renglonDeHoy } from "./presupuesto-firma";
 import { traeFaltante } from "./galeria";
 import { faltaHoy } from "./stock-dia";
 import { esNombreDePila } from "./nombres-comunes";
@@ -148,7 +148,8 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
   const aviso = r.aviso ? `\n\n${r.aviso}` : "";
 
   if (pedido) {
-    const lineas = [texto, "", ...pedido.renglones.map((l) => `• ${l}`), `Total: ${pedido.total}`];
+    // 11/12 (Kiki, Malagueño): sin dátiles, el resumen decía «Trío · mix con cajú, dátiles y pasas». Nombre de hoy, como en la imagen.
+    const lineas = [texto, "", ...pedido.renglones.map((l) => `• ${renglonDeHoy(l)}`), `Total: ${pedido.total}`];
     if (pedido.conTransferencia) lineas.push(`Pagando antes por transferencia: ${pedido.conTransferencia}`);
     if (pedido.falta) {
       lineas.push(`Te faltan ${pedido.falta} para la compra mínima.`);
