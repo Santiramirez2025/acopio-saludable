@@ -97,3 +97,16 @@ test("recomendación: 20 consultas por IP en 10 min; la 21 contesta «sin benefi
   assert.equal((await respuestaRecomendacion(admiteFreno("recomendacion:1.1.1.1", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + 100), calcular)).pct, 5);
   assert.equal((await respuestaRecomendacion(admiteFreno("recomendacion:9.9.9.9", RECOMENDACION_MAX_POR_IP, VENTANA_PUBLICA_MS, t0 + VENTANA_PUBLICA_MS + 1), calcular)).pct, 5);
 });
+
+test("acceso al panel: 2 pedidos por IP cada 15 min, sin tocar a otra IP; vuelve a abrir al vencer", async () => {
+  const { ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS } = await import("./freno");
+  const t0 = 9_000_000;
+  assert.equal(admiteFreno("acceso:7.7.7.7", ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS, t0), true);
+  assert.equal(admiteFreno("acceso:7.7.7.7", ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS, t0 + 1), true);
+  assert.equal(admiteFreno("acceso:7.7.7.7", ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS, t0 + 2), false);
+  // Otra máquina (Santiago) todavía puede pedir aunque la primera agotó su cupo.
+  assert.equal(admiteFreno("acceso:1.2.3.4", ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS, t0 + 3), true);
+  // Por debajo del tope global de lib/acceso (5), así una sola IP no lo agota.
+  assert.ok(ACCESO_MAX_POR_IP < 5);
+  assert.equal(admiteFreno("acceso:7.7.7.7", ACCESO_MAX_POR_IP, ACCESO_VENTANA_MS, t0 + ACCESO_VENTANA_MS), true);
+});

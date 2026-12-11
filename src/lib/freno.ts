@@ -107,6 +107,16 @@ export function admiteCodigoTv(codigosUltimos10Min: number): boolean {
   return codigosUltimos10Min < TV_CODIGO_MAX_GLOBAL;
 }
 
+/**
+ * Pedido de acceso al panel (POST /api/acceso sin código, pública): cada pedido le manda a Santiago un WhatsApp con
+ * un link para aprobar. El tope global (5 cada 15 min, en lib/acceso) lo puede agotar una sola máquina y dejarlo
+ * afuera, o usarlo para mandarle pedidos falsos hasta que apruebe uno sin mirar. Por IP: 2 cada 15 minutos alcanza
+ * para Santiago (pide, y si se le venció, pide otra vez). Consultar el estado con el código no tiene tope: el
+ * código tiene 192 bits de azar y el login lo consulta cada pocos segundos.
+ */
+export const ACCESO_MAX_POR_IP = 2;
+export const ACCESO_VENTANA_MS = 15 * 60_000;
+
 /** Compara una firma o clave que llega de afuera con la esperada sin que el tiempo de respuesta delate cuántos caracteres acertó. */
 export function igualesSeguro(recibida: string, esperada: string): boolean {
   const a = Buffer.from(String(recibida));
