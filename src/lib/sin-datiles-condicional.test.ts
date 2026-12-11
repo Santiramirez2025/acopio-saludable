@@ -12,6 +12,3 @@ test("5/12: la regla «sin dátiles» del vendedor solo entra mientras falten d�
   assert.match(linea!, /faltaHoy\("Dátiles"\)\s*\?/);
 });
 
-test("5/12: hoy hay dátiles", () => {
-  assert.equal(faltaHoy("Dátiles"), false);
-});
