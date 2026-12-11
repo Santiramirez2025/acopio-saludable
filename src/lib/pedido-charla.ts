@@ -1,6 +1,7 @@
 // El pedido que se arma charlando: lo nuevo se suma a lo guardado y la zona ya dicha se reutiliza. Puro.
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
 import { vecinaNombrada } from "./envios/vecinas";
+import { ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA } from "./cordoba-viaje";
 /** Suma lo nuevo a lo guardado: la misma cosa pisa la cantidad, el resto queda. */
 export function sumarLineas(previas: { tipo: "producto" | "combo"; id: string; cantidad: number }[], nuevas: { tipo: "producto" | "combo"; id: string; cantidad: number }[]) {
   const out = previas.map((l) => ({ ...l }));
@@ -116,10 +117,22 @@ export function pideCambioDePedido(texto: string): boolean {
  * Villa Carlos Paz, $27.000 con $3.000 de envío, «sale hoy en el reparto de las 16». Si el cliente no nombró zona en lo
  * que se ve, vale lo que le cotizamos: el último mensaje nuestro que habla del envío/viaje dice Córdoba Capital. Puro.
  */
+/**
+ * 11/12 (José, AS-00266, Domingo de Irala, Córdoba): el bot le cotizó «$24.000 más $10.900 de envío a tu casa, $34.900
+ * en total» (envío de Córdoba desde el 8/12), dijo «Ok» y el pedido salió como Villa Carlos Paz, $29.000 con $5.000 y
+ * «sale hoy en el reparto de las 16». Esto solo reconocía el envío viejo de $9.000. Ahora toma el envío vigente del
+ * viaje (y el de $9.000, para charlas de antes) y el total del Trío a la puerta en Córdoba.
+ */
+const miles = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\\.");
+const ENVIOS_CBA = [...new Set([9000, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA])].map(miles).join("|");
+const COTIZA_CBA = new RegExp(
+  `viaje (a|de) c[oó]rdoba|c[oó]rdoba capital|viaje del (martes|viernes)|\\$ ?(${ENVIOS_CBA}) (de env[ií]o|si pag[aá]s)|m[aá]s \\$ ?(${ENVIOS_CBA})\\b|\\$ ?${miles(24000 + ENVIO_CORDOBA_AL_RECIBIR)}\\b`,
+  "i",
+);
 export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: string }[]): boolean {
   for (const h of [...historial].reverse().filter((x) => x.de === "acopio")) {
     const t = h.texto;
-    if (/viaje (a|de) c[oó]rdoba|c[oó]rdoba capital|viaje del (martes|viernes)|\$ ?9\.000 (de env[ií]o|si pag[aá]s)|m[aá]s \$ ?9\.000/i.test(t)) return true;
+    if (COTIZA_CBA.test(t)) return true;
     if (/env[ií]o|reparto|te lo llevamos/i.test(t)) return false;
   }
   return false;
