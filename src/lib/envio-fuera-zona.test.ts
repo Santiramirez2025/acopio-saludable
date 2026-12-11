@@ -539,3 +539,13 @@ test("sin IA: la foto del Trío va primero, una sola vez por charla", () => {
   assert.equal(ya, null);
   assert.equal(fotoComboSinIA({ ...base, slug: "no-existe", historial: [] }), null);
 });
+
+// 11/12 (calidad: Carmelot y Mariela): la respuesta ya pedía la ciudad («decime de qué ciudad sos») y se le colgaba otra vez.
+test("11/12: si la respuesta ya pide la ciudad o la dirección, no se le cuelga la pregunta de cierre", () => {
+  assert.ok(cierraLaCharla("Éste me interesa", "Dale, te dejé el Trío de 3 kg para sumar al pedido. Ahora decime de qué ciudad sos y te digo el envío exacto."));
+  assert.ok(cierraLaCharla("Otra ciudad", "Dale, Mariela. Contame de qué ciudad sos y te digo el envío del Trío con el total."));
+  assert.ok(cierraLaCharla("Córdoba Capital", "Dale, pasame calle, número y barrio y te lo dejo anotado."));
+  // Sin pedir el dato, la venta normal sigue con su pregunta.
+  assert.ok(!cierraLaCharla("Lo quiero", "Dale, el Trío sale $24.000."));
+  assert.ok(!cierraLaCharla("qué trae", "Trae 1 kg de mix, 1 kg de dátiles y 1 kg de pasas. Contame si te gusta."));
+});

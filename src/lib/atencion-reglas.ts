@@ -293,7 +293,7 @@ export const NOTA_CAMBIO_CARO =
 
 /** La charla queda para después o la respuesta ya es una despedida: no se le cuelga «¿Me pasás calle y número…?». */
 export function cierraLaCharla(entrante: string, respuesta: string): boolean {
-  return /\b(chau|por ahora no|m[aá]s adelante|despu[eé]s (te|le) (escribo|aviso|llamo)|te aviso|le aviso|te escribo|ya no me interesa|no me interesa|no[\s.,!]+gracias|otra oportunidad|otro momento|por ahora nada|ahora no|solo los? agend[eé]|despu[eé]s me comunico|consulto y (te )?contesto|cuando vaya|otro d[ií]a|lo pienso|lo charlo|le pregunto|te confirmo|prefiero (pasar|ir|comprar|retirar)|pas(o|ar) (a buscar|por)|ir a comprar|me gusta ir|(que|cuando) cobre|dame unos d[ií]as)\b/i.test(entrante)
+  return yaPideElDato(respuesta) || /\b(chau|por ahora no|m[aá]s adelante|despu[eé]s (te|le) (escribo|aviso|llamo)|te aviso|le aviso|te escribo|ya no me interesa|no me interesa|no[\s.,!]+gracias|otra oportunidad|otro momento|por ahora nada|ahora no|solo los? agend[eé]|despu[eé]s me comunico|consulto y (te )?contesto|cuando vaya|otro d[ií]a|lo pienso|lo charlo|le pregunto|te confirmo|prefiero (pasar|ir|comprar|retirar)|pas(o|ar) (a buscar|por)|ir a comprar|me gusta ir|(que|cuando) cobre|dame unos d[ií]as)\b/i.test(entrante)
     // 23/11: Monica («prefiero pasar a buscar yo») recibió dos veces la despedida del bot + «¿Me pasás calle y número…?». Si la respuesta ya es una despedida, no se le cuelga la pregunta.
     || /\b(cuando (quieras|quieran|necesites|puedas|llegues|lo combines)|si m[aá]s adelante|gracias por (escribir|la charla)|no pasa nada|que tengas? (una )?(linda|buena)|que disfrutes|gracias por (la|tu) compra|buen viaje|buenas noches)\b/i.test(respuesta)
     // 25/11 noche: Romina («Gracias a vos!!! Saludos!!») y Roberto («Te llamo cuando esté en Carlos Paz») recibieron la despedida + la pregunta de cierre pegada.
@@ -322,4 +322,13 @@ export function cierraLaCharla(entrante: string, respuesta: string): boolean {
 export function preguntaDeCierre(o: { sabeLugar: boolean; yaDioDireccion: boolean; hablaDelKit: boolean }): string {
   if (o.yaDioDireccion) return o.hablaDelKit ? "¿Te lo dejo agendado?" : "¿Te lo dejo listo?";
   return o.sabeLugar ? "¿Me pasás calle y número así te lo dejo listo?" : "¿De qué barrio o ciudad sos? Así te digo cuándo te llega.";
+}
+
+/**
+ * 11/12 (calidad: Carmelot «Ahora decime de qué ciudad sos y te digo el envío exacto. ¿De qué barrio o ciudad sos? Así te
+ * digo cuándo te llega.», Mariela «Contame de qué ciudad sos… ¿De qué barrio o ciudad sos?…»): la respuesta ya pedía
+ * la ciudad o la dirección sin signo de pregunta y se le colgaba la misma pregunta otra vez. Puro.
+ */
+export function yaPideElDato(respuesta: string): boolean {
+  return /\b(decime|dec[ií]me|contame|cont[aá]me|pasame|p[aá]same|escribime|me dec[ií]s|me cont[aá]s|me pas[aá]s)\b[^.?!\n]{0,40}\b(ciudad|barrio|localidad|zona|calle|direcci[oó]n|de d[oó]nde)\b/i.test(respuesta);
 }
