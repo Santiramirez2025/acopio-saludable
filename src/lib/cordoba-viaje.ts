@@ -67,9 +67,11 @@ export function proximoViajeCordoba(ahora = new Date()): { dia: string; fecha: D
 
 /** El texto del envío a Córdoba que ve el cliente. */
 export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
+  // 11/12 (Santiago: «a la gente le molesta leer tanto; imagen y un texto muy corto»): la foto ya trae el total.
   const v = proximoViajeCordoba(ahora);
-  const dd = `${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
-  return `Envío a ${lugar}: $10.900, te lo llevamos a tu casa y lo pagás cuando te llega (efectivo o transferencia). Va en el viaje a Córdoba del ${v.dia} ${dd}.`;
+  const ar = new Date(ahora.getTime() - 3 * 3600_000);
+  const manana = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + 1) === v.fecha.getTime();
+  return `Envío a ${lugar} $10.900. Te lo llevamos ${manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1} y lo pagás cuando te llega.`;
 }
 
 /** «va en el viaje a Córdoba del viernes 4/12»: lo que se le dice al cerrar un pedido de Capital (2/12). */
