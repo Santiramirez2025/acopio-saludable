@@ -45,7 +45,7 @@ import { textoCapitalYPais } from "./minimo-zona";
 test("Córdoba Capital: las páginas dicen el envío del viaje, que se paga al recibir, y el mínimo de la ruta", () => {
   const t = sinEsp(textoCapitalYPais(regla, { nombre: "Córdoba capital", precio: 10900, plazo: "nuestro próximo viaje a Córdoba" }));
   assert.match(t, /^A Córdoba capital también te lo llevamos nosotros: \$ 10\.900 por pedido/);
-  assert.match(t, /martes y viernes/);
+  assert.match(t, /de lunes a sábado/);
   assert.match(t, /lo pagás cuando te llega/);
   assert.match(t, /compra mínima \$ 20\.000/);
   assert.match(t, /resto del país va por correo/);

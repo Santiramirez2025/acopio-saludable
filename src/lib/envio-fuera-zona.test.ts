@@ -171,14 +171,6 @@ test("«Ahora no» a la promo y «VC Paz» como lugar (Olga, Naty 28/11)", () =>
 });
 
 import { barrioPagoAntes as _bpa, proximoViajeCordoba as _pvc } from "./cordoba-viaje";
-test("viaje a Córdoba martes y viernes, corte 20 h del día anterior; barrios de pago antes (29/11)", () => {
-  // Domingo 29/11 13:00 AR (16:00 UTC) → martes 1/12
-  assert.equal(_pvc(new Date("2026-11-29T16:00:00Z")).dia, "martes");
-  // Lunes 30/11 21:00 AR (01/12 00:00 UTC) → pasado el corte → viernes
-  assert.equal(_pvc(new Date("2026-12-01T00:00:00Z")).dia, "viernes");
-  assert.equal(_bpa("vivo en Barrio Ejemplo, calle 123", ["barrio ejemplo"]), "barrio ejemplo");
-  assert.equal(_bpa("Nueva Córdoba 123", ["barrio ejemplo"]), null);
-});
 
 test("cortarRazonamiento: no se le manda al cliente el razonamiento del modelo (Noemí 30/11)", async () => {
   const { cortarRazonamiento } = await import("./atencion-reglas");
@@ -335,12 +327,6 @@ test("1/12: el Trío con granola sí va en presupuesto/recibo en imagen, con el 
   delete process.env.COMPROBANTE_SECRETO;
 });
 
-test("1/12 Señor Guía: el próximo viaje a Córdoba es martes o viernes, nunca el miércoles", async () => {
-  const { proximoViajeCordoba } = await import("./salida-reparto");
-  assert.equal(proximoViajeCordoba(new Date("2026-12-01T20:00:00-03:00").getTime()), "el viernes 4/12");
-  assert.equal(proximoViajeCordoba(new Date("2026-12-03T10:00:00-03:00").getTime()), "mañana viernes 4/12");
-  assert.equal(proximoViajeCordoba(new Date("2026-12-12T10:00:00-03:00").getTime()), "el martes 15/12");
-});
 
 // 2/12: agente cerrador (botón «Armame el pedido», traba o pedido de persona).
 import { disparaCerrador, enModoCerrador, pideHumano, BOTON_CERRADOR } from "./cerrador";

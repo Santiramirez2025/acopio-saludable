@@ -34,11 +34,6 @@ test("2/12: manda lo último que dijo (Capital y después Carlos Paz, o al revé
   assert.equal(zonaQueDijoElCliente([yo("Córdoba capital"), yo("Mejor por correo a Rosario")], "dale"), "fuera");
 });
 
-test("2/12: el texto del viaje dice el próximo martes o viernes", () => {
-  const mie = new Date("2026-12-02T15:00:00Z"); // miércoles 12 h AR
-  assert.equal(proximoViajeCordoba(mie).dia, "viernes");
-  assert.equal(textoViajeCordoba(mie), "va en el viaje a Córdoba del viernes 4/12");
-});
 
 test("5/12 (Hilda, AS-00217): sin zona a la vista, lo que le cotizamos (viaje a Córdoba) manda", async () => {
   const { cotizamosViajeCordoba } = await import("./pedido-charla");

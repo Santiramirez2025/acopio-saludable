@@ -52,7 +52,7 @@ export function proximoRepartoTrasHoy(ahoraMs: number): string {
  * «si pagás antes de las 15, hoy lo tenés»). Las instrucciones dicen la regla, pero el modelo no sabe qué día ni qué
  * hora es: esta nota se la dice en cada mensaje.
  */
-/** Próximo viaje a Córdoba (martes y viernes), siempre después de hoy: «el viernes 4/12». Puro. */
+/** Próximo viaje a Córdoba (de lunes a sábado, el día siguiente), siempre después de hoy: «el viernes 4/12». Puro. */
 export function proximoViajeCordoba(ahoraMs: number): string {
   // 8/12: mismo cálculo que el resto (cordoba-viaje.ts), con los días extra y su corte.
   const v = proximoViajeCordobaFecha(new Date(ahoraMs));
@@ -77,7 +77,7 @@ function feriadosViaje(ahoraMs: number): string {
 
 /** 1/12 (Señor Guía, Yofre Norte): el bot le prometió «mañana miércoles» a Córdoba capital. Córdoba va en el viaje. */
 export function notaViajeCordoba(ahoraMs: number): string {
-  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje a Córdoba (martes y viernes, más los días extra que se agreguen) desde las 16; el próximo es ${proximoViajeCordoba(ahoraMs)}.${feriadosViaje(ahoraMs)} A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje. EXCEPCIÓN, EL KIT REGALO: NO va en el viaje; lo llevamos aparte, de lunes a sábado, a Córdoba y a Carlos Paz. Si ya tiene su pedido del kit, el día es el que dice el pedido o el que le confirmó el sistema en la charla: nunca lo cambies ni le hables del viaje del martes o del viernes. Si pregunta por otro día, decile que se lo llevamos el día que le quede cómodo de lunes a sábado y que el equipo se lo confirma.)`;
+  return `(CÓRDOBA CAPITAL y alrededores —cualquier barrio de Córdoba, Malagueño, La Calera, Villa Allende, Saldán, Mendiolaza, Unquillo, Río Ceballos—: NO van en el reparto diario. Van en el viaje a Córdoba (desde el 10/12, de lunes a sábado: lo que se cierra hoy va al día siguiente, domingo no hay); el próximo es ${proximoViajeCordoba(ahoraMs)}.${feriadosViaje(ahoraMs)} A un cliente de esa zona nunca le digas «mañana» ni «hoy» salvo que ese sea el día del viaje. EXCEPCIÓN, EL KIT REGALO: NO va en el viaje; lo llevamos aparte, de lunes a sábado, a Córdoba y a Carlos Paz. Si ya tiene su pedido del kit, el día es el que dice el pedido o el que le confirmó el sistema en la charla: nunca lo cambies ni le hables del viaje del martes o del viernes. Si pregunta por otro día, decile que se lo llevamos el día que le quede cómodo de lunes a sábado y que el equipo se lo confirma.)`;
 }
 
 export function notaRepartoDeHoy(ahoraMs: number): string {
