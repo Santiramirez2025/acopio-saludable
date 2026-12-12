@@ -10,7 +10,7 @@
 import { prisma } from "./prisma";
 import { urlSitio } from "./sitio";
 import { avisarSantiago } from "./avisos";
-import { textoRespuestaMl, precioMinimoMl, SKU_ML, filaPrecioMl, type FilaPrecioMl } from "./mercadolibre-reglas";
+import { textoRespuestaMl, precioMinimoMl, SKU_ML, filaPrecioMl, urlApiMl, type FilaPrecioMl } from "./mercadolibre-reglas";
 
 const API = "https://api.mercadolibre.com";
 const MODELO = process.env.VENDEDOR_MODELO || "claude-haiku-5-5";
@@ -71,8 +71,10 @@ async function mlItems<T>(ids: string[], atributos: string): Promise<{ code: num
 }
 
 async function ml<T = unknown>(ruta: string, init: RequestInit = {}): Promise<T> {
+  // El token solo viaja a api.mercadolibre.com (ver urlApiMl): una ruta rara corta acá, antes de mandar nada.
+  const url = urlApiMl(ruta);
   const t = await token();
-  const res = await fetch(`${API}${ruta}`, {
+  const res = await fetch(url, {
     ...init,
     headers: { authorization: `Bearer ${t.access_token}`, "content-type": "application/json", accept: "application/json", ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(20_000),

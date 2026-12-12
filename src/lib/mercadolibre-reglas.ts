@@ -70,3 +70,33 @@ export function filaPrecioMl(
   const promo = lista > final;
   return { id: it.id, titulo: it.title, sku, tipo: it.listing_type_id ?? null, lista, final, promo, promoTipo: promo ? (venta?.metadata?.promotion_type ?? "descuento") : null, piso, bajoPiso: piso !== null && final < piso };
 }
+
+// ── Seguridad de las notificaciones (12/12, Rodri) ──
+// ML no firma las notificaciones: cualquiera puede mandar un POST a /api/ml/notificaciones. El «resource» se pegaba
+// tal cual a https://api.mercadolibre.com, así que «.otro-dominio.com/x» armaba https://api.mercadolibre.com.otro-dominio.com/x
+// y el token de ML (cabecera Authorization) se iba a ese dominio. Ahora solo pasan recursos con la forma que manda ML
+// y de nuestra cuenta, y toda llamada a ML verifica el host antes de mandar el token.
+export const ML_API_HOST = "api.mercadolibre.com";
+
+/** Recurso válido de una notificación: «/orders/123» o «/questions/123», nada más. null si no sirve. */
+export function recursoNotificacionMl(topic: unknown, resource: unknown): { tipo: "pregunta" | "venta"; id: string } | null {
+  if (typeof resource !== "string") return null;
+  const venta = /^\/orders\/(\d{1,20})$/.exec(resource);
+  if (venta && (topic === "orders_v2" || topic === "orders")) return { tipo: "venta", id: venta[1] };
+  const pregunta = /^\/questions\/(\d{1,20})$/.exec(resource);
+  if (pregunta && topic === "questions") return { tipo: "pregunta", id: pregunta[1] };
+  return null;
+}
+
+/** true si la notificación es de nuestra cuenta de vendedor (o si no trae user_id, que ML siempre manda). */
+export function esDeNuestraCuentaMl(userIdNotificacion: unknown, nuestroUserId: number): boolean {
+  return Number(userIdNotificacion) === Number(nuestroUserId) && Number(nuestroUserId) > 0;
+}
+
+/** URL a la API de ML para una ruta interna; tira error si la ruta no es relativa o el host no es el de ML. */
+export function urlApiMl(ruta: string): string {
+  if (!ruta.startsWith("/") || ruta.startsWith("//")) throw new Error("ML: ruta inválida");
+  const u = new URL(`https://${ML_API_HOST}${ruta}`);
+  if (u.host !== ML_API_HOST || u.protocol !== "https:" || u.username || u.password) throw new Error("ML: host inválido");
+  return u.toString();
+}
