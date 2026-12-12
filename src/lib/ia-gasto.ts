@@ -38,23 +38,30 @@ export async function registrarUso(modelo: string, u: Uso | undefined, origen = 
 }
 
 /** Gasto por día (hora argentina) de los últimos `dias`. */
-export async function gastoPorDia(dias = 7): Promise<{ dia: string; llamadas: number; usd: number; porModelo: Record<string, number> }[]> {
+export async function gastoPorDia(dias = 7): Promise<{ dia: string; llamadas: number; usd: number; porModelo: Record<string, number>; porOrigen: Record<string, number>; tokens: Record<string, number> }[]> {
   const prisma = await db();
   const filas = await prisma.$queryRaw<{ fecha: Date; detalle: string }[]>`
     SELECT "fecha", "detalle" FROM "CronCorrida" WHERE "nombre" = 'ia-uso' AND "fecha" > now() - make_interval(days => ${dias})`;
-  const por = new Map<string, { llamadas: number; usd: number; porModelo: Record<string, number> }>();
+  const por = new Map<string, { llamadas: number; usd: number; porModelo: Record<string, number>; porOrigen: Record<string, number>; tokens: Record<string, number> }>();
   for (const f of filas) {
     const dia = new Date(new Date(f.fecha).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
-    let d: { m: string; usd: number };
+    let d: { m: string; usd: number; o?: string; i?: number; s?: number; w?: number; r?: number };
     try { d = JSON.parse(f.detalle); } catch { continue; }
-    const x = por.get(dia) ?? { llamadas: 0, usd: 0, porModelo: {} };
+    const x = por.get(dia) ?? { llamadas: 0, usd: 0, porModelo: {}, porOrigen: {}, tokens: { entrada: 0, salida: 0, escritura: 0, lectura: 0 } };
+    // 11/12: para saber dónde se va la plata (qué parte del bot y si el caché pega).
+    const o = d.o ?? "vendedor";
+    x.porOrigen[o] = +((x.porOrigen[o] ?? 0) + d.usd).toFixed(4);
+    x.tokens.entrada += d.i ?? 0;
+    x.tokens.salida += d.s ?? 0;
+    x.tokens.escritura += d.w ?? 0;
+    x.tokens.lectura += d.r ?? 0;
     x.llamadas++;
     x.usd += d.usd;
     const m = Object.keys(PRECIOS).find((k) => d.m.includes(k)) ?? d.m;
     x.porModelo[m] = +((x.porModelo[m] ?? 0) + d.usd).toFixed(4);
     por.set(dia, x);
   }
-  return [...por.entries()].sort(([a], [b]) => (a < b ? 1 : -1)).map(([dia, x]) => ({ dia, llamadas: x.llamadas, usd: +x.usd.toFixed(3), porModelo: x.porModelo }));
+  return [...por.entries()].sort(([a], [b]) => (a < b ? 1 : -1)).map(([dia, x]) => ({ dia, llamadas: x.llamadas, usd: +x.usd.toFixed(3), porModelo: x.porModelo, porOrigen: x.porOrigen, tokens: x.tokens }));
 }
 
 /**
