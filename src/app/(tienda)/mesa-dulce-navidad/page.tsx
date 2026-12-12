@@ -3,7 +3,7 @@ import Link from "next/link";
 import { leerConfig } from "@/lib/config";
 import { combosTienda, productosTienda } from "@/lib/tienda";
 import { pesos } from "@/lib/precios";
-import { textoEntregaZona, umbralZona, zonaSinMinimo, textoCapitalYPais } from "@/lib/minimo-zona";
+import { textoEntregaZona, umbralZona, zonaSinMinimo, textoCapitalYPais, textoZonaSinMinimo } from "@/lib/minimo-zona";
 import { zonaPagaDe } from "@/lib/envios/tabla";
 import { textoComoPagar } from "@/lib/como-pagar";
 import { urlSitio } from "@/lib/sitio";
@@ -28,7 +28,7 @@ export default async function MesaDulceNavidad() {
   const codigos = MESA_DULCE.map((r) => r.codigo);
   const [productos, combos] = await Promise.all([
     productosTienda({ where: { codigo: { in: codigos } } }),
-    combosTienda({ slug: { in: ["mesa-navidena", "regalo-navideno"] } }),
+    combosTienda({ slug: { in: ["mesa-navidena", "navidad-dulce", "regalo-navideno"] } }),
   ]);
   // 30/11: sin dátiles, la página los ofrecía sueltos ($7.200, «Agregar») y en el presupuesto. Lo que falta hoy
   // (SIN_STOCK_HOY, la misma lista del bot) no se ofrece ni se presupuesta; cuando vuelve, aparece solo.
@@ -37,7 +37,10 @@ export default async function MesaDulceNavidad() {
   const presupuestos = GRUPOS.map((n) => presupuestoMesa(n, ordenados));
   const ofrecibles = combos.filter((c) => c.disponible && !comboConFaltante(c));
   const mesa = ofrecibles.find((c) => c.slug === "mesa-navidena");
-  const otros = ofrecibles.filter((c) => c.slug !== "mesa-navidena");
+  // 11/12 (Mateo): para 4 personas el presupuesto suelto da lo mismo que para 8 (se compran envases enteros).
+  // El combo Navidad dulce es la mesa chica: se ofrece primero a quien son pocos.
+  const chica = ofrecibles.find((c) => c.slug === "navidad-dulce");
+  const otros = ofrecibles.filter((c) => c.slug !== "mesa-navidena" && c.slug !== "navidad-dulce");
   const gramosPersona = renglones.reduce((s, r) => s + r.gramosPorPersona, 0);
   const minimo = pesos(umbralZona(cfg));
   const sinMinimo = zonaSinMinimo(cfg);
@@ -47,6 +50,7 @@ export default async function MesaDulceNavidad() {
   const preguntas: [string, string][] = [
     ["¿Cuánto calcular por persona para la mesa dulce?", `Nosotros calculamos unos ${gramosPersona} g por persona para una noche: ${renglones.map((r) => `${r.gramosPorPersona} g de ${r.para.replace(/^(una porción fina de|un puñado de|dos o tres) /, "")}`).join(", ")}. Si además hay turrones, budines o helado, se puede bajar. Es una estimación nuestra, no una regla.`],
     ...(p8 ? [["¿Cuánto sale armar una mesa dulce para 8 personas?", `Con nuestros precios de hoy, unos ${pesos(p8.total)} (${pesos(p8.porPersona)} por persona), contando envases enteros. El precio exacto lo ves en el carrito.`] as [string, string]] : []),
+    ...(chica ? [["¿Hay algo más chico para 4 personas o menos?", `Sí: el combo Navidad dulce trae ${chica.items.map((i) => `${i.producto.producto.toLowerCase()}${i.producto.presentacion ? ` (${i.producto.presentacion.replace(/^x\s*/, "")})` : ""}`).join(", ")} y sale ${pesos(chica.precio)}. Para una mesa de pocos alcanza y es más barato que comprar los envases sueltos.`] as [string, string]] : []),
     ...(mesa ? [["¿Qué trae el combo Mesa navideña?", `${mesa.items.map((i) => i.producto.producto).join(", ")}. Sale ${pesos(mesa.precio)}.`] as [string, string]] : []),
     ["¿Cuánto antes conviene comprar?", "Los frutos secos y las garrapiñadas en frasco hermético se mantienen bien varias semanas, así que podés comprar a principios de diciembre y evitar las corridas de la última semana."],
     ["¿Hacen entrega en Carlos Paz?", `Sí, en ${cfg.plazoEntregaPropia}${sinMinimo ? ", sin compra mínima" : `, con compra mínima de ${minimo}`}. ${textoEntregaZona(cfg)} ${textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}`],
@@ -124,15 +128,20 @@ export default async function MesaDulceNavidad() {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-stone-600">En Villa Carlos Paz la entrega cuesta $5.000; al resto de la zona, con costo según la localidad. En la zona pagás al recibir.</p>
+          {chica && (
+            <p className="mt-3 rounded-2xl bg-white p-3 text-sm text-stone-800 shadow-ficha">
+              ¿Son 4 o menos? El combo <Link href="/combos/navidad-dulce" className="font-semibold underline underline-offset-4">Navidad dulce</Link> trae {chica.items.map((i) => i.producto.producto.toLowerCase()).join(", ")} por {pesos(chica.precio)}: alcanza para una mesa chica y sale menos que los envases sueltos.
+            </p>
+          )}
+          <p className="mt-2 text-xs text-stone-600">{sinMinimo ? textoZonaSinMinimo(cfg) : textoEntregaZona(cfg)} {textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}</p>
         </section>
       )}
 
-      {(mesa || otros.length > 0) && (
+      {(mesa || chica || otros.length > 0) && (
         <section>
           <TituloSeccion href="/regalos-navidenos-cordoba" enlace="Regalos navideños">Si preferís resolverlo en un paso</TituloSeccion>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[mesa, ...otros].filter(Boolean).map((c) => <TarjetaCombo key={c!.slug} c={c!} />)}
+            {[mesa, chica, ...otros].filter(Boolean).map((c) => <TarjetaCombo key={c!.slug} c={c!} />)}
           </div>
         </section>
       )}
