@@ -23,6 +23,10 @@ async function candidatos(): Promise<Candidato[]> {
     WHERE o."estado" = 'ENTREGADO' AND o."nombre" NOT ILIKE '%prueba%'
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."id" LIKE 'regalo.%' AND right(m."telefono", 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10))
       AND NOT EXISTS (SELECT 1 FROM "WhatsappConversacion" c WHERE c."baja" AND right(c."telefono", 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10))
+      -- 12/12 (Santiago: «cuando ya no responde una promoción no le mandamos más por un largo tiempo»): si después de su
+      -- último mensaje ya le salió UNA promo, recompra, regalo o seguimiento y no contestó, nada más por 45 días.
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE right(a."telefono", 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%') AND a."fecha" > now() - interval '45 days'
+                        AND a."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = a."telefono" AND m."de" = 'cliente'), 'epoch'))
     ORDER BY right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10), o."id" DESC`;
 }
 

@@ -6,7 +6,8 @@
 // - Solo a quien ya recibió un pedido, y nunca dentro de los 5 días de su última compra.
 // - Como máximo una promo por semana, y nunca si en los últimos 2 días le escribimos algo (bot o equipo) o si
 //   está charlando con nosotros (escribió en las últimas 24 h).
-// - Dos promos seguidas sin ninguna respuesta suya: no se le manda más hasta que vuelva a escribir.
+// - Desde el 12/12: UNA promo, recompra, regalo o seguimiento sin respuesta y no se le manda nada más por 45 días
+//   (o hasta que vuelva a escribir).
 // - Si se cruza con la recompra (le salió en los últimos 7 días), va la recompra y no la promo.
 // - Botón «No me manden promos»: no recibe más promos, pero lo seguimos atendiendo si escribe.
 import { put, list } from "@vercel/blob";
@@ -93,9 +94,10 @@ export async function candidatosPromo(): Promise<Candidato[]> {
       -- Nada nuestro en los últimos 2 días, y no está charlando ahora.
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND a."de" IN ('bot', 'persona') AND a."fecha" > now() - interval '2 days')
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente' AND m."fecha" > now() - interval '24 hours')
-      -- Dos promos seguidas sin respuesta: basta.
-      AND (SELECT count(*) FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%'
-             AND p."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch')) < 2
+      -- 12/12 (Santiago: «cuando ya no responde una promoción no le mandamos más por un largo tiempo»): si después de su
+      -- último mensaje ya le salió UNA promo, recompra, regalo o seguimiento y no contestó, nada más por 45 días.
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%') AND a."fecha" > now() - interval '45 days'
+                        AND a."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch'))
     ORDER BY c."ultimoMensaje" DESC
     LIMIT ${TOPE}`;
 }
@@ -122,8 +124,9 @@ export async function candidatosLeads(): Promise<Candidato[]> {
                         AND m."texto" ~* '(no ped[ií]|un error|me confund|no gracias|no, gracias|no me interesa|no quiero|no me escrib|no me manden|dame de baja|^ *baja *$|no estoy interesad|equivocad|deja de|dejen de|molest)')
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%' AND p."fecha" > now() - interval '6 days')
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND a."de" IN ('bot', 'persona') AND a."fecha" > now() - interval '2 days')
-      AND (SELECT count(*) FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%'
-             AND p."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch')) < 2
+      -- 12/12: una promo o seguimiento sin respuesta y nada más por 45 días (igual que a los clientes).
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%') AND a."fecha" > now() - interval '45 days'
+                        AND a."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch'))
     ORDER BY c."ultimoMensaje" DESC
     LIMIT ${TOPE_LEADS}`;
 }
