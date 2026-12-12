@@ -1,6 +1,7 @@
 // El pedido que se arma charlando: lo nuevo se suma a lo guardado y la zona ya dicha se reutiliza. Puro.
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
 import { vecinaNombrada } from "./envios/vecinas";
+import { lugarCotizado } from "./lugar-cotizado";
 import { ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA } from "./cordoba-viaje";
 /** Suma lo nuevo a lo guardado: la misma cosa pisa la cantidad, el resto queda. */
 export function sumarLineas(previas: { tipo: "producto" | "combo"; id: string; cantidad: number }[], nuevas: { tipo: "producto" | "combo"; id: string; cantidad: number }[]) {
@@ -17,8 +18,8 @@ export function sumarLineas(previas: { tipo: "producto" | "combo"; id: string; c
 export function lugarDelHistorial(historial: { de: "yo" | "acopio"; texto: string }[]): string | null {
   for (const h of [...historial].reverse()) {
     if (h.de === "acopio") {
-      const m = h.texto.match(/Envío a ([^:]+):/);
-      if (m) return m[1].trim();
+      const lugar = lugarCotizado(h.texto);
+      if (lugar) return lugar;
       continue;
     }
     const t = h.texto.trim();
