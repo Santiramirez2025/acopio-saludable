@@ -620,7 +620,10 @@ export function soloDireccion(texto: string): string {
   const m = t.match(/\b(?:mi direcci[oó]n es|la direcci[oó]n es|direcci[oó]n\s*:|vivo en|domicilio\s*:?|calle\s*:)\s*(.+)$/i);
   if (m) t = m[1];
   t = t
-    .replace(/^(hol[ai]s?|buen[oa]s?( d[ií]as| tardes| noches)?)[,!. ]*/i, "")
+    // 11/12 (Maria Gueci, AS-00268): «Buen día Nico !! Sucre 251 piso 3 dpto. B» quedaba «día Nico !! Sucre…»: «Buen día»
+    // (sin s) no se sacaba, ni el nombre del vendedor con los signos. Se saca el saludo y, detrás, «Nico»/«Martina» o una
+    // sola palabra seguida de «!», «,» o «.» (un nombre). «Buenas tardes Belgrano 120» deja la calle.
+    .replace(/^(hol[ai]s?|buen(?:[oa]s?)?( d[ií]as?| tardes?| noches?)?)\b[\s,!.]*(?:(?:nico|martina)\b[\s,!.]*|(?!(?:av|avda|bv|bvar|pje|calle|dpto|depto|mz|mza|lote|barrio|b)\b)[a-záéíóúñ]+\s*[!,.]+\s*)?/i, "")
     // «Soy de CPaz Alemania 249» (Adriana, AS-157, 22/11): el «soy de» y la ciudad no son la calle.
     .replace(/^soy de\s+(c\.?\s?paz|vcp|(villa )?carlos paz)[,.]?\s*/i, "")
     .replace(/\bvi el video[^,.]*[,.]?\s*/i, "")

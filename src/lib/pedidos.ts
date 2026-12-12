@@ -502,6 +502,12 @@ export async function completarEntrega(orderId: number, d: { nombre?: string; di
   const pedido = await prisma.order.findUnique({ where: { id: orderId } });
   if (!pedido) return null;
   const notas = unirNotas(pedido.notas, d.horario, d.referencia);
+  // 11/12 (AS-00268): la dirección que pasa la IA viene «como lo escribió», con el saludo adelante. Se limpia igual
+  // que en el alta del Kit (soloDireccion), así el reparto ve la calle y no «Buen día Nico !!».
+  if (d.direccion) {
+    const { soloDireccion } = await import("./whatsapp-interactivo");
+    d = { ...d, direccion: soloDireccion(d.direccion) };
+  }
   const actualizado = await prisma.order.update({
     where: { id: orderId },
     data: {
