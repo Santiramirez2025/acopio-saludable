@@ -29,6 +29,7 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
+import { abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, vendibleEnSuper } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -316,6 +317,66 @@ async function cerrarVenta(
   await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
+}
+
+/**
+ * El súper por WhatsApp (12/12): góndolas → producto → presentación → pedido a la vista → terminar → zona.
+ * Todo con toques y sin modelo (super-chat.ts). Devuelve true si contestó; false, y sigue el camino de siempre.
+ */
+async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
+  const t = leerToqueSuper(e.toque);
+  if (!t && !(e.toque == null && abreSuper(texto))) return false;
+  const guardado = await pedidoGuardado(e.clave);
+  const lineas = guardado?.startsWith("/carrito?p=") ? lineasDeCamino(guardado) : [];
+  const carritoDe = async (ls: typeof lineas) => {
+    const p = ls.length ? await pedidoDe(ls) : null;
+    return p ? { renglones: p.renglones, total: p.total, falta: p.falta, camino: p.camino } : null;
+  };
+  const nombre = primerNombre(e.nombre);
+  if (!t || t.paso === "menu") {
+    console.log("súper: menú", cola(e.clave));
+    await responderWhatsapp(e.clave, planMenuSuper(nombre, await carritoDe(lineas)));
+    return true;
+  }
+  if (t.paso === "gondola") {
+    const g = gondolaDe(t.slug)!;
+    const filas = await productosTienda({ where: { categoria: { in: g.categorias } }, take: 150 });
+    await responderWhatsapp(e.clave, planGondola(g, productosDeGondola(g, filas)));
+    return true;
+  }
+  if (t.paso === "elige" || t.paso === "suma") {
+    const p = (await productosTienda({ where: { codigo: t.codigo }, take: 1 }))[0];
+    if (!p || !vendibleEnSuper(p)) {
+      await responderWhatsapp(e.clave, planNoEsta());
+      return true;
+    }
+    if (t.paso === "elige") {
+      const opciones = presentacionesDe(p, await productosTienda({ where: { categoria: p.categoria }, take: 150 }));
+      if (opciones.length > 1) {
+        await responderWhatsapp(e.clave, planPresentaciones(p, opciones));
+        return true;
+      }
+    }
+    const carrito = await carritoDe(sumarAlCamino(lineas, p.codigo));
+    if (!carrito) {
+      await responderWhatsapp(e.clave, planNoEsta());
+      return true;
+    }
+    await guardarPedido(e.clave, carrito.camino);
+    console.log("súper: sumó", cola(e.clave), p.codigo, carrito.total);
+    await responderWhatsapp(e.clave, planSumado(p, carrito));
+    return true;
+  }
+  if (t.paso === "vaciar") {
+    await guardarPedido(e.clave, null);
+    await responderWhatsapp(e.clave, planMenuSuper(nombre));
+    return true;
+  }
+  const carrito = await carritoDe(lineas);
+  if (carrito) await guardarPedido(e.clave, carrito.camino);
+  console.log("súper:", t.paso, cola(e.clave), carrito?.total ?? "vacío");
+  await responderWhatsapp(e.clave, t.paso === "ver" ? planVerPedido(carrito) : planTerminar(carrito));
+  return true;
 }
 
 /**
@@ -743,6 +804,9 @@ export async function atender(e: Entrada): Promise<void> {
   if (toque?.tipo === "transferencia") return cerrarVenta(e.clave, e.nombre, "TRANSFERENCIA", toque.camino, toque.envio);
   // Un botón viejo de «Pago al recibir» fuera de Carlos Paz y alrededores se cierra por transferencia: se cobra antes de salir.
   if (toque?.tipo === "recibir") return cerrarVenta(e.clave, e.nombre, PAGO_AL_RECIBIR && recibeEnZonaPropia(toque.envio?.lugar) ? "AL_RECIBIR" : "TRANSFERENCIA", toque.camino, toque.envio);
+
+  // 12/12: el súper con góndolas y botones, sin modelo (super-chat.ts). Solo entra quien lo toca o escribe «súper».
+  if (canal === "whatsapp" && (await atenderSuper(e, texto))) return;
 
   // 3/12 (campaña del Kit Regalo publicada): el kit se vende con foto y botones, sin modelo (kit-chat.ts).
   // 8/12 (Nina): el kit mira la ráfaga entera (dirección en un mensaje, nombre en el siguiente).

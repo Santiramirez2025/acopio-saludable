@@ -1,0 +1,187 @@
+// El «súper» por WhatsApp (Santiago, 12/12): comprar tocando, como en un supermercado saludable. Góndolas en una
+// lista → productos con su precio → elige la presentación → se suma al pedido, que se ve en cada paso → «Terminar»
+// → zona → el cierre de siempre (envío, total y pagar al recibir). Sin modelo: cada toque se resuelve acá.
+//
+// Por qué: de 300 charlas, 69 se fueron cuando hubo que escribir nombre y dirección, 54 en la pregunta de la zona y
+// 24 después de la lista de precios en texto. Menos leer y menos escribir. Además, cada toque no gasta IA.
+//
+// Acá va lo puro (qué se muestra y qué significa cada toque). Los datos y el envío los pone atencion.ts.
+// Entra solo quien toca un botón del súper o escribe «súper» / «góndolas»: los anuncios de hoy siguen igual.
+
+import { pesos } from "./precios";
+import { SIN_STOCK_HOY } from "./stock-dia";
+import { corte, ID, type Fila, type Saliente } from "./whatsapp-interactivo";
+
+export const ID_SUPER = "sup|";
+/** Marca en el historial: así el vendedor sabe que la persona está comprando por el súper. */
+export const MARCA_SUPER = "Elegí una góndola";
+
+const sinAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export type Gondola = { slug: string; titulo: string; descripcion: string; categorias: string[]; solo?: RegExp; sin?: RegExp };
+
+const DULCE = /chocolate|garrapi|crocante|bombon|licorcito|marroc|confitad/;
+
+// Hasta 10 filas por lista (tope de Meta). El orden es el de lo que más piden en los chats.
+export const GONDOLAS: Gondola[] = [
+  { slug: "frutos", titulo: "Frutos secos y mix", descripcion: "Mix con cajú, nuez, almendras, maní", categorias: ["Frutos secos y mix"], sin: DULCE },
+  { slug: "frutas", titulo: "Frutas desecadas", descripcion: "Pasas, ciruelas, higos, banana", categorias: ["Frutas desecadas"], sin: DULCE },
+  { slug: "ricas", titulo: "Cosas ricas 🍫", descripcion: "Maní con chocolate, garrapiñada", categorias: ["Frutos secos y mix", "Frutas desecadas", "Repostería"], solo: DULCE },
+  { slug: "semillas", titulo: "Semillas", descripcion: "Chía, lino, girasol, mix de semillas", categorias: ["Semillas y granos"] },
+  { slug: "cereales", titulo: "Cereales y granolas", descripcion: "Granola, avena, quinoa pop", categorias: ["Cereales y granolas"] },
+  { slug: "legumbres", titulo: "Legumbres", descripcion: "Lentejas, garbanzos, porotos", categorias: ["Legumbres"] },
+];
+
+export const gondolaDe = (slug: string) => GONDOLAS.find((g) => g.slug === slug) ?? null;
+
+export type ToqueSuper =
+  | { paso: "menu" }
+  | { paso: "gondola"; slug: string }
+  | { paso: "elige"; codigo: string }
+  | { paso: "suma"; codigo: string }
+  | { paso: "ver" }
+  | { paso: "vaciar" }
+  | { paso: "fin" }
+  | null;
+
+export function leerToqueSuper(id: string | null | undefined): ToqueSuper {
+  if (!id?.startsWith(ID_SUPER)) return null;
+  const [paso, ...resto] = id.slice(ID_SUPER.length).split("|");
+  const dato = resto.join("|");
+  if (paso === "menu" || paso === "ver" || paso === "vaciar" || paso === "fin") return { paso };
+  if (paso === "g" && gondolaDe(dato)) return { paso: "gondola", slug: dato };
+  if ((paso === "e" || paso === "p") && /^[\w.-]{1,60}$/.test(dato)) return { paso: paso === "e" ? "elige" : "suma", codigo: dato };
+  return null;
+}
+
+/**
+ * ¿Pide entrar al súper? Solo el mensaje entero y corto: «súper», «quiero ver el súper», «góndolas», y el texto que
+ * trae escrito el anuncio. «En el súper están carísimos» no entra: es una charla, la sigue el vendedor.
+ */
+export function abreSuper(texto: string | null | undefined): boolean {
+  const t = sinAcento(texto ?? "").replace(/[¡!¿?.,]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 60) return false;
+  return /^(hola )?(buenas )?(buen dia )?(quiero |quisiera |me gustaria )?(ver |entrar a(l)? |comprar en )?(el |las |al )?(super( saludable)?|gondolas?)( de acopio)?( por favor)?$/.test(t);
+}
+
+type Producto = { codigo: string; producto: string; presentacion: string; categoria: string; precio: number; fotoUrl: string | null; encargo?: boolean };
+
+const faltaHoy = (nombre: string) => {
+  const n = sinAcento(nombre);
+  return SIN_STOCK_HOY.some((s) => {
+    const x = sinAcento(s.etiqueta).replace(/e?s$/, "");
+    return x.length >= 3 && n.includes(x);
+  });
+};
+
+/** Lo que se puede prometer hoy: con precio, en stock y que no sea por encargo ni bolsa cerrada de mayorista. */
+export const vendibleEnSuper = (p: Producto) => p.precio > 0 && !p.encargo && !faltaHoy(p.producto) && !/bolsa cerrada/i.test(`${p.producto} ${p.presentacion}`);
+
+const claveProducto = (p: Producto) => sinAcento(p.producto).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+
+/** Los productos de una góndola, uno por producto (la presentación se elige después), hasta 10. */
+export function productosDeGondola<T extends Producto>(g: Gondola, filas: T[], tope = 10): T[] {
+  const vistos = new Set<string>();
+  const sale: T[] = [];
+  for (const f of filas) {
+    if (!g.categorias.includes(f.categoria) || !vendibleEnSuper(f)) continue;
+    const n = sinAcento(f.producto);
+    if (g.solo && !g.solo.test(n)) continue;
+    if (g.sin && g.sin.test(n)) continue;
+    const k = claveProducto(f);
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    sale.push(f);
+    if (sale.length >= tope) break;
+  }
+  return sale;
+}
+
+/** Las presentaciones del mismo producto (500 g, 1 kg), de la más chica a la más cara. Hasta 3: son botones. */
+export function presentacionesDe<T extends Producto>(p: Producto, filas: T[]): T[] {
+  const k = claveProducto(p);
+  return filas.filter((f) => claveProducto(f) === k && vendibleEnSuper(f)).sort((a, b) => a.precio - b.precio).slice(0, 3);
+}
+
+export type Carrito = { renglones: string[]; total: string; falta?: string | null } | null;
+
+const resumen = (c: Carrito) => (c && c.renglones.length ? ["🛒 Tu pedido:", ...c.renglones.map((r) => `• ${r}`), `Total: ${c.total}`, ...(c.falta ? [`Te faltan ${c.falta} para la compra mínima.`] : [])].join("\n") : "");
+
+/** La entrada: las góndolas en una lista. Con algo en el pedido, se lo recuerda arriba. */
+export function planMenuSuper(nombre: string | null, carrito: Carrito = null): Saliente[] {
+  const saludo = carrito?.renglones.length ? `${resumen(carrito)}\n\n¿Qué más te sumo? ${MARCA_SUPER} 👇` : `${nombre ? `¡Hola, ${nombre}! ` : "¡Hola! "}Bienvenido al súper de Acopio 🥜\n${MARCA_SUPER}, tocá lo que quieras y te lo llevamos a tu casa. Lo pagás cuando te llega.`;
+  const filas: Fila[] = GONDOLAS.map((g) => ({ id: `${ID_SUPER}g|${g.slug}`, titulo: corte(g.titulo, 24), descripcion: corte(g.descripcion, 72) }));
+  return [{ tipo: "lista", cuerpo: corte(saludo, 1024), boton: "Ver góndolas", secciones: [{ titulo: "Góndolas", filas }] }];
+}
+
+/** Una góndola: cada producto con su precio. Tocar uno lo suma (o pregunta 500 g / 1 kg si hay más de una). */
+export function planGondola(g: Gondola, productos: Producto[]): Saliente[] {
+  if (!productos.length) return [{ tipo: "botones", cuerpo: `Hoy no me queda nada en ${g.titulo}. ¿Miramos otra góndola?`, botones: [{ id: `${ID_SUPER}menu`, titulo: "Ver góndolas" }] }];
+  const filas: Fila[] = productos.slice(0, 10).map((p) => ({ id: `${ID_SUPER}e|${p.codigo}`, titulo: corte(p.producto, 24), descripcion: corte(`${p.presentacion} · ${pesos(p.precio)}`, 72) }));
+  return [{ tipo: "lista", cuerpo: `${g.titulo}: tocá «Ver productos» y elegí. Se suma solo a tu pedido.`, boton: "Ver productos", secciones: [{ titulo: corte(g.titulo, 24), filas }] }];
+}
+
+/** Hay 500 g y 1 kg: foto (si tiene) y un botón por presentación con su precio. */
+export function planPresentaciones(p: Producto, opciones: Producto[]): Saliente[] {
+  const botones = opciones.slice(0, 3).map((o) => ({ id: `${ID_SUPER}p|${o.codigo}`, titulo: corte(`${o.presentacion.replace(/^x\s*/i, "")} · ${pesos(o.precio)}`, 20) }));
+  const foto: Saliente[] = p.fotoUrl ? [{ tipo: "imagen", url: p.fotoUrl, pie: p.producto }] : [];
+  return [...foto, { tipo: "botones", cuerpo: `${p.producto}: ¿cuánto te sumo?`, botones }];
+}
+
+/** Después de sumar: qué entró, el pedido entero con su total y los dos caminos. */
+export function planSumado(p: Producto, carrito: Carrito): Saliente[] {
+  const cuerpo = [`✅ Sumé ${p.producto} ${p.presentacion.replace(/^x\s*/i, "")}.`, "", resumen(carrito)].join("\n").trim();
+  return [
+    {
+      tipo: "botones",
+      cuerpo: corte(cuerpo, 1024),
+      botones: [
+        { id: `${ID_SUPER}menu`, titulo: "Seguir comprando" },
+        { id: `${ID_SUPER}fin`, titulo: "Terminar pedido" },
+      ],
+    },
+  ];
+}
+
+/** «Ver mi pedido»: el detalle y qué hacer. */
+export function planVerPedido(carrito: Carrito): Saliente[] {
+  if (!carrito?.renglones.length) return planMenuSuper(null);
+  return [
+    {
+      tipo: "botones",
+      cuerpo: corte(resumen(carrito), 1024),
+      botones: [
+        { id: `${ID_SUPER}menu`, titulo: "Seguir comprando" },
+        { id: `${ID_SUPER}fin`, titulo: "Terminar pedido" },
+        { id: `${ID_SUPER}vaciar`, titulo: "Vaciar pedido" },
+      ],
+    },
+  ];
+}
+
+/** «Terminar»: la zona, con los mismos botones del cierre de siempre (de ahí sigue el envío y el pago al recibir). */
+export function planTerminar(carrito: Carrito): Saliente[] {
+  if (!carrito?.renglones.length) return planMenuSuper(null);
+  if (carrito.falta) return [{ tipo: "botones", cuerpo: corte(`${resumen(carrito)}\n\n¿Qué más te sumo?`, 1024), botones: [{ id: `${ID_SUPER}menu`, titulo: "Seguir comprando" }] }];
+  return [
+    {
+      tipo: "botones",
+      cuerpo: corte(`${resumen(carrito)}\n\n¿Dónde te lo llevamos?`, 1024),
+      botones: [
+        { id: `${ID.zona}Córdoba Capital`, titulo: "Córdoba Capital" },
+        { id: `${ID.zona}Carlos Paz`, titulo: "Carlos Paz y zona" },
+        { id: `${ID.opcion}Otra ciudad`, titulo: "Otra ciudad" },
+      ],
+    },
+  ];
+}
+
+/** Ya no está o se quedó sin stock entre que lo vio y lo tocó. */
+export const planNoEsta = (): Saliente[] => [{ tipo: "botones", cuerpo: "Ese justo se me terminó hoy. ¿Miramos otra cosa?", botones: [{ id: `${ID_SUPER}menu`, titulo: "Ver góndolas" }] }];
+
+/** Suma una unidad al pedido guardado (`/carrito?p=…`). Un pedido ya cerrado (`orden:`) o el kit no se tocan: arranca uno nuevo. */
+export function sumarAlCamino(lineas: { tipo: "producto" | "combo"; id: string; cantidad: number }[], codigo: string) {
+  const ya = lineas.find((l) => l.tipo === "producto" && l.id === codigo);
+  if (ya) return lineas.map((l) => (l === ya ? { ...l, cantidad: Math.min(20, l.cantidad + 1) } : l));
+  return [...lineas, { tipo: "producto" as const, id: codigo, cantidad: 1 }];
+}
