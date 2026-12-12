@@ -366,7 +366,8 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   if (e.toque && !e.toque.startsWith("op|")) return false;
   if (e.texto === null) return false;
   const estado = leerGuardadoKit(await pedidoGuardado(e.clave));
-  const historial = (await historialDe(e.clave, 12)).slice(0, -1);
+  // 11/12: 10 mensajes alcanzan (el pedido y la entrega van aparte en el contexto); cada mensaje de más se paga en cada respuesta.
+  const historial = (await historialDe(e.clave, 10)).slice(0, -1);
   const cotizado = zonaKitDelHistorial(historial);
   // Ya dijo «Lo quiero» y ahora pasa la dirección: se crea el pedido.
   if (estado && tieneDireccion(texto)) {

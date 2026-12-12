@@ -909,7 +909,9 @@ export async function responderComoVendedor(
   }
   // 5/12 (Santiago: «maximizar la conversión gastando menos»): el Kit ya tiene su flujo armado (fotos, botones,
   // presupuesto y pedido sin IA), así que sus dudas van con el modelo normal. El fuerte queda solo para el cerrador.
-  let modelo = cerrador ? MODELO_FUERTE : MODELO;
+  // 11/12 (Santiago: «gastar menos y vender más»): el cerrador costaba el doble (Opus) y el 11/12 se llevó US$4,20 de
+  // US$12,90. Va con el modelo normal; MODELO_FUERTE queda solo si se configura CERRADOR_FUERTE=1.
+  let modelo = cerrador && process.env.CERRADOR_FUERTE === "1" ? MODELO_FUERTE : MODELO;
   // 5/12: dos clientes del anuncio recibieron «En un rato te escribimos» porque la API no contestó. Si el modelo
   // falla después de los reintentos, se prueba una vez con otro antes de rendirse.
   const respaldo = modelo === MODELO_FUERTE ? MODELO : process.env.MODELO_RESPALDO || "claude-haiku-5-5";
