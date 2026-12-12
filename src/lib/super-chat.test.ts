@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { guardadoSuper, leerGuardadoSuper, lineaRegalo, planPideDireccion, regaloDe, abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, GONDOLAS } from "./super-chat";
+import { saludoDeNuevo, guardadoSuper, leerGuardadoSuper, lineaRegalo, planPideDireccion, regaloDe, abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, GONDOLAS } from "./super-chat";
 
 const P = (codigo: string, producto: string, presentacion: string, precio: number, categoria = "Frutos secos y mix", extra: object = {}) => ({ codigo, producto, presentacion, categoria, precio, fotoUrl: "https://x/f.jpg", ...extra });
 const filas = [
@@ -108,4 +108,9 @@ test("súper: el último paso pide solo la dirección; al que ya compró se la o
   assert.doesNotMatch(viejo.cuerpo, /regalo/);
   assert.deepEqual(viejo.botones.map((b) => b.id), ["sup|dir", "sup|otra"]);
   for (const b of viejo.botones) assert.ok(b.titulo.length <= 20, b.titulo);
+});
+
+test("súper: al recomendado que solo saluda o pide info lo recibe el súper; si nombra un producto, no", () => {
+  for (const t of ["Hola", "Buenas tardes!", "Hola, me pasaron tu número", "Hola quiero info", "Buen día, quería saber los precios", "hola que venden?", "Hola, me recomendó una amiga"]) assert.equal(saludoDeNuevo(t), true, t);
+  for (const t of ["Hola, quiero el trío", "hola tenés nueces?", "Hola, ¿hacen envíos a Tanti?", "quiero info", "Hola soy Marta y te hice un pedido ayer", ""]) assert.equal(saludoDeNuevo(t), false, t);
 });

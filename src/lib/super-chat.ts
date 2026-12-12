@@ -99,6 +99,19 @@ export function abreSuper(texto: string | null | undefined): boolean {
   return /^(hola )?(buenas )?(buen dia )?(quiero |quisiera |me gustaria )?(ver |entrar a(l)? |comprar en )?(el |las |al )?(super( saludable)?|gondolas?)( de acopio)?( por favor)?$/.test(t);
 }
 
+/**
+ * Alguien que nos escribe por primera vez sin venir de un anuncio (un recomendado, alguien que agendó el número):
+ * «hola», «buenas, me pasaron tu número», «hola, quiero info / precios / qué venden». Se lo recibe con el súper.
+ * Si ya nombra un producto («hola, quiero el trío», «tenés nueces?») no entra: eso lo contesta el vendedor.
+ */
+export function saludoDeNuevo(texto: string | null | undefined): boolean {
+  const t = sinAcento(texto ?? "").replace(/[¡!¿?.,]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 90) return false;
+  if (!/^(hola|holi|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(t)) return false;
+  const resto = t.replace(/\b(hola|holi|buenas|buen dia|buenos dias|tardes|noches|que tal|como (estas|andas|va)|todo bien|te (escribo|hablo|consulto)|me (pasaron|pasaron tu|dieron|recomendaron|recomendo|paso)|tu|su|el|un|una|numero|contacto|recomendaron|amiga|amigo|vecina|vecino|quiero|queria|quisiera|necesito|info|informacion|saber|consultar|consulta|precios?|lista|catalogo|que (venden|vendes|tienen|tenes|productos)|productos|por favor|gracias|de|la|los|las|y|a|me|por|con|sobre)\b/g, " ").replace(/\s+/g, " ").trim();
+  return resto.length === 0;
+}
+
 type Producto = { codigo: string; producto: string; presentacion: string; categoria: string; precio: number; fotoUrl: string | null; encargo?: boolean };
 
 const faltaHoy = (nombre: string) => {

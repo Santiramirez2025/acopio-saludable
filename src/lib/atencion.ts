@@ -29,7 +29,7 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { abreSuper, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
+import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -354,7 +354,12 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
     await guardarPedido(e.clave, estado.camino);
     return false;
   }
-  if (!t && !(e.toque == null && abreSuper(texto))) {
+  // «Ver el súper» como opción del vendedor (op|…) también entra. Y el que escribe por primera vez sin venir de un
+  // anuncio (un recomendado) y solo saluda o pide info: lo recibe el súper (12/12, Santiago: «¿cómo se entera?»).
+  const pideSuper = (!e.toque || e.toque.startsWith("op|")) && abreSuper(texto);
+  const nuevoSinAnuncio =
+    !e.toque && !e.anuncio && !guardado && saludoDeNuevo(texto) && (await historialDe(e.clave, 3).catch(() => [{}, {}])).length <= 1 && !(await anuncioSinContestar(e.clave).catch(() => null));
+  if (!t && !pideSuper && !nuevoSinAnuncio) {
     // Tocó un botón que no es del súper («Otra localidad») mientras esperábamos la dirección: sigue con su carrito.
     if (estado) await guardarPedido(e.clave, estado.camino);
     return false;
