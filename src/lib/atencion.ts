@@ -26,6 +26,7 @@ import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsa
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
+import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
@@ -761,7 +762,7 @@ export async function atender(e: Entrada): Promise<void> {
     if (hablaDelTrio(h.map((x) => x.texto))) guardado = reemplazarCombos(`/carrito?p=c-${TRIO_SLUG}*1`);
   }
   // Solo si el último envío que le dijimos no es de otra zona (Córdoba capital, correo): ahí lo ve el vendedor.
-  const ultimoEnvio = [...(await historialDe(e.clave, 9))].reverse().find((h) => h.de === "acopio" && /Envío a [^:]+:/.test(h.texto))?.texto.match(/Envío a ([^:]+):/)?.[1];
+  const ultimoEnvio = lugarCotizado([...(await historialDe(e.clave, 9))].reverse().find((h) => h.de === "acopio" && lugarCotizado(h.texto))?.texto) ?? undefined;
   // 14/11 (Graciela, San Antonio): el bot le ofreció pagar al recibir, ella eligió «Pago en efectivo al recibir»
   // y el bot volvió a preguntar «¿Te lo dejo listo?». Si nuestro último mensaje ya le ofrecía pagar al recibir
   // (solo se ofrece en la zona propia), su elección cierra el pedido aunque no haya una línea «Envío a …».
@@ -902,7 +903,7 @@ export async function atender(e: Entrada): Promise<void> {
     if (pideDatosTransferencia(texto, previo)) {
       // El envío se cotiza de nuevo con el lugar que ya le dijimos y el subtotal real, como el botón:
       // así un envío pago (Capital, correo) entra en el total y no queda «a confirmar» (observación de Rodri).
-      const lugar = [...(await historialDe(e.clave, 9))].reverse().find((h) => h.de === "acopio" && /Envío a [^:]+:/.test(h.texto))?.texto.match(/Envío a ([^:]+):/)?.[1] ?? lugarDelHistorial(historialPrevio);
+      const lugar = lugarCotizado([...(await historialDe(e.clave, 9))].reverse().find((h) => h.de === "acopio" && lugarCotizado(h.texto))?.texto) ?? lugarDelHistorial(historialPrevio);
       const subtotal = lugar ? (await cotizarCarrito(leerPedido(guardado.replace(/^\/carrito\?p=/, ""))).catch(() => null))?.subtotal ?? 0 : 0;
       const cot = lugar ? await cotizarEnvioChat(lugar, null, subtotal).catch(() => null) : null;
       const envio = cot ? { lugar: cot.lugar, costo: cot.costo } : lugar ? { lugar, costo: null } : null;

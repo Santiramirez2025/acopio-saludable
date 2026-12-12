@@ -14,6 +14,7 @@ import { traeFaltante } from "./galeria";
 import { faltaHoy } from "./stock-dia";
 import { esNombreDePila } from "./nombres-comunes";
 import { claves, palabrasDeRespaldo } from "./lista-palabras";
+import { lugarCotizado } from "./lugar-cotizado";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { pesos } from "./precios";
 import { precioEnChat } from "./precio-chat";
@@ -643,7 +644,7 @@ const OPCION_CIUDAD = /^(carlos paz( y (la )?zona)?|villa carlos paz|c[oó]rdoba
 
 export function yaSabemosDonde(historial: { de: string; texto: string }[], textoActual = ""): boolean {
   if (textoActual && tieneDireccion(textoActual)) return true;
-  return historial.some((h) => (h.de === "yo" && tieneDireccion(h.texto)) || (h.de === "acopio" && /Envío a [^:]+:/.test(h.texto)));
+  return historial.some((h) => (h.de === "yo" && tieneDireccion(h.texto)) || (h.de === "acopio" && lugarCotizado(h.texto) !== null));
 }
 
 export function sinRepreguntarCiudad<T extends { texto: string; opciones?: string[] }>(r: T, historial: { de: string; texto: string }[], textoActual = ""): T {
