@@ -31,7 +31,9 @@ export type Saliente =
   | { tipo: "video"; url: string; pie?: string }
   | { tipo: "botones"; cuerpo: string; botones: Boton[]; pie?: string }
   | { tipo: "lista"; cuerpo: string; boton: string; secciones: { titulo: string; filas: Fila[] }[] }
-  | { tipo: "cta"; cuerpo: string; texto: string; url: string; pie?: string };
+  | { tipo: "cta"; cuerpo: string; texto: string; url: string; pie?: string }
+  /** Pide la ubicación con el botón de WhatsApp «Enviar ubicación» (12/12, súper): un toque en vez de escribir la dirección. */
+  | { tipo: "ubicacion"; cuerpo: string };
 
 // Los topes de Meta. Pasarse de uno hace que rechace el mensaje entero.
 const TOPE = { cuerpo: 1024, boton: 20, filaTitulo: 24, filaDesc: 72, id: 200, pie: 60, seccion: 24 };
@@ -860,6 +862,8 @@ export function cuerpoGraph(s: Saliente, to: string): Record<string, unknown> {
           action: { name: "cta_url", parameters: { display_text: corte(s.texto, TOPE.boton), url: s.url } },
         },
       };
+    case "ubicacion":
+      return { ...base, type: "interactive", interactive: { type: "location_request_message", body: { text: corte(s.cuerpo, TOPE.cuerpo) }, action: { name: "send_location" } } };
   }
 }
 
@@ -878,6 +882,8 @@ export function textoParaPanel(s: Saliente): string {
       return `${s.cuerpo}\n[Lista: ${s.secciones.flatMap((x) => x.filas.map((f) => f.titulo + (f.descripcion ? ` (${f.descripcion.split(" · ")[0]})` : ""))).join(" · ")}]`;
     case "cta":
       return `${s.cuerpo}\n[Botón: ${s.texto}]`;
+    case "ubicacion":
+      return `${s.cuerpo}\n[Botón: Enviar ubicación]`;
   }
 }
 
@@ -895,6 +901,8 @@ export function comoTexto(s: Saliente): string {
       return [s.cuerpo, ...s.secciones[0].filas.map((f) => `• ${f.titulo}${f.descripcion ? ` — ${f.descripcion.split(" · ")[0]}` : ""}`)].join("\n");
     case "cta":
       return `${s.cuerpo}\n${s.url}`;
+    case "ubicacion":
+      return s.cuerpo;
   }
 }
 

@@ -34,6 +34,35 @@ export const GONDOLAS: Gondola[] = [
 
 export const gondolaDe = (slug: string) => GONDOLAS.find((g) => g.slug === slug) ?? null;
 
+export type ZonaSuper = "cba" | "vcp";
+export const LUGAR_SUPER: Record<ZonaSuper, string> = { cba: "Córdoba Capital", vcp: "Villa Carlos Paz" };
+
+/**
+ * El regalo (Santiago, 12/12: gancho B, «el regalo decidilo vos»): maní con chocolate, que es lo que piden. En dos
+ * escalones para que el regalo no se coma la ganancia de un pedido chico y empuje a sumar: 250 g cuesta ~$3.400 y
+ * 500 g ~$6.800. El monto es de productos, sin el envío.
+ */
+export const REGALOS = [
+  { desde: 45000, regalo: "500 g de maní con chocolate" },
+  { desde: 30000, regalo: "250 g de maní con chocolate" },
+] as const;
+export const regaloDe = (subtotal: number) => REGALOS.find((r) => subtotal >= r.desde) ?? null;
+/** La línea del regalo en el pedido: lo que ya ganó y cuánto le falta para el siguiente. */
+export function lineaRegalo(subtotal: number): string {
+  const tiene = regaloDe(subtotal);
+  const sigue = [...REGALOS].reverse().find((r) => subtotal < r.desde);
+  const falta = sigue ? `Sumá ${pesos(sigue.desde - subtotal)} más y te llevás de regalo ${sigue.regalo}.` : "";
+  return tiene ? `🎁 Te llevás de regalo ${tiene.regalo}.${falta ? ` ${falta}` : ""}` : `🎁 ${falta}`;
+}
+
+/** Lo que queda guardado mientras se espera la dirección: `sup:cba|10900|/carrito?p=…`. */
+export type EstadoSuper = { zona: ZonaSuper; costo: number; camino: string };
+export const guardadoSuper = (e: EstadoSuper) => `sup:${e.zona}|${e.costo}|${e.camino}`;
+export function leerGuardadoSuper(g: string | null | undefined): EstadoSuper | null {
+  const m = g?.match(/^sup:(cba|vcp)\|(\d+)\|(\/carrito\?p=.+)$/);
+  return m ? { zona: m[1] as ZonaSuper, costo: Number(m[2]), camino: m[3] } : null;
+}
+
 export type ToqueSuper =
   | { paso: "menu" }
   | { paso: "gondola"; slug: string }
@@ -42,6 +71,9 @@ export type ToqueSuper =
   | { paso: "ver" }
   | { paso: "vaciar" }
   | { paso: "fin" }
+  | { paso: "zona"; zona: ZonaSuper }
+  | { paso: "misma" }
+  | { paso: "otra" }
   | null;
 
 export function leerToqueSuper(id: string | null | undefined): ToqueSuper {
@@ -49,6 +81,9 @@ export function leerToqueSuper(id: string | null | undefined): ToqueSuper {
   const [paso, ...resto] = id.slice(ID_SUPER.length).split("|");
   const dato = resto.join("|");
   if (paso === "menu" || paso === "ver" || paso === "vaciar" || paso === "fin") return { paso };
+  if (paso === "z" && (dato === "cba" || dato === "vcp")) return { paso: "zona", zona: dato };
+  if (paso === "dir") return { paso: "misma" };
+  if (paso === "otra") return { paso: "otra" };
   if (paso === "g" && gondolaDe(dato)) return { paso: "gondola", slug: dato };
   if ((paso === "e" || paso === "p") && /^[\w.-]{1,60}$/.test(dato)) return { paso: paso === "e" ? "elige" : "suma", codigo: dato };
   return null;
@@ -103,13 +138,13 @@ export function presentacionesDe<T extends Producto>(p: Producto, filas: T[]): T
   return filas.filter((f) => claveProducto(f) === k && vendibleEnSuper(f)).sort((a, b) => a.precio - b.precio).slice(0, 3);
 }
 
-export type Carrito = { renglones: string[]; total: string; falta?: string | null } | null;
+export type Carrito = { renglones: string[]; total: string; falta?: string | null; subtotal?: number } | null;
 
-const resumen = (c: Carrito) => (c && c.renglones.length ? ["🛒 Tu pedido:", ...c.renglones.map((r) => `• ${r}`), `Total: ${c.total}`, ...(c.falta ? [`Te faltan ${c.falta} para la compra mínima.`] : [])].join("\n") : "");
+const resumen = (c: Carrito) => (c && c.renglones.length ? ["🛒 Tu pedido:", ...c.renglones.map((r) => `• ${r}`), `Total: ${c.total}`, ...(c.falta ? [`Te faltan ${c.falta} para la compra mínima.`] : []), ...(typeof c.subtotal === "number" ? [lineaRegalo(c.subtotal)] : [])].join("\n") : "");
 
 /** La entrada: las góndolas en una lista. Con algo en el pedido, se lo recuerda arriba. */
 export function planMenuSuper(nombre: string | null, carrito: Carrito = null): Saliente[] {
-  const saludo = carrito?.renglones.length ? `${resumen(carrito)}\n\n¿Qué más te sumo? ${MARCA_SUPER} 👇` : `${nombre ? `¡Hola, ${nombre}! ` : "¡Hola! "}Bienvenido al súper de Acopio 🥜\n${MARCA_SUPER}, tocá lo que quieras y te lo llevamos a tu casa. Lo pagás cuando te llega.`;
+  const saludo = carrito?.renglones.length ? `${resumen(carrito)}\n\n¿Qué más te sumo? ${MARCA_SUPER} 👇` : `${nombre ? `¡Hola, ${nombre}! ` : "¡Hola! "}Bienvenido al súper de Acopio 🥜\n${MARCA_SUPER}, tocá lo que quieras y te lo llevamos a tu casa. Lo pagás cuando te llega.\n🎁 Desde ${pesos(30000)} te regalamos maní con chocolate.`;
   const filas: Fila[] = GONDOLAS.map((g) => ({ id: `${ID_SUPER}g|${g.slug}`, titulo: corte(g.titulo, 24), descripcion: corte(g.descripcion, 72) }));
   return [{ tipo: "lista", cuerpo: corte(saludo, 1024), boton: "Ver góndolas", secciones: [{ titulo: "Góndolas", filas }] }];
 }
@@ -117,7 +152,7 @@ export function planMenuSuper(nombre: string | null, carrito: Carrito = null): S
 /** Una góndola: cada producto con su precio. Tocar uno lo suma (o pregunta 500 g / 1 kg si hay más de una). */
 export function planGondola(g: Gondola, productos: Producto[]): Saliente[] {
   if (!productos.length) return [{ tipo: "botones", cuerpo: `Hoy no me queda nada en ${g.titulo}. ¿Miramos otra góndola?`, botones: [{ id: `${ID_SUPER}menu`, titulo: "Ver góndolas" }] }];
-  const filas: Fila[] = productos.slice(0, 10).map((p) => ({ id: `${ID_SUPER}e|${p.codigo}`, titulo: corte(p.producto, 24), descripcion: corte(`${p.presentacion} · ${pesos(p.precio)}`, 72) }));
+  const filas: Fila[] = productos.slice(0, 10).map((p) => ({ id: `${ID_SUPER}e|${p.codigo}`, titulo: corte(p.producto, 24), descripcion: corte(`${p.presentacion} — ${pesos(p.precio)}`, 72) }));
   return [{ tipo: "lista", cuerpo: `${g.titulo}: tocá «Ver productos» y elegí. Se suma solo a tu pedido.`, boton: "Ver productos", secciones: [{ titulo: corte(g.titulo, 24), filas }] }];
 }
 
@@ -168,9 +203,9 @@ export function planTerminar(carrito: Carrito): Saliente[] {
       tipo: "botones",
       cuerpo: corte(`${resumen(carrito)}\n\n¿Dónde te lo llevamos?`, 1024),
       botones: [
-        { id: `${ID.zona}Córdoba Capital`, titulo: "Córdoba Capital" },
-        { id: `${ID.zona}Carlos Paz`, titulo: "Carlos Paz y zona" },
-        { id: `${ID.opcion}Otra ciudad`, titulo: "Otra ciudad" },
+        { id: `${ID_SUPER}z|cba`, titulo: "Córdoba Capital" },
+        { id: `${ID_SUPER}z|vcp`, titulo: "Villa Carlos Paz" },
+        { id: `${ID.opcion}Otra ciudad`, titulo: "Otra localidad" },
       ],
     },
   ];
@@ -185,3 +220,24 @@ export function sumarAlCamino(lineas: { tipo: "producto" | "combo"; id: string; 
   if (ya) return lineas.map((l) => (l === ya ? { ...l, cantidad: Math.min(20, l.cantidad + 1) } : l));
   return [...lineas, { tipo: "producto" as const, id: codigo, cantidad: 1 }];
 }
+
+/**
+ * Ya eligió la zona: el envío con su día, el total y el último paso. Si ya le llevamos un pedido a esa zona, un botón
+ * con su dirección; si no, la escribe o toca «Enviar ubicación». Nada más: con eso se crea el pedido.
+ */
+export function planPideDireccion(a: { detalle: string; total: string; subtotal: number; anterior?: string | null }): Saliente[] {
+  const regalo = regaloDe(a.subtotal);
+  const base = [a.detalle, `Total con envío: ${a.total}.`, ...(regalo ? [`🎁 Va con tu regalo: ${regalo.regalo}.`] : [])].join("\n");
+  if (a.anterior) {
+    return [{ tipo: "botones", cuerpo: corte(`${base}\n\n¿Te lo llevamos a ${a.anterior}?`, 1024), botones: [{ id: `${ID_SUPER}dir`, titulo: "Sí, a esa dirección" }, { id: `${ID_SUPER}otra`, titulo: "Otra dirección" }] }];
+  }
+  return [
+    { tipo: "texto", texto: `${base}\n\nÚltimo paso: escribime tu dirección (calle, número y barrio) y queda listo.` },
+    { tipo: "ubicacion", cuerpo: "O, más fácil, tocá acá y mandame tu ubicación 📍" },
+  ];
+}
+
+export const planOtraDireccion = (): Saliente[] => [
+  { tipo: "texto", texto: "Dale. Escribime la dirección (calle, número y barrio) y queda listo." },
+  { tipo: "ubicacion", cuerpo: "O tocá acá y mandame tu ubicación 📍" },
+];

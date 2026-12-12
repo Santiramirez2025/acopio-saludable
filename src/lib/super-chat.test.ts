@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, GONDOLAS } from "./super-chat";
+import { guardadoSuper, leerGuardadoSuper, lineaRegalo, planPideDireccion, regaloDe, abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, GONDOLAS } from "./super-chat";
 
 const P = (codigo: string, producto: string, presentacion: string, precio: number, categoria = "Frutos secos y mix", extra: object = {}) => ({ codigo, producto, presentacion, categoria, precio, fotoUrl: "https://x/f.jpg", ...extra });
 const filas = [
@@ -46,7 +46,7 @@ test("súper: los mensajes respetan los topes de WhatsApp", () => {
   const g = planGondola(gondolaDe("frutas")!, [P("9", "Pasas de uva negras sin semilla seleccionadas", "x 1 kg", 5900)])[0];
   if (g.tipo !== "lista") return assert.fail("la góndola es una lista");
   assert.ok(g.secciones[0].filas[0].titulo.length <= 24);
-  assert.match(g.secciones[0].filas[0].descripcion!, /1 kg · \$\s?5\.900/);
+  assert.match(g.secciones[0].filas[0].descripcion!, /1 kg — \$\s?5\.900/);
 });
 
 test("súper: con 500 g y 1 kg pregunta cuánto, con el precio en cada botón", () => {
@@ -69,7 +69,7 @@ test("súper: el pedido se ve en cada paso y terminar lleva a la zona de siempre
   assert.deepEqual(s.botones.map((b) => b.id), ["sup|menu", "sup|fin"]);
   const f = planTerminar(carrito)[0];
   if (f.tipo !== "botones") return assert.fail("van botones");
-  assert.deepEqual(f.botones.map((b) => b.id), ["zona|Córdoba Capital", "zona|Carlos Paz", "op|Otra ciudad"]);
+  assert.deepEqual(f.botones.map((b) => b.id), ["sup|z|cba", "sup|z|vcp", "op|Otra ciudad"]);
   assert.equal(planTerminar(null)[0].tipo, "lista"); // sin nada, vuelve a las góndolas
   assert.equal(planVerPedido(carrito)[0].tipo, "botones");
 });
@@ -78,4 +78,34 @@ test("súper: sumar dos veces el mismo sube la cantidad, no duplica el renglón"
   const uno = sumarAlCamino([], "3622");
   assert.deepEqual(sumarAlCamino(uno, "3622"), [{ tipo: "producto", id: "3622", cantidad: 2 }]);
   assert.equal(sumarAlCamino(uno, "77").length, 2);
+});
+
+test("súper: el regalo va en dos escalones y dice cuánto falta para el siguiente", () => {
+  assert.equal(regaloDe(29999), null);
+  assert.equal(regaloDe(30000)?.regalo, "250 g de maní con chocolate");
+  assert.equal(regaloDe(45000)?.regalo, "500 g de maní con chocolate");
+  assert.match(lineaRegalo(22000), /Sumá \$\s?8\.000 más y te llevás de regalo 250 g/);
+  assert.match(lineaRegalo(34000), /Te llevás de regalo 250 g.*Sumá \$\s?11\.000 más.*500 g/);
+  assert.doesNotMatch(lineaRegalo(50000), /Sumá/);
+});
+
+test("súper: el estado mientras se espera la dirección va y vuelve, y no se confunde con un carrito ni con el kit", () => {
+  const e = { zona: "cba" as const, costo: 10900, camino: "/carrito?p=3622*2,77*1" };
+  assert.deepEqual(leerGuardadoSuper(guardadoSuper(e)), e);
+  assert.equal(guardadoSuper(e).startsWith("/carrito?p="), false);
+  for (const g of ["/carrito?p=3622*1", "orden:55", "kit:cba:0", null]) assert.equal(leerGuardadoSuper(g), null);
+  assert.deepEqual(leerToqueSuper("sup|z|cba"), { paso: "zona", zona: "cba" });
+  assert.equal(leerToqueSuper("sup|z|mendoza"), null);
+});
+
+test("súper: el último paso pide solo la dirección; al que ya compró se la ofrece con un botón", () => {
+  const nuevo = planPideDireccion({ detalle: "Envío a Córdoba Capital $10.900. Te lo llevamos el lunes 14/12 y lo pagás cuando te llega.", total: "$ 45.800", subtotal: 34900 });
+  assert.deepEqual(nuevo.map((x) => x.tipo), ["texto", "ubicacion"]);
+  assert.match(nuevo[0].tipo === "texto" ? nuevo[0].texto : "", /Total con envío: \$ 45\.800[\s\S]*regalo: 250 g[\s\S]*dirección/);
+  const viejo = planPideDireccion({ detalle: "Envío…", total: "$ 30.000", subtotal: 20000, anterior: "Maciel 210" })[0];
+  if (viejo.tipo !== "botones") return assert.fail("van botones");
+  assert.match(viejo.cuerpo, /¿Te lo llevamos a Maciel 210\?/);
+  assert.doesNotMatch(viejo.cuerpo, /regalo/);
+  assert.deepEqual(viejo.botones.map((b) => b.id), ["sup|dir", "sup|otra"]);
+  for (const b of viejo.botones) assert.ok(b.titulo.length <= 20, b.titulo);
 });

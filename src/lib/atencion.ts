@@ -29,7 +29,7 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, vendibleEnSuper } from "./super-chat";
+import { abreSuper, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -99,7 +99,7 @@ export type Entrada = {
 };
 
 const limpiarSaliente = (m: Saliente): Saliente =>
-  m.tipo === "texto" ? { ...m, texto: sinPerfecto(m.texto) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
+  m.tipo === "texto" ? { ...m, texto: sinPerfecto(m.texto) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" || m.tipo === "ubicacion" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
 
 async function responder(clave: string, texto0: string): Promise<boolean> {
   const texto = sinPerfecto(texto0);
@@ -325,12 +325,45 @@ async function cerrarVenta(
  */
 async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   const t = leerToqueSuper(e.toque);
-  if (!t && !(e.toque == null && abreSuper(texto))) return false;
   const guardado = await pedidoGuardado(e.clave);
-  const lineas = guardado?.startsWith("/carrito?p=") ? lineasDeCamino(guardado) : [];
+  const estado = leerGuardadoSuper(guardado);
+  const numero = (pesosTxt: string) => Number(pesosTxt.replace(/[^\d,]/g, "").replace(",", "."));
+  const cerrar = async (est: NonNullable<typeof estado>, direccion: string) => {
+    const previo = await pedidoDe(lineasDeCamino(est.camino));
+    const regalo = previo ? regaloDe(numero(previo.total)) : null;
+    console.log("súper: cierra", cola(e.clave), est.zona, regalo?.regalo ?? "sin regalo");
+    await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", est.camino, { costo: est.costo, lugar: LUGAR_SUPER[est.zona] }, direccion);
+    const queda = await pedidoGuardado(e.clave);
+    const orden = queda?.match(/^orden:(\d+)$/)?.[1];
+    // No se creó (ya tenía un pedido reciente, o falló): el estado del súper no queda colgado.
+    if (!orden && leerGuardadoSuper(queda)) await guardarPedido(e.clave, est.camino);
+    // El regalo queda escrito en el pedido: es lo que mira Santiago para armar la bolsa.
+    if (!regalo || !orden) return;
+    const o = await prisma.order.findUnique({ where: { id: Number(orden) }, select: { notas: true } });
+    if (o && !/REGALO/.test(o.notas ?? "")) await prisma.order.update({ where: { id: Number(orden) }, data: { notas: [`🎁 REGALO: ${regalo.regalo} (súper)`, o.notas].filter(Boolean).join(" · ") } });
+    await responder(e.clave, `🎁 Y va con tu regalo: ${regalo.regalo}.`);
+  };
+  // Esperábamos la dirección: la escribió o mandó la ubicación → pedido creado. Si escribió otra cosa (una duda),
+  // el pedido vuelve a quedar como carrito y lo sigue el vendedor, que lo ve.
+  if (!e.toque && estado) {
+    const ubic = direccionDeUbicacion(texto);
+    if (ubic || tieneDireccion(texto)) {
+      await cerrar(estado, ubic ?? soloDireccion(sinFrasePago(texto)));
+      return true;
+    }
+    await guardarPedido(e.clave, estado.camino);
+    return false;
+  }
+  if (!t && !(e.toque == null && abreSuper(texto))) {
+    // Tocó un botón que no es del súper («Otra localidad») mientras esperábamos la dirección: sigue con su carrito.
+    if (estado) await guardarPedido(e.clave, estado.camino);
+    return false;
+  }
+  const camino = estado?.camino ?? (guardado?.startsWith("/carrito?p=") ? guardado : null);
+  const lineas = camino ? lineasDeCamino(camino) : [];
   const carritoDe = async (ls: typeof lineas) => {
     const p = ls.length ? await pedidoDe(ls) : null;
-    return p ? { renglones: p.renglones, total: p.total, falta: p.falta, camino: p.camino } : null;
+    return p ? { renglones: p.renglones, total: p.total, falta: p.falta, subtotal: numero(p.total), camino: p.camino } : null;
   };
   const nombre = primerNombre(e.nombre);
   if (!t || t.paso === "menu") {
@@ -372,11 +405,47 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
     await responderWhatsapp(e.clave, planMenuSuper(nombre));
     return true;
   }
+  if (t.paso === "misma" || t.paso === "otra") {
+    if (!estado) {
+      await responderWhatsapp(e.clave, planTerminar(await carritoDe(lineas)));
+      return true;
+    }
+    const anterior = t.paso === "misma" ? await direccionAnterior(e.clave, estado.zona) : null;
+    if (anterior) await cerrar(estado, anterior);
+    else await responderWhatsapp(e.clave, planOtraDireccion());
+    return true;
+  }
   const carrito = await carritoDe(lineas);
+  if (t.paso === "zona" && carrito && !carrito.falta) {
+    const lugar = LUGAR_SUPER[t.zona];
+    const envio = await cotizarEnvioChat(lugar, null, carrito.subtotal);
+    const pedido = envio && envio.costo !== null && !envio.faltaMinimo ? await pedidoDe(lineas, envio) : null;
+    // Si algo no cierra (mínimo de la ruta, envío sin precio), sigue el camino de siempre con el carrito a la vista.
+    if (!envio || !pedido?.envio?.totalConEnvio) {
+      await guardarPedido(e.clave, carrito.camino);
+      const p = await pensar({ canal: "whatsapp", texto: lugar, toque: { tipo: "zona", lugar }, historial: [], anuncio: null, nombre: e.nombre, negocio: "", pedidoGuardado: carrito.camino, telefono: e.clave });
+      await responderWhatsapp(e.clave, p.salientes ?? [{ tipo: "texto", texto: p.respuesta.texto }]);
+      return true;
+    }
+    await guardarPedido(e.clave, guardadoSuper({ zona: t.zona, costo: envio.costo!, camino: carrito.camino }));
+    console.log("súper: zona", cola(e.clave), t.zona, pedido.envio.totalConEnvio);
+    await responderWhatsapp(e.clave, planPideDireccion({ detalle: envio.detalle, total: pedido.envio.totalConEnvio, subtotal: carrito.subtotal, anterior: await direccionAnterior(e.clave, t.zona) }));
+    return true;
+  }
   if (carrito) await guardarPedido(e.clave, carrito.camino);
   console.log("súper:", t.paso, cola(e.clave), carrito?.total ?? "vacío");
   await responderWhatsapp(e.clave, t.paso === "ver" ? planVerPedido(carrito) : planTerminar(carrito));
   return true;
+}
+
+/** La dirección del último pedido que le llevamos en esa zona (para ofrecérsela con un botón, sin que la escriba). */
+async function direccionAnterior(clave: string, zona: "cba" | "vcp"): Promise<string | null> {
+  const fin = telefonoFin(clave);
+  const es = zona === "cba" ? /c[oó]rdoba/i : /carlos paz/i;
+  const o = (await prisma.order.findMany({ where: { estado: { not: "CANCELADO" } }, orderBy: { id: "desc" }, take: 400, select: { telefono: true, calle: true, ciudad: true } }).catch(() => [])).find(
+    (x) => telefonoFin(x.telefono) === fin && x.calle && /\d/.test(x.calle) && x.calle.length >= 6 && es.test(x.ciudad ?? ""),
+  );
+  return o ? direccionParaMostrar(o.calle) : null;
 }
 
 /**
