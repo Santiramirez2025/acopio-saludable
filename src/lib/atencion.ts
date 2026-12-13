@@ -9,7 +9,7 @@ import { diaElegidoKit } from "./kit-chat";
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordoba } from "./cordoba-viaje";
+import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordoba } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -1304,7 +1304,13 @@ export async function pensar(c: {
             : trioDelAnuncio
               ? ` Es el anuncio del Trío: combo slug ${TRIO_SLUG} «${trioDelAnuncio.nombre}», a $24.000. Ofrecé ESE combo (no el Kit Regalo ni otro).`
               : ""
-      } Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio. Si no pregunta nada concreto, arrancá por el anuncio: qué trae y por qué conviene, y ofrecé dejárselo listo.</anuncio>\n\n`
+      } Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio. Si no pregunta nada concreto, arrancá por el anuncio: qué trae y por qué conviene, y ofrecé dejárselo listo.${
+        // 13/12 (campaña en Córdoba): el número es de Córdoba (351) y todavía no dijo de dónde es. Se le da el precio a la
+        // puerta de entrada, como en el anuncio que más vendió («3 kilos a tu casa: $34.900»), sin dar por hecho dónde vive.
+        trioDelAnuncio && c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo")
+          ? ` Su número es de Córdoba (351): en ESTE mensaje decí el precio a la puerta, «$34.900 con envío a tu casa en Córdoba, ${detalleEnvioCordoba("Córdoba Capital").replace(/^Envío a Córdoba Capital \$10\.900\. Te lo llevamos /, "te lo llevamos ").replace(/ y lo pagás cuando te llega\.$/, "")}, y lo pagás cuando te llega», y preguntá si es para Córdoba Capital con OPCIONES: Córdoba Capital | Otra ciudad. No des por hecho que vive en Capital.`
+          : ""
+      }</anuncio>\n\n`
     : "";
   // 20/11 (Damián): escribió «Perito moreno 751 fantacio ... soy damian» y el bot le preguntó «¿A nombre de quién
   // lo dejo?». Si en la charla dijo «soy X», ese es su nombre.
