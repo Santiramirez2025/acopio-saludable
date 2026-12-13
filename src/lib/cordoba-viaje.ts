@@ -12,6 +12,8 @@ export const ENVIO_CORDOBA_TRANSFERENCIA = 10900;
 // 10/12 23:29 (Santiago: «si tenemos más pedidos podemos viajar más seguido a Córdoba… siempre lo podemos entregar el
 // día siguiente, menos el domingo»): viaje de lunes a sábado, lo que se cierra hoy va mañana.
 export const DIAS_VIAJE_CORDOBA = "de lunes a sábado";
+/** 13/12 (Santiago: «hasta el mediodía pueden agregar pedidos para esa misma tarde»): antes de esta hora, sale hoy. */
+export const CORTE_MISMO_DIA_CORDOBA = 12;
 
 /**
  * Martes o viernes SIN viaje a Córdoba (AAAA-MM-DD, hora de Argentina). 8/12/2026: feriado; Santiago pasó los pedidos de
@@ -57,8 +59,10 @@ const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viern
 
 export function proximoViajeCordoba(ahora = new Date()): { dia: string; fecha: Date } {
   const ar = new Date(ahora.getTime() - 3 * 3600_000); // hora Argentina en campos UTC
-  // Desde el 10/12: el día siguiente con viaje (lunes a sábado); lo de hoy ya salió.
-  for (let d = 1; d <= 15; d++) {
+  // Desde el 10/12: el día siguiente con viaje (lunes a sábado). 13/12 (Santiago): lo que se cierra antes de las 12
+  // sale ese mismo día a la tarde, si ese día hay viaje.
+  const mismoDia = ar.getUTCHours() < CORTE_MISMO_DIA_CORDOBA;
+  for (let d = mismoDia ? 0 : 1; d <= 15; d++) {
     const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
     if (hayViajeCordoba(f, ahora)) return { dia: NOMBRE_DIA[f.getUTCDay()], fecha: f };
   }
@@ -71,7 +75,8 @@ export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
   const v = proximoViajeCordoba(ahora);
   const ar = new Date(ahora.getTime() - 3 * 3600_000);
   const manana = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + 1) === v.fecha.getTime();
-  return `Envío a ${lugar} $10.900. Te lo llevamos ${manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1} y lo pagás cuando te llega.`;
+  const hoy = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()) === v.fecha.getTime();
+  return `Envío a ${lugar} $10.900. Te lo llevamos ${hoy ? "hoy " : manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}${hoy ? " a la tarde" : ""} y lo pagás cuando te llega.`;
 }
 
 /** «va en el viaje a Córdoba del viernes 4/12»: lo que se le dice al cerrar un pedido de Capital (2/12). */
