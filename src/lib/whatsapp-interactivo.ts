@@ -111,6 +111,33 @@ export function esPreguntaDeCierre(texto: string, opciones: string[]): boolean {
 const botonesDeOpciones = (opciones: string[]): Boton[] =>
   opciones.slice(0, 3).map((o) => ({ id: corte(`${ID.opcion}${o}`, TOPE.id), titulo: corte(o, TOPE.boton) }));
 
+/** La última pregunta pide la ciudad o la zona («¿Es para Córdoba Capital?», «¿De qué ciudad sos?»). */
+export function preguntaLaCiudad(texto: string): boolean {
+  const ultima = texto.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
+  const t = ultima.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!/\?\s*$/.test(t)) return false;
+  return /\b(de que (barrio|ciudad|zona|lugar|localidad|provincia)|es para (cordoba|carlos paz)|sos de (cordoba|carlos paz|aca|la zona)|de donde (sos|es)|donde (vivis|estas)|en que (ciudad|zona|barrio)|a donde te lo)\b/.test(t);
+}
+
+/**
+ * Los botones de la tarjeta de un combo. 14/12 (revisión de 300 chats: Eva, Vivi, Nidia, Marcos, Rossana y unos 20 más):
+ * el texto terminaba en «¿Es para Córdoba Capital?» o «¿De qué ciudad sos?» y abajo había un solo botón, «Lo quiero 🛒»,
+ * que no contesta eso. Si la pregunta es la ciudad, van los botones de la ciudad; si es otra pregunta con opciones, sus
+ * opciones; si pide cerrar o no pregunta nada, «Lo quiero».
+ */
+export function botonesDeTarjeta(texto: string, opciones: string[] | undefined, quiero: Boton): Boton[] {
+  if (preguntaLaCiudad(texto)) {
+    return [
+      { id: `${ID.opcion}Es para Carlos Paz y zona`, titulo: "Carlos Paz y zona" },
+      { id: `${ID.opcion}Es para Córdoba Capital`, titulo: "Córdoba Capital" },
+      { id: `${ID.opcion}Es para otra ciudad`, titulo: "Otra ciudad" },
+    ];
+  }
+  const ops = opciones ?? [];
+  if (/\?\s*$/.test(texto) && ops.length && !esPreguntaDeCierre(texto, ops)) return botonesDeOpciones(ops);
+  return [quiero];
+}
+
 /** La pregunta final pide algo que se escribe (dirección, nombre): ahí los botones estorban. */
 export function pideDatoEscrito(texto: string): boolean {
   const ultima = texto.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
@@ -259,7 +286,7 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
       salida.push({
         tipo: "botones",
         cuerpo: corte(texto + aviso, TOPE.cuerpo),
-        botones: [{ id: corte(`${ID.quiero}c|${primero.c.id}`, TOPE.id), titulo: "Lo quiero 🛒" }],
+        botones: botonesDeTarjeta(texto, r.opciones, { id: corte(`${ID.quiero}c|${primero.c.id}`, TOPE.id), titulo: "Lo quiero 🛒" }),
       });
       return salida;
     }
@@ -798,7 +825,11 @@ export function planTrae(c: { slug: string; nombre: string; precio: string; argu
     {
       tipo: "botones",
       cuerpo: corte(cuerpo, TOPE.cuerpo),
-      botones: [{ id: corte(`${ID.quiero}c|${c.slug}`, TOPE.id), titulo: "Lo quiero 🛒" }],
+      // 14/12: la pregunta es «¿así o a tu gusto?»: un botón para cada respuesta, no solo «Lo quiero».
+      botones: [
+        { id: corte(`${ID.quiero}c|${c.slug}`, TOPE.id), titulo: "Lo quiero así 🛒" },
+        { id: `${ID.opcion}Lo quiero armar a mi gusto`, titulo: "Armar a mi gusto" },
+      ],
     },
   ];
 }

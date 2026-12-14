@@ -19,6 +19,7 @@ import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, y
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
+import { KIT_REGALO } from "./punto-acopio";
 import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
 import { lineasConPrecioChat } from "./precio-chat";
@@ -32,7 +33,7 @@ import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
-import { espejarLargo } from "./espejo";
+import { espejarLargo, juntarListaConRespuesta, sinMediaSiReclama } from "./espejo";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
@@ -571,7 +572,12 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
-      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit(provinciaCorreoKit(texto)) : planPresupuestoKit(z, Date.now(), texto, elegido));
+      const provincia = z === "otra" ? provinciaCorreoKit(texto) : null;
+      // 14/12: ya le pedimos la ciudad y escribió «del interior» / «por correo» sin decir cuál: que siga el vendedor
+      // en vez de repetirle la misma pregunta.
+      if (z === "otra" && !provincia && ultimoNuestro.includes("Escribime tu ciudad")) return false;
+      const correo = provincia ? ((await cotizarEnvioChat(texto, provincia, KIT_REGALO.precio, 12).catch(() => null))?.costo ?? null) : null;
+      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit(provincia, correo) : planPresupuestoKit(z, Date.now(), texto, elegido));
       return true;
     }
   }
@@ -1175,7 +1181,10 @@ export async function atender(e: Entrada): Promise<void> {
   }
   if (canal === "whatsapp") {
     // Con la lista en imagen, las fotos sueltas que hubiera elegido la respuesta sobran: primero la lista, después el texto.
-    await responderWhatsapp(e.clave, mandaLista ? [...planListaDePrecios(), ...p.salientes.filter((x) => x.tipo !== "imagen" && x.tipo !== "video")] : p.salientes);
+    // 14/12 (revisión de chats): con la lista, el link del catálogo va dentro de la respuesta (3 mensajes, no 4); y si
+    // reclama, sin fotos ni videos.
+    const dichoAhora = dichoPorElCliente(texto);
+    await responderWhatsapp(e.clave, mandaLista ? juntarListaConRespuesta(planListaDePrecios(), p.salientes) : sinMediaSiReclama(p.salientes, dichoAhora));
     if (p.guardarPedido) await guardarPedido(e.clave, p.guardarPedido);
     // Ya pasó los datos de entrega: el aviso le llegó a Santiago, pero la charla sigue con el vendedor,
     // que contesta las dudas de posventa («¿venden algo más?») sin volver a vender ni a pedir datos.

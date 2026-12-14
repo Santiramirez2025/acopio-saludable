@@ -1,3 +1,5 @@
+import type { Saliente } from "./whatsapp-interactivo";
+
 // Contestar del largo de lo que escribió la persona (Santiago, 14/12, por voz: «los clientes solamente te mandan un
 // texto chiquito y nosotros le mandamos un texto gigante, o sea, no tiene relación con lo que manda el cliente,
 // tenemos que hablar el idioma de ellos»). El prompt ya lo pide (ESPEJO), pero el modelo a veces se estira: acá se
@@ -40,4 +42,37 @@ export function espejarLargo(texto: string, cliente: string): string {
   if (/\?\s*$/.test(frases[ultima])) quedan.add(ultima);
   const sale = frases.filter((_, i) => quedan.has(i)).join(" ");
   return sale.length < t.length ? sale : texto;
+}
+
+/**
+ * Reclama por un pedido o por cómo lo atendieron. 14/12 (revisión de chats): a Luis Carlos (AS-00280), que escribió
+ * «qué pasó que no trajeron el pedido», le llegó un video del mix. Ante un reclamo no van fotos ni videos.
+ */
+export function esReclamo(texto: string): boolean {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+  return /\b(que paso (con|que)|no (me )?(llego|llegaron|vino|vinieron|trajeron|trajo|lo trajeron|aparecio)|nunca (llego|vino)|sigo esperando|estoy esperando (el|mi)|todavia no (llego|vino|me)|me dejaron plantad|reclamo|estafa|me cobraron (de mas|mal|dos veces)|mal estado|vencid|rancio|podrid|con bichos|gusano|no es lo que (pedi|compre)|me mandaron (mal|otra cosa)|falta(ba)? (un|una|el|la) |una verguenza|que desastre|pesimo|malisim|nadie (me )?contesta|no me contestan)/.test(t);
+}
+
+/** Saca fotos y videos si el cliente reclama; el texto queda. Si solo había media, no se saca nada (algo tiene que salir). */
+export function sinMediaSiReclama(salientes: Saliente[], cliente: string): Saliente[] {
+  if (!esReclamo(cliente)) return salientes;
+  const sin = salientes.filter((s) => s.tipo !== "imagen" && s.tipo !== "video");
+  return sin.length ? sin : salientes;
+}
+
+/**
+ * Lista de precios + respuesta: 14/12 (revisión de chats, Guillermo y otros: «pidió catálogo → 4 mensajes juntos»).
+ * Salían las dos placas, el botón del catálogo y aparte el texto del vendedor. Si el vendedor contestó un solo mensaje
+ * de texto o con botones, el link del catálogo va adentro de ese mensaje y el botón aparte no sale: quedan 3.
+ */
+export function juntarListaConRespuesta(lista: Saliente[], respuesta: Saliente[]): Saliente[] {
+  const sinMedia = respuesta.filter((x) => x.tipo !== "imagen" && x.tipo !== "video");
+  const cta = lista.find((x) => x.tipo === "cta");
+  const resto = lista.filter((x) => x.tipo !== "cta");
+  const unico = sinMedia.length === 1 ? sinMedia[0] : null;
+  if (!cta || cta.tipo !== "cta" || !unico) return [...lista, ...sinMedia];
+  const link = `\n\nTodo el catálogo con foto y precio: ${cta.url}`;
+  if (unico.tipo === "texto") return [...resto, { ...unico, texto: unico.texto + link }];
+  if (unico.tipo === "botones" && unico.cuerpo.length + link.length <= 1024) return [...resto, { ...unico, cuerpo: unico.cuerpo + link }];
+  return [...lista, ...sinMedia];
 }
