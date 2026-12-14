@@ -114,7 +114,8 @@ export function aComboTienda(c: ComboConItems, margenMinimoPct: number, reglas: 
     destacado: c.destacado,
     // 14/11 (Santiago: «todas diferentes»): los combos de Navidad van con su portada de la misma familia.
     fotoUrl: PORTADA_NAVIDAD.has(c.slug) ? `/img/combos/v3/${c.slug}.webp` : c.fotoUrl,
-    descuentoPct: Number(c.descuentoPct),
+    // 14/12: con precio fijo (el Trío a $24.000) el % guardado no es el real: la web decía «Ahorrás $7.400 (4%)».
+    descuentoPct: fijo && calc.precioLista > 0 ? Math.round(((calc.precioLista - calc.precioCombo) / calc.precioLista) * 100) : Number(c.descuentoPct),
     precioLista: calc.precioLista,
     precio: calc.precioCombo,
     ahorro: redondear2(calc.precioLista - calc.precioCombo),

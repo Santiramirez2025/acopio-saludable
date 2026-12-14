@@ -154,7 +154,7 @@ export default async function Home() {
           </div>
           <div className="riel lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
             {deTemporada.map((c) => (
-              <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
+              <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={!zonaSinMinimo(cfg) && c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
             ))}
           </div>
         </section>
@@ -181,7 +181,7 @@ export default async function Home() {
           <BandaSeccion>Promociones destacadas del mes</BandaSeccion>
           <div className="riel lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
             {disponibles.slice(0, 4).map((c) => (
-              <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
+              <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={!zonaSinMinimo(cfg) && c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
             ))}
           </div>
           <BotonVer href="/combos">Ver combos</BotonVer>
@@ -346,7 +346,7 @@ export default async function Home() {
               )
               .slice(0, 4)
               .map((c) => (
-                <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
+                <TarjetaCombo key={c.slug} c={c} llegaAlMinimo={!zonaSinMinimo(cfg) && c.precio >= cfg.compraMinima} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-auto" />
               ))}
           </div>
         </section>
