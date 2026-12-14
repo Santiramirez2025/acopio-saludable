@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { faltaHoy } from "./stock-dia";
 import assert from "node:assert/strict";
 import { saludoDeNuevo, guardadoSuper, leerGuardadoSuper, lineaRegalo, planPideDireccion, regaloDe, abreSuper, gondolaDe, leerToqueSuper, planGondola, planMenuSuper, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, sumarAlCamino, GONDOLAS } from "./super-chat";
 
@@ -32,7 +33,8 @@ test("súper: la góndola no promete lo que no hay (dátiles sin stock, encargo,
   const frutos = productosDeGondola(gondolaDe("frutos")!, filas).map((p) => p.codigo);
   assert.deepEqual(frutos, ["1"]); // un mix (sin repetir presentación), sin chocolate, sin bolsa cerrada ni encargo
   assert.deepEqual(productosDeGondola(gondolaDe("ricas")!, filas).map((p) => p.codigo), ["3"]);
-  assert.deepEqual(productosDeGondola(gondolaDe("frutas")!, filas).map((p) => p.codigo), ["5"]); // sin dátiles hasta el lunes
+  // Los dátiles salen de la góndola solo mientras falten (stock-dia.ts). 14/12: volvieron.
+  assert.deepEqual(productosDeGondola(gondolaDe("frutas")!, filas).map((p) => p.codigo), faltaHoy("Dátiles") ? ["5"] : ["4", "5"]);
 });
 
 test("súper: los mensajes respetan los topes de WhatsApp", () => {
