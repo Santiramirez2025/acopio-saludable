@@ -9,6 +9,7 @@
 // Entra solo quien toca un botón del súper o escribe «súper» / «góndolas»: los anuncios de hoy siguen igual.
 
 import { pesos } from "./precios";
+import { urlSitio } from "./sitio";
 import { SIN_STOCK_HOY } from "./stock-dia";
 import { corte, ID, type Fila, type Saliente } from "./whatsapp-interactivo";
 
@@ -172,8 +173,26 @@ export function planGondola(g: Gondola, productos: Producto[]): Saliente[] {
 /** Hay 500 g y 1 kg: foto (si tiene) y un botón por presentación con su precio. */
 export function planPresentaciones(p: Producto, opciones: Producto[]): Saliente[] {
   const botones = opciones.slice(0, 3).map((o) => ({ id: `${ID_SUPER}p|${o.codigo}`, titulo: corte(`${o.presentacion.replace(/^x\s*/i, "")} · ${pesos(o.precio)}`, 20) }));
-  const foto: Saliente[] = p.fotoUrl ? [{ tipo: "imagen", url: p.fotoUrl, pie: p.producto }] : [];
+  const foto: Saliente[] = p.fotoUrl ? [{ tipo: "imagen", url: fotoAbsoluta(p.fotoUrl), pie: p.producto }] : [];
   return [...foto, { tipo: "botones", cuerpo: `${p.producto}: ¿cuánto te sumo?`, botones }];
+}
+
+/** Meta solo baja fotos con URL pública completa: las de la tienda a veces vienen como «/img/…» (y no salían). */
+export const fotoAbsoluta = (u: string) => (/^https?:\/\//.test(u) ? u : `${urlSitio()}${u.startsWith("/") ? "" : "/"}${u}`);
+
+/** El nombre que entra en una fila de lista (24): «Mix Clásico con cajú y girasol» → «Mix con cajú y girasol». */
+export function tituloCorto(nombre: string): string {
+  let n = nombre.replace(/\s+/g, " ").trim();
+  if (n.length > 24) n = n.replace(/\s+cl[aá]sico\b/i, "");
+  if (n.length > 24) n = n.replace(/\s*\([^)]*\)/g, "");
+  if (n.length > 24) n = n.replace(/^casta[nñ]as de /i, "");
+  return corte(n, 24);
+}
+
+/** Nombró algo y hay más de uno que se le parece (nuez mariposa, nuez con cáscara): una lista corta para que toque. */
+export function planCualDeEstos(productos: Producto[]): Saliente[] {
+  const filas: Fila[] = productos.slice(0, 10).map((p) => ({ id: `${ID_SUPER}e|${p.codigo}`, titulo: tituloCorto(p.producto), descripcion: corte(`${p.presentacion.replace(/^x\s*/i, "")} — ${pesos(p.precio)}`, 72) }));
+  return [{ tipo: "lista", cuerpo: "¿Cuál de estos? Tocá y te lo sumo.", boton: "Ver opciones", secciones: [{ titulo: "Opciones", filas }] }];
 }
 
 /** Después de sumar: qué entró, el pedido entero con su total y los dos caminos. */

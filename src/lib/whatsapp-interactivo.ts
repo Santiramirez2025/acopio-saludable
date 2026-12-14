@@ -906,6 +906,21 @@ export function comoTexto(s: Saliente): string {
   }
 }
 
+const INGREDIENTE_DE_MIX = /^(pasas?( de uva)?|almendras?|caj[uú]|casta[nñ]as?( de caj[uú])?|nuez|nueces|girasol|man[ií]|avellanas?|pistachos?|d[aá]tiles|coco|banana|ar[aá]ndanos?|semillas?|zapallo|ch[ií]a|lino|s[eé]samo)$/i;
+
+/**
+ * «el mix con pasas, almendras, cajú y girasol»: un mix descripto por lo que trae, en un solo renglón (3 ingredientes o
+ * más, todos de mix). Una lista de verdad («precio de: mix con cajú, harina de coco, cacao») trae otras cosas.
+ */
+export function mixNombradoPorLoQueTrae(texto: string): boolean {
+  if (/\n|•/.test(texto.trim())) return false;
+  const m = /\bm[ií]x(es)?\b(\s+(cl[aá]sico|tropical|premium|de frutos secos))?\s+con\s+([^.?!]*)/i.exec(texto);
+  if (!m) return false;
+  const corrida = m[4].split(/\s+(que|q|a|al|del|de \$|por|en|estaba|sale|esta)\b/i)[0];
+  const partes = corrida.split(/\s*,\s*|\s+y\s+|\s+o\s+/).map((x) => x.trim().replace(/^(el|la|los|las|un|una)\s+/i, "")).filter(Boolean);
+  return partes.length >= 3 && partes.every((x) => INGREDIENTE_DE_MIX.test(x));
+}
+
 /**
  * La persona mandó una LISTA de productos («precio de: dátiles, cacao, harina de coco…» o uno por renglón).
  * Devuelve los productos si son 3 o más; si no, []. Con lista, el vendedor contesta cada uno y el total.
@@ -926,6 +941,9 @@ export function listaDeProductos(texto: string): string[] {
   // «Consumo un mix de frutos secos que trae nuez, avellanas, almendras y cajú» describe UN mix hecho, no es una lista
   // (Cristian 18/11: se le cotizaron 4 kilos sueltos + mix de semillas y contestó «no me interesa si no es hecho el mix»).
   if (/\bm[ií]x(es)?\b[^\n.]{0,40}?\b(que|q|con)\s+(trae|tiene|tenga|lleva|viene)\b/i.test(sinEtiquetas)) return [];
+  // «quería el mix con pasas, almendras, cajú y girasol que estaba a 12.500» es UN mix nombrado por lo que trae, no cuatro
+  // kilos sueltos (14/12, Santiago: la clienta lo pidió así y el bot le volvió a mandar la lista por kilo).
+  if (mixNombradoPorLoQueTrae(sinEtiquetas)) return [];
   // Cambiar un pedido no es pedir precios (Leonilde 30/11: «son 1kg de Mix, 1kg de Castañas, y ahora se, cambia las nueces
   // x los Dátiles» salió como lista con «Ahora se — no lo tenemos» y el mix de semillas; se enojó «ya estoy mal con tantos cambios»).
   if (/\b(cambi[aáeo]\w*|reemplaz\w*|en (lugar|vez) de|sac[aá](le|me)?)\b/i.test(sinEtiquetas)) return [];
