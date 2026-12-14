@@ -2,6 +2,7 @@
 // /regalo, la página con el recetario para usar lo que ya tienen en casa. No vende nada: es un gracias.
 // Como pasaron más de 24 h desde su último mensaje, va con plantilla aprobada por Meta.
 
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 import { telefonoWa } from "./telefono";
@@ -65,6 +66,8 @@ export async function correrRegalo(simular: boolean, tope: number = REGALO_TOPE_
     const tel = telefonoWa(c.telefono);
     if (!tel) { fallidos++; continue; }
     const nombre = primerNombre(c.nombre) || "¿cómo estás?";
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("regalo") || (await bloqueoAutomatico(tel))) { continue; }
     if (await plantilla(tel, nombre)) {
       await prisma.$executeRaw`
         INSERT INTO "WhatsappConversacion" ("telefono", "nombre", "ultimoMensaje") VALUES (${tel}, ${c.nombre}, now())

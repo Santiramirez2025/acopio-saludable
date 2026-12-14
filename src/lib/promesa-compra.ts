@@ -11,6 +11,7 @@
 // - nunca a los bloqueados.
 // Se marca como promo (id «promo.vuelta.…»), así la promo de la semana no le cae encima los días siguientes.
 const db = async () => (await import("./prisma")).prisma;
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { primerNombre } from "./whatsapp-interactivo";
 import { PLANTILLA_PROMO, CUERPO_PROMO, BOTON_SI, BOTON_AHORA_NO, BOTON_NO_PROMOS, PLANTILLA_PROMO_LEADS, CUERPO_PROMO_LEADS } from "./promo-semanal";
 
@@ -165,6 +166,8 @@ export async function correrVueltas(opts: { simular?: boolean } = {}): Promise<{
   let error: string | undefined;
   const prisma = await db();
   for (const c of lista.slice(0, 40)) {
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("vueltas") || (await bloqueoAutomatico(c.telefono))) { continue; }
     const nombre = primerNombre(c.nombre) || "¿cómo estás?";
     const o = ofertaVuelta(c.kit);
     const r = await enviar(c.telefono, nombre, c.compro, o);

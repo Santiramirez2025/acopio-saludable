@@ -1,0 +1,131 @@
+// Mensajes automáticos a clientes: un solo lugar para decidir cuáles salen (Santiago, 14/12, después de perder la
+// venta de Argüello: «no mandemos más automático porque molesta a la gente… lo único que quiero automático es que me
+// traiga ventas en postventa»).
+//
+// Reglas:
+// 1. Solo salen solos los mensajes que venden: postventa (recompra, promo de la semana, vuelta «cuando cobre»), la
+//    gráfica a quien no compró, la reactivación, el seguimiento de carritos, el regalo de recetas, la caja navideña y
+//    la captación de negocios. El resto (recordatorio a las 3 h, el bot que retoma una charla de Santiago, «ya salió»,
+//    gracias al entregar) queda apagado: lo dispara Santiago con un botón.
+// 2. «Cuando ya mandamos un mensaje y no nos contestan, ya no mandamos más» (14/12): si después del último mensaje del
+//    cliente ya le salió un automático, no sale ningún otro hasta que vuelva a escribir.
+// 3. Nunca un automático a quien Santiago está atendiendo (charla «persona» o le escribió desde el panel en las
+//    últimas 12 h), ni a quien tiene un pedido sin entregar, ni a quien escribió en las últimas 24 h (está charlando).
+//
+// Para prender o apagar sin tocar código (variables de Vercel, separadas por coma):
+//   AUTOMATICOS_PRENDER=recordatorio,aviso-despacho   AUTOMATICOS_APAGAR=promo-semanal (o «todos»)
+
+export const AUTOMATICOS = {
+  // Apagados (no venden o molestan en plena charla o en plena entrega)
+  recordatorio: "Recordatorio a las 3 h a quien dejó de contestar (cada 30 min y con cada mensaje que entra)",
+  "rescate-mudas": "El bot retoma a los 20 min una charla que estaba atendiendo Santiago",
+  "aviso-despacho": "«Tu pedido ya salió» al marcar Enviado",
+  "gracias-entrega": "Gracias + link de referidos al marcar Entregado y pagado",
+  // Prendidos (venden)
+  seguimiento: "Carrito sin cerrar de hace 1 a 6 días (11 h)",
+  reactivacion: "Tocó el anuncio y no siguió (9:30)",
+  recompra: "«¿Te armo la misma?» a los 20–35 días de entregado (10:40)",
+  vueltas: "El día que dijo «cuando cobre», «el lunes»… (10:50)",
+  "promo-semanal": "Promo de la semana a clientes y leads (11:40)",
+  "grafica-dia": "Gráfica al día siguiente a quien escribió y no compró (11:20 y 18:20)",
+  regalo: "Recetario de regalo a quien ya compró (a mano desde el panel)",
+  "caja-navidad": "Caja navideña personalizada (a mano desde el panel)",
+  organico: "Captación de negocios nuevos (9:05 y 16:05)",
+} as const;
+
+export type Automatico = keyof typeof AUTOMATICOS;
+
+export const APAGADOS_POR_DEFECTO: ReadonlySet<Automatico> = new Set<Automatico>(["recordatorio", "rescate-mudas", "aviso-despacho", "gracias-entrega"]);
+
+function lista(v: string | undefined): Set<string> {
+  return new Set((v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+}
+
+/** ¿Este automático puede salir? Lo apagado por variable gana; después lo prendido; si no, el valor de fábrica. */
+export function automaticoActivo(nombre: Automatico, env: Record<string, string | undefined> = process.env): boolean {
+  const apagar = lista(env.AUTOMATICOS_APAGAR);
+  if (apagar.has("todos") || apagar.has(nombre)) return false;
+  if (lista(env.AUTOMATICOS_PRENDER).has(nombre)) return true;
+  return !APAGADOS_POR_DEFECTO.has(nombre);
+}
+
+/** Ids de los mensajes automáticos que venden (así se guardan en WhatsappMensaje). */
+export const PREFIJOS_AUTOMATICOS = ["promo.", "recompra.", "regalo.", "react.", "seg.", "graf."] as const;
+
+/** Marca que Santiago le escribió a mano a ese cliente desde el panel (los agentes y los automáticos se callan 12 h). */
+export const MARCA_SANTIAGO = "santiago-escribe";
+export const HORAS_SANTIAGO = 12;
+
+export type EstadoCliente = {
+  automaticoSinRespuesta: boolean; // rule 2
+  enManosDePersona: boolean;
+  santiagoEscribio: boolean;
+  pedidoSinEntregar: boolean;
+  escribioHace24h: boolean;
+};
+
+/** Puro (para testear): por qué no sale, o null si puede salir. */
+export function motivoBloqueo(e: EstadoCliente): string | null {
+  if (e.santiagoEscribio) return "Santiago lo está atendiendo";
+  if (e.enManosDePersona) return "la charla está en manos de una persona";
+  if (e.automaticoSinRespuesta) return "ya le salió un automático y no contestó";
+  if (e.pedidoSinEntregar) return "tiene un pedido sin entregar";
+  if (e.escribioHace24h) return "está charlando (escribió en las últimas 24 h)";
+  return null;
+}
+
+/**
+ * Antes de cada automático que vende: null si puede salir, o el motivo si no. Si la base falla, no sale (mejor
+ * perder un mensaje que mandar uno de más).
+ */
+export async function bloqueoAutomatico(telefono: string, opts: { permitirCharlaReciente?: boolean } = {}): Promise<string | null> {
+  try {
+    const { prisma } = await import("./prisma");
+    const ult10 = telefono.replace(/\D/g, "").slice(-10);
+    const [fila] = await prisma.$queryRaw<
+      { sinResp: boolean; persona: boolean; santiago: boolean; pedido: boolean; reciente: boolean }[]
+    >`
+      WITH ultimo AS (
+        SELECT coalesce(max("fecha"), 'epoch') AS f FROM "WhatsappMensaje" WHERE "telefono" = ${telefono} AND "de" = 'cliente'
+      )
+      SELECT
+        EXISTS (SELECT 1 FROM "WhatsappMensaje" a, ultimo WHERE a."telefono" = ${telefono} AND a."fecha" > ultimo.f
+                AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%')) AS "sinResp",
+        EXISTS (SELECT 1 FROM "WhatsappConversacion" c WHERE c."telefono" = ${telefono} AND c."estado" = 'persona') AS "persona",
+        EXISTS (SELECT 1 FROM "CronCorrida" k WHERE k."nombre" = ${MARCA_SANTIAGO} AND k."detalle" = ${telefono}
+                AND k."fecha" > now() - make_interval(hours => ${HORAS_SANTIAGO})) AS "santiago",
+        EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10) = ${ult10}
+                AND o."estado"::text IN ('PENDIENTE_PAGO','PAGADO','EN_COMPRA','PREPARADO','ENVIADO')) AS "pedido",
+        EXISTS (SELECT 1 FROM ultimo WHERE ultimo.f > now() - interval '24 hours') AS "reciente"`;
+    if (!fila) return "sin datos";
+    return motivoBloqueo({
+      automaticoSinRespuesta: fila.sinResp,
+      enManosDePersona: fila.persona,
+      santiagoEscribio: fila.santiago,
+      pedidoSinEntregar: fila.pedido,
+      escribioHace24h: !opts.permitirCharlaReciente && fila.reciente,
+    });
+  } catch (e) {
+    console.error("automáticos: no se pudo revisar al cliente, no sale", e);
+    return "no se pudo revisar";
+  }
+}
+
+/** Santiago le escribió a mano desde el panel: 12 h sin agentes ni automáticos para ese cliente. */
+export async function marcarSantiagoEscribe(telefono: string): Promise<void> {
+  const { prisma } = await import("./prisma");
+  await prisma.$executeRaw`INSERT INTO "CronCorrida" ("nombre", "ok", "detalle") VALUES (${MARCA_SANTIAGO}, true, ${telefono})`;
+}
+
+/** ¿Santiago le escribió a mano en las últimas 12 h? (si la base falla, se asume que sí: mejor callarse). */
+export async function santiagoLoAtiende(telefono: string): Promise<boolean> {
+  try {
+    const { prisma } = await import("./prisma");
+    const r = await prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM "CronCorrida" WHERE "nombre" = ${MARCA_SANTIAGO} AND "detalle" = ${telefono}
+        AND "fecha" > now() - make_interval(hours => ${HORAS_SANTIAGO})`;
+    return Number(r[0]?.n ?? 0) > 0;
+  } catch {
+    return true;
+  }
+}

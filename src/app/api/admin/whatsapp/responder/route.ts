@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 // escribir con una plantilla aprobada. Ese error se devuelve tal cual para que se entienda.
 
 import { esAdmin } from "@/lib/admin-acceso";
+import { marcarSantiagoEscribe, santiagoLoAtiende } from "@/lib/automaticos";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -134,6 +135,11 @@ export async function POST(req: Request) {
   if (!texto) return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
   const freno = frenoMonto(req, texto) ?? (await frenoSeguidos(req, telefono, texto, cuerpo.forzar === true));
   if (freno) return freno;
+  // 14/12 (Gloria, Argüello: canceló porque le llegaron muchos mensajes mientras Santiago le escribía): si Santiago le
+  // escribió a mano en las últimas 12 h, ningún agente le escribe encima. Lo que manda Santiago deja la marca.
+  if (req.headers.get("x-agente-clave") && !(await getServerSession(authOptions)) && (await santiagoLoAtiende(telefono))) {
+    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h)." }, { status: 409 });
+  }
 
   // Seguimiento: lo manda el vendedor (la charla sigue en sus manos), con los botones de zona si
   // se pide, y deja guardado el pedido para que al tocar la zona salga el envío y los botones de pago.
@@ -175,6 +181,7 @@ export async function POST(req: Request) {
   // Un agente que escribe (Nico, Caro…) NO la toma: si el cliente contesta, el vendedor sigue y cierra la venta
   // (el 26/10 Nico escribió a «Hola» de Zapala y la charla quedó muda cuando el cliente respondió).
   const esSantiago = Boolean(await getServerSession(authOptions));
+  if (esSantiago && cuerpo.accion !== "agente") await marcarSantiagoEscribe(telefono).catch(() => undefined);
   if ((esSantiago && cuerpo.accion !== "agente") || cuerpo.accion === "tomar") await cambiarEstado(telefono, "persona");
   // Un agente que le arma un pedido deja el carrito guardado: el vendedor sigue con ese, no con otro.
   if (typeof cuerpo.pedido === "string" && cuerpo.pedido.startsWith("/carrito?p=")) await guardarPedido(telefono, cuerpo.pedido.slice(0, 300));
@@ -212,6 +219,11 @@ async function responderConArchivo(req: Request) {
   if (!(await ventanaAbierta(telefono).catch(() => true))) {
     return NextResponse.json({ error: "Pasaron más de 24 horas desde su último mensaje: WhatsApp no deja mandar archivos. Hace falta una plantilla." }, { status: 409 });
   }
+  const deSantiago = Boolean(await getServerSession(authOptions));
+  if (req.headers.get("x-agente-clave") && !deSantiago && (await santiagoLoAtiende(telefono))) {
+    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h)." }, { status: 409 });
+  }
+  if (deSantiago) await marcarSantiagoEscribe(telefono).catch(() => undefined);
   const mediaId = await subirMedia(await archivo.arrayBuffer(), mime, archivo.name || "archivo");
   if (!mediaId) return NextResponse.json({ error: "Meta no aceptó el archivo" }, { status: 502 });
   await cambiarEstado(telefono, "persona");

@@ -8,7 +8,7 @@ import { linkMapa, direccionCompleta } from "@/lib/mapa";
 import { telefonoWa } from "@/lib/telefono";
 import { numeroPedido } from "@/lib/pedido-calculos";
 import { ordenarParadas } from "@/lib/reparto";
-import { avisarCincoMinutos, cambiarEstadoPedido, mensajeReparto } from "@/lib/acciones";
+import { avisarCincoMinutos, avisarRepartoAMano, cambiarEstadoPedido, mensajeReparto } from "@/lib/acciones";
 import { PLANTILLAS_REPARTO } from "@/lib/plantillas-reparto";
 
 export const dynamic = "force-dynamic";
@@ -101,6 +101,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
           const esperaTransferencia = !pagado && o.medioPago === "TRANSFERENCIA" && o.estado === "PENDIENTE_PAGO";
           const avisos = o.eventos.filter((e) => /CAMBIO A REVISAR|Sumó por WhatsApp/.test(e.nota ?? ""));
           const yaAvisado = o.eventos.some((e) => /cadete está a 5 minutos/i.test(e.nota ?? "") && Date.now() - e.fecha.getTime() < 6 * 3600_000);
+          const repartoAvisado = o.eventos.some((e) => /Avisado a mano: sale en el reparto/i.test(e.nota ?? "") && Date.now() - e.fecha.getTime() < 12 * 3600_000);
           return (
             <li key={o.id} className="tarjeta space-y-3">
               <div className="flex items-start justify-between gap-3">
@@ -133,6 +134,13 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
 
               <div className="grid grid-cols-2 gap-2">
                 {comoLlegar && <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className={`${boton} bg-acopio-700 text-white`}>📍 Cómo llegar</a>}
+                {tel && (
+                  <form action={avisarRepartoAMano} className="contents">
+                    <input type="hidden" name="id" value={o.id} />
+                    <input type="hidden" name="volver" value="reparto" />
+                    <button className={`${boton} ${repartoAvisado ? "border border-acopio-700 bg-white text-acopio-900" : "bg-acopio-900 text-white"}`}>📣 {repartoAvisado ? "Reparto avisado · otra vez" : "Avisar reparto"}</button>
+                  </form>
+                )}
                 {tel && (
                   <form action={avisarCincoMinutos} className="contents">
                     <input type="hidden" name="id" value={o.id} />

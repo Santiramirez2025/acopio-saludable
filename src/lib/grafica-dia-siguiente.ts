@@ -8,6 +8,7 @@
 // por semana. Lo que pase después lo sigue el vendedor si contesta. La reactivación (20 h a 6 días, con plantilla)
 // y el seguimiento de carritos no le escriben a quien ya recibió esta gráfica después de su último mensaje.
 
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { postergaCompra, primerNombre } from "./whatsapp-interactivo";
 import { enviarSaliente } from "./whatsapp-cloud";
@@ -97,6 +98,8 @@ export async function correrGraficaDiaSiguiente(opts: { simular?: boolean } = {}
   const enviados: string[] = [];
   let fallidos = 0;
   for (const c of lista) {
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("grafica-dia") || (await bloqueoAutomatico(c.telefono, { permitirCharlaReciente: true }))) { continue; }
     const { brazo, pieza } = elegir(c);
     const texto = pieza.texto(primerNombre(c.nombre) ?? "", zonaDeLoDicho(c.ultimo));
     const saliente = pieza.url ? { tipo: "imagen" as const, url: pieza.url, pie: texto } : { tipo: "texto" as const, texto };

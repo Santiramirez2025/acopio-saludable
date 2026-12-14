@@ -10,6 +10,7 @@
 //   (o hasta que vuelva a escribir).
 // - Si se cruza con la recompra (le salió en los últimos 7 días), va la recompra y no la promo.
 // - Botón «No me manden promos»: no recibe más promos, pero lo seguimos atendiendo si escribe.
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { put, list } from "@vercel/blob";
 // prisma se importa adentro de cada función: así las reglas puras se prueban sin base.
 const db = async () => (await import("./prisma")).prisma;
@@ -96,7 +97,8 @@ export async function candidatosPromo(): Promise<Candidato[]> {
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente' AND m."fecha" > now() - interval '24 hours')
       -- 12/12 (Santiago: «cuando ya no responde una promoción no le mandamos más por un largo tiempo»): si después de su
       -- último mensaje ya le salió UNA promo, recompra, regalo o seguimiento y no contestó, nada más por 45 días.
-      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%') AND a."fecha" > now() - interval '45 days'
+      -- 14/12 («cuando ya mandamos un mensaje y no nos contestan, ya no mandamos más»): sin límite de días, hasta que escriba.
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%')
                         AND a."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch'))
     ORDER BY c."ultimoMensaje" DESC
     LIMIT ${TOPE}`;
@@ -125,7 +127,7 @@ export async function candidatosLeads(): Promise<Candidato[]> {
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" p WHERE p."telefono" = c."telefono" AND p."id" LIKE 'promo.%' AND p."fecha" > now() - interval '6 days')
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND a."de" IN ('bot', 'persona') AND a."fecha" > now() - interval '2 days')
       -- 12/12: una promo o seguimiento sin respuesta y nada más por 45 días (igual que a los clientes).
-      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%') AND a."fecha" > now() - interval '45 days'
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" a WHERE a."telefono" = c."telefono" AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%')
                         AND a."fecha" > coalesce((SELECT max(m."fecha") FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" = 'cliente'), 'epoch'))
     ORDER BY c."ultimoMensaje" DESC
     LIMIT ${TOPE_LEADS}`;
@@ -185,6 +187,8 @@ export async function correrPromo(opts: { solo?: string; simular?: boolean; lead
   let fallidos = 0;
   let error: string | undefined;
   for (const c of lista) {
+    // 14/12: el mismo freno que todos los automáticos (Santiago atendiendo, pedido sin entregar, uno sin respuesta).
+    if (!automaticoActivo("promo-semanal") || (await bloqueoAutomatico(c.telefono))) continue;
     const nombre = primerNombre(c.nombre) || "¿cómo estás?";
     const r = await enviarPlantilla(c.telefono, nombre, p, leads);
     if (r.ok) {

@@ -659,6 +659,40 @@ export async function avisarCincoMinutos(fd: FormData) {
   redirect(destino);
 }
 
+/**
+ * 14/12 (Santiago: «yo tener un botón para avisar reparto… no mandemos más automático porque molesta a la gente»):
+ * el aviso de que el pedido sale ya no se manda solo al marcar Enviado. Lo manda Santiago con este botón, cliente por
+ * cliente, cuando tiene la mercadería en mano. Reparto propio: «sale hoy en el reparto» (texto si la charla está
+ * abierta, plantilla aprobada si no). Correo: «salió por X» con el seguimiento. Después el bot no le escribe encima.
+ */
+export async function avisarRepartoAMano(fd: FormData) {
+  await requireAdmin();
+  const id = Number.parseInt(String(fd.get("id")), 10);
+  const alReparto = fd.get("volver") === "reparto";
+  let destino = alReparto ? `/admin/reparto?ok=aviso-${id}` : `/admin/pedidos/${id}?ok=aviso`;
+  try {
+    const p = await prisma.order.findUniqueOrThrow({ where: { id } });
+    if (p.estado === "CANCELADO" || p.estado === "ENTREGADO") throw new Error("El pedido ya está cerrado");
+    const via = await avisarDespachoWhatsapp(p);
+    if (!via) throw new Error("WhatsApp no aceptó el aviso (¿la charla está cerrada y es por correo? Escribile desde tu WhatsApp)");
+    const { telefonoWa } = await import("./telefono");
+    const tel = telefonoWa(p.telefono);
+    if (tel) {
+      const { cambiarEstado } = await import("./whatsapp-memoria");
+      const { marcarSantiagoEscribe } = await import("./automaticos");
+      // Avisado el reparto: el bot y los agentes no le escriben encima (vuelve solo cuando Santiago la devuelve).
+      await cambiarEstado(tel, "persona").catch(() => undefined);
+      await marcarSantiagoEscribe(tel).catch(() => undefined);
+    }
+    await prisma.orderEvent.create({ data: { orderId: id, estado: p.estado, nota: `Avisado a mano: sale en el reparto (${via})` } }).catch(() => undefined);
+  } catch (e) {
+    destino = alReparto ? `/admin/reparto?error=${encodeURIComponent(mensaje(e))}` : `/admin/pedidos/${id}?error=${encodeURIComponent(mensaje(e))}`;
+  }
+  revalidatePath(`/admin/pedidos/${id}`);
+  revalidatePath("/admin/reparto");
+  redirect(destino);
+}
+
 export async function mensajeReparto(fd: FormData) {
   await requireAdmin();
   const id = Number.parseInt(String(fd.get("id")), 10);

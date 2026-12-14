@@ -5,6 +5,7 @@
 // entonces ni pidió la baja. Si toca «Sí, la misma», el vendedor ve en la charla el pedido anterior con sus
 // códigos y la dirección, lo arma con agregar_al_pedido y solo confirma la dirección.
 
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 import { numeroPedido } from "./pedido-calculos";
@@ -66,6 +67,8 @@ export async function correrRecompra(): Promise<{ enviados: string[]; fallidos: 
     if (!tel) { fallidos++; continue; }
     const items = await prisma.$queryRaw<ItemRecompra[]>`SELECT "codigo", "producto", "presentacion", "cantidad", "comboSlug" FROM "OrderItem" WHERE "orderId" = ${o.id} ORDER BY "id"`;
     if (!items.length) continue;
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("recompra") || (await bloqueoAutomatico(tel))) { continue; }
     // Lleva mixes con cajú, Despensa o Alacena y no aseguramos la almendra: queda para cuando entre (ver recompra-reglas).
     if (recompraEnEspera(items)) { enEspera.push(`${o.nombre} (${numeroPedido(o.id)})`); continue; }
     const nombre = primerNombre(o.nombre) || "¿cómo estás?";

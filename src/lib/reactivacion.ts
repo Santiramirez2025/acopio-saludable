@@ -4,6 +4,7 @@
 // entre 20 h y 6 días después del último mensaje, y nunca a quien tiene carrito (de eso se ocupa el seguimiento),
 // compró, es prospecto o pidió que no le escriban. Si toca «Sí, pasame precios», el vendedor sigue la charla.
 
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 
@@ -63,6 +64,8 @@ export async function correrReactivacion(): Promise<{ enviados: string[]; fallid
   const enviados: string[] = [];
   let fallidos = 0;
   for (const c of await candidatos()) {
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("reactivacion") || (await bloqueoAutomatico(c.telefono))) { continue; }
     const nombre = primerNombre(c.nombre) || "buen día";
     if (await plantilla(c.telefono, nombre)) {
       const id = `react.${c.telefono}.${Date.now()}`;
