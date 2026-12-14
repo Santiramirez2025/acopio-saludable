@@ -26,7 +26,14 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
     setCp("5152");
     paso("checkout_atajo_zona");
   };
-  const esAtajo = ciudad === "Villa Carlos Paz" && cp === "5152";
+  // 14/12: los anuncios van a Córdoba Capital; el atajo de Carlos Paz solo les servía a los de acá.
+  const soyDeCordoba = () => {
+    setCiudad("Córdoba");
+    if (provincias.includes("Córdoba")) setProvincia("Córdoba");
+    setCp("5000");
+    paso("checkout_atajo_zona");
+  };
+  const esAtajo = (ciudad === "Villa Carlos Paz" && cp === "5152") || (ciudad === "Córdoba" && cp === "5000");
   const [envio, setEnvio] = useState<Envio | null>(null);
   const [opcionId, setOpcionId] = useState("");
   const [errorEnvio, setErrorEnvio] = useState("");
@@ -201,6 +208,11 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
               📍 Soy de Villa Carlos Paz <span className="font-normal text-stone-600">· completar localidad y código postal</span>
             </button>
           )}
+          {!esAtajo && (
+            <button type="button" onClick={soyDeCordoba} className="mb-3 w-full rounded-lg border border-acopio-200 bg-acopio-50 px-3 py-2 text-left text-sm font-medium text-acopio-800">
+              📍 Soy de Córdoba Capital <span className="font-normal text-stone-600">· completar localidad y código postal</span>
+            </button>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label className="etiqueta" htmlFor="calle">Calle y número</label><input className="campo" id="calle" name="calle" autoComplete="street-address" required minLength={4} /></div>
             <div><label className="etiqueta" htmlFor="ciudad">Localidad</label><input className="campo" id="ciudad" name="ciudad" autoComplete="address-level2" required value={ciudad} onChange={(e) => setCiudad(e.target.value)} /></div>
@@ -262,7 +274,7 @@ export function Checkout({ provincias, mpDisponible, descuentoTransferenciaPct, 
             <label className={radio(medioFinal === "TRANSFERENCIA")}>
               <input type="radio" name="medio" className="mt-1" checked={medioFinal === "TRANSFERENCIA"} onChange={() => elegirMedio("TRANSFERENCIA")} />
               <span>
-                <span className="block text-sm font-medium">Transferencia bancaria {descuentoTransferenciaPct > 0 && <span className="chip ml-1 bg-acopio-100 text-acopio-700">{descuentoTransferenciaPct}% de descuento</span>}</span>
+                <span className="block text-sm font-medium">Transferencia bancaria {descuentoTransferenciaPct > 0 && (cotizacion.subtotalTransferible ?? subtotal) > 0 && <span className="chip ml-1 bg-acopio-100 text-acopio-700">{descuentoTransferenciaPct}% de descuento</span>}</span>
                 <span className="block text-xs text-stone-600">Te mostramos los datos al confirmar y nos mandás el comprobante.{comisionPagoPct > 0 && " Además, el envío te sale más barato."}</span>
               </span>
             </label>
