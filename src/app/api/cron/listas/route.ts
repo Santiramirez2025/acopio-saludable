@@ -9,6 +9,9 @@ import { leerConfig } from "@/lib/config";
 import { combosTienda } from "@/lib/tienda";
 import { avisoCombosApagados, combosQueSeApagaron } from "@/lib/combos-apagados";
 import { avisarSantiago } from "@/lib/avisos";
+import { productosTienda } from "@/lib/tienda";
+import { avisoMayorista, CATEGORIAS_MAYORISTA, revisarMayorista } from "@/lib/mayorista-control";
+import { costosReales } from "@/lib/mayorista-costos";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -47,5 +50,13 @@ export async function GET(req: Request) {
     });
   })().catch(() => null);
   if (control) await avisarSantiago("Control de precios", control).catch(() => false);
-  return NextResponse.json({ lista: r, web, control });
+  // 15/12 (Santiago): la lista mayorista también se controla todos los días, con −10% y −15% contra el costo real.
+  const mayorista = await (async () => {
+    const ps = (await productosTienda({ where: { categoria: { in: CATEGORIAS_MAYORISTA } } })).filter((p) => p.fotoUrl && p.precio > 0);
+    const reales = await costosReales(ps.map((p) => p.codigo));
+    const cargados = new Map((await prisma.product.findMany({ where: { codigo: { in: ps.map((p) => p.codigo) } }, select: { codigo: true, costo: true } })).map((x) => [x.codigo, Number(x.costo)]));
+    return avisoMayorista(revisarMayorista(ps.map((p) => ({ producto: p.producto, presentacion: p.presentacion, precio: p.precio, costoCargado: cargados.get(p.codigo) ?? 0, costoReal: reales.get(p.codigo) ?? 0 }))));
+  })().catch(() => null);
+  if (mayorista) await avisarSantiago("Control de la lista mayorista", mayorista).catch(() => false);
+  return NextResponse.json({ lista: r, web, control, mayorista });
 }

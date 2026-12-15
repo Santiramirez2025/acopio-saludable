@@ -4,8 +4,9 @@
 import type { Metadata } from "next";
 import { productosTienda } from "@/lib/tienda";
 import { pesos } from "@/lib/precios";
-import { prisma } from "@/lib/prisma";
 import { precioMayorista } from "@/lib/mayorista-precios";
+import { CATEGORIAS_MAYORISTA } from "@/lib/mayorista-control";
+import { costosReales } from "@/lib/mayorista-costos";
 
 export const metadata: Metadata = {
   title: "Lista mayorista para negocios",
@@ -15,14 +16,14 @@ export const metadata: Metadata = {
 };
 export const revalidate = 3600;
 
-const CATEGORIAS = ["Frutos secos y mix", "Frutas desecadas", "Semillas y granos", "Cereales y granolas", "Harinas y Féculas", "Legumbres", "Especias", "Repostería"];
+const CATEGORIAS = CATEGORIAS_MAYORISTA;
 const WA = `https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMERO || "5493541519630"}?text=${encodeURIComponent("Hola, tengo un negocio y quiero comprar por mayor #mayorista")}`;
 
 export default async function Mayorista() {
   const ps = (await productosTienda({ where: { categoria: { in: CATEGORIAS } } })).filter((p) => p.fotoUrl && p.precio > 0);
   // El costo se lee acá (servidor) solo para no vender debajo del piso; nunca llega a la página.
-  const filas: { codigo: string; costo: unknown }[] = await prisma.product.findMany({ where: { codigo: { in: ps.map((p) => p.codigo) } }, select: { codigo: true, costo: true } });
-  const costos = new Map<string, number>(filas.map((c) => [c.codigo, Number(c.costo)]));
+  // 15/12: con el costo real (el cargado o el nuevo de La Granja que espera aprobación, el mayor).
+  const costos = await costosReales(ps.map((p) => p.codigo));
   const grupos = CATEGORIAS.map((c) => ({ c, ps: ps.filter((p) => p.categoria === c) })).filter((g) => g.ps.length);
   return (
     <div>
