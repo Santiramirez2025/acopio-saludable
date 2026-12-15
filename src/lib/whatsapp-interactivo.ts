@@ -111,6 +111,33 @@ export function esPreguntaDeCierre(texto: string, opciones: string[]): boolean {
 const botonesDeOpciones = (opciones: string[]): Boton[] =>
   opciones.slice(0, 3).map((o) => ({ id: corte(`${ID.opcion}${o}`, TOPE.id), titulo: corte(o, TOPE.boton) }));
 
+/** La última pregunta pide la ciudad o la zona («¿Es para Córdoba Capital?», «¿De qué ciudad sos?»). */
+export function preguntaLaCiudad(texto: string): boolean {
+  const ultima = texto.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
+  const t = ultima.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!/\?\s*$/.test(t)) return false;
+  return /\b(de que (barrio|ciudad|zona|lugar|localidad|provincia)|es para (cordoba|carlos paz)|sos de (cordoba|carlos paz|aca|la zona)|de donde (sos|es)|donde (vivis|estas)|en que (ciudad|zona|barrio)|a donde te lo)\b/.test(t);
+}
+
+/**
+ * Los botones de la tarjeta de un combo. 14/12 (revisión de 300 chats: Eva, Vivi, Nidia, Marcos, Rossana y unos 20 más):
+ * el texto terminaba en «¿Es para Córdoba Capital?» o «¿De qué ciudad sos?» y abajo había un solo botón, «Lo quiero 🛒»,
+ * que no contesta eso. Si la pregunta es la ciudad, van los botones de la ciudad; si es otra pregunta con opciones, sus
+ * opciones; si pide cerrar o no pregunta nada, «Lo quiero».
+ */
+export function botonesDeTarjeta(texto: string, opciones: string[] | undefined, quiero: Boton): Boton[] {
+  if (preguntaLaCiudad(texto)) {
+    return [
+      { id: `${ID.opcion}Es para Carlos Paz y zona`, titulo: "Carlos Paz y zona" },
+      { id: `${ID.opcion}Es para Córdoba Capital`, titulo: "Córdoba Capital" },
+      { id: `${ID.opcion}Es para otra ciudad`, titulo: "Otra ciudad" },
+    ];
+  }
+  const ops = opciones ?? [];
+  if (/\?\s*$/.test(texto) && ops.length && !esPreguntaDeCierre(texto, ops)) return botonesDeOpciones(ops);
+  return [quiero];
+}
+
 /** La pregunta final pide algo que se escribe (dirección, nombre): ahí los botones estorban. */
 export function pideDatoEscrito(texto: string): boolean {
   const ultima = texto.trim().split(/(?<=[.!?])\s+/).at(-1) ?? "";
@@ -259,7 +286,7 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
       salida.push({
         tipo: "botones",
         cuerpo: corte(texto + aviso, TOPE.cuerpo),
-        botones: [{ id: corte(`${ID.quiero}c|${primero.c.id}`, TOPE.id), titulo: "Lo quiero 🛒" }],
+        botones: botonesDeTarjeta(texto, r.opciones, { id: corte(`${ID.quiero}c|${primero.c.id}`, TOPE.id), titulo: "Lo quiero 🛒" }),
       });
       return salida;
     }
@@ -798,7 +825,11 @@ export function planTrae(c: { slug: string; nombre: string; precio: string; argu
     {
       tipo: "botones",
       cuerpo: corte(cuerpo, TOPE.cuerpo),
-      botones: [{ id: corte(`${ID.quiero}c|${c.slug}`, TOPE.id), titulo: "Lo quiero 🛒" }],
+      // 14/12: la pregunta es «¿así o a tu gusto?»: un botón para cada respuesta, no solo «Lo quiero».
+      botones: [
+        { id: corte(`${ID.quiero}c|${c.slug}`, TOPE.id), titulo: "Lo quiero así 🛒" },
+        { id: `${ID.opcion}Lo quiero armar a mi gusto`, titulo: "Armar a mi gusto" },
+      ],
     },
   ];
 }
@@ -906,6 +937,21 @@ export function comoTexto(s: Saliente): string {
   }
 }
 
+const INGREDIENTE_DE_MIX = /^(pasas?( de uva)?|almendras?|caj[uú]|casta[nñ]as?( de caj[uú])?|nuez|nueces|girasol|man[ií]|avellanas?|pistachos?|d[aá]tiles|coco|banana|ar[aá]ndanos?|semillas?|zapallo|ch[ií]a|lino|s[eé]samo)$/i;
+
+/**
+ * «el mix con pasas, almendras, cajú y girasol»: un mix descripto por lo que trae, en un solo renglón (3 ingredientes o
+ * más, todos de mix). Una lista de verdad («precio de: mix con cajú, harina de coco, cacao») trae otras cosas.
+ */
+export function mixNombradoPorLoQueTrae(texto: string): boolean {
+  if (/\n|•/.test(texto.trim())) return false;
+  const m = /\bm[ií]x(es)?\b(\s+(cl[aá]sico|tropical|premium|de frutos secos))?\s+con\s+([^.?!]*)/i.exec(texto);
+  if (!m) return false;
+  const corrida = m[4].split(/\s+(que|q|a|al|del|de \$|por|en|estaba|sale|esta)\b/i)[0];
+  const partes = corrida.split(/\s*,\s*|\s+y\s+|\s+o\s+/).map((x) => x.trim().replace(/^(el|la|los|las|un|una)\s+/i, "")).filter(Boolean);
+  return partes.length >= 3 && partes.every((x) => INGREDIENTE_DE_MIX.test(x));
+}
+
 /**
  * La persona mandó una LISTA de productos («precio de: dátiles, cacao, harina de coco…» o uno por renglón).
  * Devuelve los productos si son 3 o más; si no, []. Con lista, el vendedor contesta cada uno y el total.
@@ -926,6 +972,9 @@ export function listaDeProductos(texto: string): string[] {
   // «Consumo un mix de frutos secos que trae nuez, avellanas, almendras y cajú» describe UN mix hecho, no es una lista
   // (Cristian 18/11: se le cotizaron 4 kilos sueltos + mix de semillas y contestó «no me interesa si no es hecho el mix»).
   if (/\bm[ií]x(es)?\b[^\n.]{0,40}?\b(que|q|con)\s+(trae|tiene|tenga|lleva|viene)\b/i.test(sinEtiquetas)) return [];
+  // «quería el mix con pasas, almendras, cajú y girasol que estaba a 12.500» es UN mix nombrado por lo que trae, no cuatro
+  // kilos sueltos (14/12, Santiago: la clienta lo pidió así y el bot le volvió a mandar la lista por kilo).
+  if (mixNombradoPorLoQueTrae(sinEtiquetas)) return [];
   // Cambiar un pedido no es pedir precios (Leonilde 30/11: «son 1kg de Mix, 1kg de Castañas, y ahora se, cambia las nueces
   // x los Dátiles» salió como lista con «Ahora se — no lo tenemos» y el mix de semillas; se enojó «ya estoy mal con tantos cambios»).
   if (/\b(cambi[aáeo]\w*|reemplaz\w*|en (lugar|vez) de|sac[aá](le|me)?)\b/i.test(sinEtiquetas)) return [];

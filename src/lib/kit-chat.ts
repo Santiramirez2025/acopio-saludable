@@ -227,23 +227,19 @@ export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/im
  * «¿Qué trae?» aparecía recién después de elegir la zona y 20 de 29 charlas quedaron en este mensaje.
  */
 export function planPresentaKit(nombre: string | null, texto = "", ahoraMs = Date.now()): Saliente[] {
+  void ahoraMs;
   const t = sinAcento(texto);
-  // 10/12: 11 de 13 charlas del anuncio de Córdoba quedaron en este mensaje. Veían «$99.000» y el anuncio decía
-  // «$109.900 con envío»; ahora va de entrada el total a la puerta en Córdoba y el día que llega.
+  // 14/12 (revisión de 300 chats, Santiago: «los clientes te mandan un texto chiquito y nosotros un texto gigante»):
+  // el primer mensaje eran 6 líneas que daban por hecho Córdoba Capital, y le llegaban igual a ~85 personas de otras
+  // provincias (Celia de Frías, Claudia de Cutral Có, María de Bs. As.). Ahora son dos líneas: qué es y el precio, y
+  // la pregunta de dónde es. El total con envío sale cuando toca su zona (planPresupuestoKit). Lo que trae, en la foto.
   const cba = cuentasKitChat({ zona: "cba", caja: false }, "");
-  const vcp = cuentasKitChat({ zona: "vcp", caja: false }, "");
-  const dia = entregaKit("cba", ahoraMs).frase.replace(/ a la tarde.*$| desde las.*$/, "");
   const preguntaDonde = /\b(donde|domicili\w*|direccion|ubicad\w*|de que (ciudad|lugar))\b/.test(t);
   const cuerpo = [
-    `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba: somos Acopio Saludable y repartimos a domicilio." : "Somos Acopio Saludable, de Villa Carlos Paz."}`,
-    "",
-    `👉 *${pesos(cba.total)} con envío a tu casa en Córdoba Capital.* Te lo llevamos ${dia} y lo pagás cuando te llega (en Carlos Paz y zona, ${pesos(vcp.total)}).`,
-    "",
-    `Trae ${CONTENIDO_CORTO}: todo para fraccionar en bolsitas y vender.`,
-    "",
-    MARCA_PRESENTACION,
+    `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba. " : ""}El Kit Regalo (10 kg de frutos secos + balanza) sale ${pesos(KIT_REGALO.precio)} más el envío; a Córdoba Capital queda ${pesos(cba.total)} y lo pagás al recibir.`,
+    `${MARCA_PRESENTACION} Así te digo el envío y el día.`,
   ].join("\n");
-  return [{ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo · ${pesos(cba.total)} con envío a Córdoba` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];
+  return [{ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo · ${pesos(KIT_REGALO.precio)} + envío` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];
 }
 
 /** Lo que trae, en una línea (la lista larga está en planTraeKit). */
@@ -328,12 +324,15 @@ export function provinciaCorreoKit(texto: string): string | null {
  * 10/12 (Ino, Jujuy; 🤣, Corrientes): si ya dijo la provincia, no se le habla de Cosquín ni se le vuelve a preguntar
  * «¿De dónde sos?»: se le dice el correo a su provincia.
  */
-export function planOtraCiudadKit(provincia: string | null = null): Saliente[] {
+export function planOtraCiudadKit(provincia: string | null = null, envioCorreo: number | null = null): Saliente[] {
+  // 14/12 (revisión de chats): el monto fijo «unos $37.000» chocaba con lo que cotizaba la tabla del correo ($36.500,
+  // $53.500 a Villa Traful) en el mismo chat. Si hay cotización de su provincia va esa; si no, ningún número inventado.
+  const envio = envioCorreo && envioCorreo > 0 ? `el envío sale ${pesos(envioCorreo)}` : "el envío exacto te lo paso con tu código postal";
   if (provincia) {
     return [
       {
         tipo: "botones",
-        cuerpo: `A ${provincia} el Kit va por correo: pesa 12 kg, el envío sale unos $37.000 y se paga antes de despachar.\n\nPara lejos conviene el Trío de 3 kg, que viaja mucho más barato. ¿Cuál preferís?`,
+        cuerpo: `A ${provincia} el Kit va por correo (pesa 12 kg): ${envio} y se paga antes de despachar.\n\nPara lejos conviene el Trío de 3 kg, que viaja mucho más barato. ¿Cuál preferís?`,
         botones: [
           { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
           { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
@@ -341,17 +340,10 @@ export function planOtraCiudadKit(provincia: string | null = null): Saliente[] {
       },
     ];
   }
-  return [
-    {
-      tipo: "botones",
-      cuerpo: `A Cosquín te lo llevamos nosotros: ${pesos(ENVIO_KIT_COSQUIN)} de envío y pagás al recibir.\n\nA otras ciudades va por correo (pesa 12 kg, unos $37.000, se paga antes). Para lejos conviene el Trío de 3 kg. ¿De dónde sos?`,
-      botones: [
-        { id: `${ID_KIT}zona|cosquin`, titulo: "Soy de Cosquín" },
-        { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
-        { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
-      ],
-    },
-  ];
+  // 14/12 (revisión de chats, ~20 casos: Río Negro, Catamarca, Misiones, Corrientes, Salta…): tocaban «Otra ciudad» y
+  // les llegaba «A Cosquín te lo llevamos nosotros». Ahora solo se le pide la ciudad; la marca de la presentación
+  // hace que la ciudad que escribe se cotice sola (zonaKitDeTexto / provinciaCorreoKit).
+  return [{ tipo: "texto", texto: `Dale. ${MARCA_PRESENTACION} Escribime tu ciudad y te digo el envío exacto.` }];
 }
 
 /**

@@ -787,7 +787,7 @@ test("combos: cada búsqueda va a su combo, y sin TACC gana", () => {
   assert.equal(temaDe("hola"), null);
   const t = planTrae({ slug: "x", nombre: "X", precio: "$ 1", argumento: "", renglones: ["a", "b"] });
   assert.equal(t[0].tipo, "botones");
-  assert.deepEqual((t[0] as { botones: { id: string }[] }).botones.map((x) => x.id), ["quiero|c|x"]);
+  assert.deepEqual((t[0] as { botones: { id: string }[] }).botones.map((x) => x.id), ["quiero|c|x", "op|Lo quiero armar a mi gusto"]); // 14/12: «¿así o a tu gusto?» con un botón por respuesta
   assert.match((t[0] as { cuerpo: string }).cuerpo, /• a\n• b/);
 });
 

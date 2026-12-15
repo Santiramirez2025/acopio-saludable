@@ -135,19 +135,23 @@ test("kit: «lo quiero» escrito cuenta; una duda no", () => {
   assert.ok(z.tipo === "botones" && z.cuerpo.includes(MARCA_PRESENTACION) && z.botones.length === 3);
 });
 
-test("kit: el primer mensaje contesta qué trae y de dónde somos (4/12: 20 de 29 charlas quedaban ahí)", () => {
+test("kit: el primer mensaje son dos líneas, sin dar por hecho Córdoba (revisión de chats 14/12, ~85 de otras provincias)", () => {
   const cuerpo = (texto: string) => {
     const b = planPresentaKit("Lucy", texto).find((s) => s.tipo === "botones");
     assert.ok(b && b.tipo === "botones");
     return b.cuerpo;
   };
   const base = cuerpo("Hola, quiero el Kit Regalo de Navidad");
-  assert.match(base, /Villa Carlos Paz/);
-  assert.match(base, /4 kg de mix.*2 kg de maní.*2 kg de pasas.*1,5 kg de granola.*½ kg de nuez.*balanza/);
-  assert.match(base, /\$\s?109\.900 con envío a tu casa en Córdoba/);
-  assert.match(base, /lo pagás cuando te llega/);
+  assert.equal(base.split("\n").length, 2, base);
+  assert.match(base, /\$\s?99\.000 más el envío/);
+  assert.match(base, /a Córdoba Capital queda \$\s?109\.900/);
+  assert.doesNotMatch(base, /con envío a tu casa en Córdoba/);
   assert.ok(base.includes(MARCA_PRESENTACION));
+  assert.ok(base.split(/\s+/).length <= 45, base);
   assert.ok(!/santiago|granja|marcilli/i.test(base));
+  // La foto no dice «con envío a Córdoba».
+  const foto = planPresentaKit("Lucy", "hola")[0];
+  assert.ok(foto.tipo === "imagen" && !/Córdoba/.test(foto.pie ?? ""));
   // Pregunta dónde están: la respuesta va primero.
   assert.match(cuerpo("Hola ,adónde están domiciliados ?"), /^🎄 ¡Hola, Lucy! Estamos en Villa Carlos Paz/);
   assert.match(cuerpo("De dónde son???"), /Estamos en Villa Carlos Paz/);
@@ -169,11 +173,7 @@ test("kit: Cosquín va en reparto propio a $13.000 (5/12, Pochi; 8/12 sube)", ()
   const b = planPresupuestoKit("vcp", Date.now(), "Cosquín").find((x) => x.tipo === "botones");
   assert.ok(b && b.tipo === "botones" && /Envío a Cosquín: \$\s?13\.000/.test(b.cuerpo) && /112\.000/.test(b.cuerpo));
   assert.deepEqual(zonaKitDelHistorial([{ de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Cosquín: $10.000" }]), { zona: "vcp", lugar: "Cosquín" });
-  const o = planOtraCiudadKit()[0];
-  assert.ok(o.tipo === "botones" && o.botones.length <= 3 && o.botones.every((x) => x.titulo.length <= 20));
-
-  // 9/12 (Carina, Adriana): el mensaje de «Otra ciudad» seguía diciendo $10.000 a Cosquín.
-  assert.ok(o.tipo === "botones" && /Cosquín[^\n]*\$\s?13\.000/.test(o.cuerpo) && !/10\.000/.test(o.cuerpo), o.tipo === "botones" ? o.cuerpo : "");
+  // 14/12 (revisión de chats): «Otra ciudad» ya no habla de Cosquín; pide la ciudad (ver el test de abajo).
 });
 
 test("8/12 (Nina): «la semana que viene» + «Lunes» → el lunes 14/12, no mañana", async () => {
@@ -199,7 +199,25 @@ test("Kit, otra ciudad con la provincia dicha (Ino, Jujuy; 🤣, Corrientes 10/1
   const txt = JSON.stringify(planOtraCiudadKit(provinciaCorreoKit("Jujuy")));
   assert.match(txt, /A Jujuy el Kit va por correo/);
   assert.doesNotMatch(txt, /Cosqu[ií]n|De dónde sos/);
-  assert.match(JSON.stringify(planOtraCiudadKit()), /Cosquín/);
+});
+
+test("Kit, tocó «Otra ciudad» (revisión de chats 14/12: Río Negro, Catamarca, Misiones… recibían «A Cosquín te lo llevamos»)", () => {
+  const o = planOtraCiudadKit();
+  assert.equal(o.length, 1);
+  assert.ok(o[0].tipo === "texto");
+  const txt = JSON.stringify(o);
+  assert.doesNotMatch(txt, /Cosqu[ií]n|37\.000/);
+  // Lleva la marca: la ciudad que escriba se cotiza sola.
+  assert.ok(o[0].tipo === "texto" && o[0].texto.includes(MARCA_PRESENTACION));
+});
+
+test("Kit por correo: un solo monto, el de la tabla (revisión de chats 14/12: $37.000 y después $36.500 al mismo cliente)", () => {
+  const con = JSON.stringify(planOtraCiudadKit("Misiones", 36500));
+  assert.match(con, /el envío sale \$\s?36\.500/);
+  assert.doesNotMatch(con, /37\.000/);
+  const sin = JSON.stringify(planOtraCiudadKit("Misiones", null));
+  assert.doesNotMatch(sin, /\$\s?3\d\.\d{3}/);
+  assert.match(sin, /código postal/);
 });
 
 test("Kit: los botones de zona de un carrito de otra cosa no disparan el presupuesto del Kit Regalo (Mari, 10/12)", () => {

@@ -19,6 +19,7 @@ import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, y
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
+import { KIT_REGALO } from "./punto-acopio";
 import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
 import { lineasConPrecioChat } from "./precio-chat";
@@ -29,8 +30,10 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
+import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
+import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
+import { espejarLargo, juntarListaConRespuesta, sinMediaSiReclama } from "./espejo";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
@@ -359,6 +362,28 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   const pideSuper = (!e.toque || e.toque.startsWith("op|")) && abreSuper(texto);
   const nuevoSinAnuncio =
     !e.toque && !e.anuncio && !guardado && saludoDeNuevo(texto) && (await historialDe(e.clave, 3).catch(() => [{}, {}])).length <= 1 && !(await anuncioSinContestar(e.clave).catch(() => null));
+  // 14/12 (Santiago, por voz: «hablar el idioma de ellos, menos texto y más conversión»): nombró un producto o su precio
+  // («quería el mix con pasas, almendras, cajú y girasol que estaba a 12.500») → la foto y el botón con el precio para
+  // sumarlo, sin modelo. Si se parecen varios, una lista corta para tocar. Si no hay ninguno claro, sigue el vendedor.
+  if (!t && !pideSuper && !nuevoSinAnuncio && !e.toque && (!guardado || guardado.startsWith("/carrito?p="))) {
+    const dicho = dichoPorElCliente(texto);
+    if (palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
+      const filas = await productosTienda({ take: 800 }).catch(() => []);
+      const nombrados = productosNombrados(dicho, filas, vendibleEnSuper);
+      if (nombrados.length === 1) {
+        const p = nombrados[0];
+        const opciones = presentacionesDe(p, filas);
+        console.log("súper: nombró un producto", cola(e.clave), p.codigo);
+        await responderWhatsapp(e.clave, planPresentaciones(p, opciones.length ? opciones : [p]));
+        return true;
+      }
+      if (nombrados.length > 1) {
+        console.log("súper: nombró varios parecidos", cola(e.clave), nombrados.map((x) => x.codigo).join(","));
+        await responderWhatsapp(e.clave, planCualDeEstos(nombrados));
+        return true;
+      }
+    }
+  }
   if (!t && !pideSuper && !nuevoSinAnuncio) {
     // Tocó un botón que no es del súper («Otra localidad») mientras esperábamos la dirección: sigue con su carrito.
     if (estado) await guardarPedido(e.clave, estado.camino);
@@ -547,7 +572,12 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     const z = zonaKitDeTexto(texto);
     if (z) {
       console.log("kit: escribió la zona", cola(e.clave), z);
-      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit(provinciaCorreoKit(texto)) : planPresupuestoKit(z, Date.now(), texto, elegido));
+      const provincia = z === "otra" ? provinciaCorreoKit(texto) : null;
+      // 14/12: ya le pedimos la ciudad y escribió «del interior» / «por correo» sin decir cuál: que siga el vendedor
+      // en vez de repetirle la misma pregunta.
+      if (z === "otra" && !provincia && ultimoNuestro.includes("Escribime tu ciudad")) return false;
+      const correo = provincia ? ((await cotizarEnvioChat(texto, provincia, KIT_REGALO.precio, 12).catch(() => null))?.costo ?? null) : null;
+      await responderWhatsapp(e.clave, z === "otra" ? planOtraCiudadKit(provincia, correo) : planPresupuestoKit(z, Date.now(), texto, elegido));
       return true;
     }
   }
@@ -1151,7 +1181,10 @@ export async function atender(e: Entrada): Promise<void> {
   }
   if (canal === "whatsapp") {
     // Con la lista en imagen, las fotos sueltas que hubiera elegido la respuesta sobran: primero la lista, después el texto.
-    await responderWhatsapp(e.clave, mandaLista ? [...planListaDePrecios(), ...p.salientes.filter((x) => x.tipo !== "imagen" && x.tipo !== "video")] : p.salientes);
+    // 14/12 (revisión de chats): con la lista, el link del catálogo va dentro de la respuesta (3 mensajes, no 4); y si
+    // reclama, sin fotos ni videos.
+    const dichoAhora = dichoPorElCliente(texto);
+    await responderWhatsapp(e.clave, mandaLista ? juntarListaConRespuesta(planListaDePrecios(), p.salientes) : sinMediaSiReclama(p.salientes, dichoAhora));
     if (p.guardarPedido) await guardarPedido(e.clave, p.guardarPedido);
     // Ya pasó los datos de entrega: el aviso le llegó a Santiago, pero la charla sigue con el vendedor,
     // que contesta las dudas de posventa («¿venden algo más?») sin volver a vender ni a pedir datos.
@@ -1410,7 +1443,9 @@ export async function pensar(c: {
   const cobroTxt = barrioAntes
     ? `<cobro>En ${barrioAntes} el pedido se paga ANTES por transferencia (no se cobra en la puerta). Decilo amable y sin explicar el motivo: «para tu zona lo coordinamos con el pago por transferencia antes del viaje», con el envío de $10.900, y pasale alias y monto. No ofrezcas pagar al recibir.</cobro>\n`
     : "";
-  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }) : null);
+  // 14/12: la respuesta del vendedor, del largo de lo que escribió la persona (espejo.ts). No a negocios ni a una lista pedida.
+  const espejar = c.canal === "whatsapp" && !c.negocio && !listaDeProductos(c.texto).length && !pidePreciosPorKilo(c.texto);
+  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;
 
