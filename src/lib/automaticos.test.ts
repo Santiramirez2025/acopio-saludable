@@ -5,7 +5,7 @@ import { automaticoActivo, motivoBloqueo } from "./automaticos";
 const base = { automaticoSinRespuesta: false, enManosDePersona: false, santiagoEscribio: false, pedidoSinEntregar: false, escribioHace24h: false };
 
 test("15/12: de fábrica solo salen postventa y venta en frío; los empujones a quien no compró, apagados", () => {
-  for (const n of ["recordatorio", "rescate-mudas", "aviso-despacho", "gracias-entrega", "seguimiento", "reactivacion", "grafica-dia"] as const)
+  for (const n of ["recordatorio", "rescate-mudas", "aviso-despacho", "seguimiento", "reactivacion", "grafica-dia"] as const)
     assert.equal(automaticoActivo(n, {}), false, n);
   for (const n of ["recompra", "promo-semanal", "vueltas", "regalo", "caja-navidad", "organico"] as const) assert.equal(automaticoActivo(n, {}), true, n);
 });

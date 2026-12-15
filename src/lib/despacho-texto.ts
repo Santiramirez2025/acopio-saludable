@@ -41,6 +41,12 @@ export function mensajesGracias(p: Pick<Order, "id" | "nombre" | "token">, _siti
   return [`¡Gracias${nombre ? `, ${nombre}` : ""}! 💚 Que lo disfrutes.\n\nLa próxima pedí por acá como en un súper: tocás «${BOTON_GONDOLAS}», elegís lo que quieras con los botones y te lo llevamos a tu casa.`];
 }
 
+/** El gracias sale solo si la primera marca de entregado es de las últimas 2 h (lo viejo no recibe nada). */
+export const VENTANA_GRACIAS_MS = 2 * 3600_000;
+export function graciasAunVale(entregado: Date | null, ahoraMs: number): boolean {
+  return Boolean(entregado) && ahoraMs - (entregado as Date).getTime() <= VENTANA_GRACIAS_MS;
+}
+
 /** El botón del gracias: abre las góndolas del súper (sup|menu). */
 export const BOTON_GONDOLAS = "Ver las góndolas";
 export const ID_BOTON_GONDOLAS = "sup|menu";
