@@ -58,6 +58,7 @@ import { cargoVecinaPorLugar } from "./envios/vecinas";
 const transferenciaAlCien = (precio: number, pct: number) => (pct > 0 ? Math.round((precio * (1 - pct / 100)) / 100) * 100 : null);
 import { urlSitio } from "./sitio";
 import { canalDe, enviarMeta, marcarVistoMeta } from "./meta-mensajes";
+import { quitarPregunta } from "./quitar-pregunta";
 import { cambiarEstado, estadoDe, guardarPedido, respuestasRecientes, entrantesRecientes, historialDe, pedidoGuardado, ultimoDelCliente, registrarAnuncio, registrarEntrante, registrarSalida, anuncioSinContestar } from "./whatsapp-memoria";
 import { bajaDePromos, esMensajeDeOferta, leerPromo, pideNoPromos, promoVigente } from "./promo-semanal";
 import { contextoProspecto, darDeBaja, datosProspecto, enviarProspecto, esBaja } from "./whatsapp-prospectos";
@@ -1786,9 +1787,9 @@ export async function pensar(c: {
   const yaPreguntoCierre = new RegExp(PREG_CIERRE.source, "i").test(ultimoNuestro);
   const limpiar = (t: string) => {
     let x = t;
-    if (sabeLugarFinal) x = x.replace(PREG_LUGAR, "");
-    if (yaPreguntoCierre && !nuevas.length) x = x.replace(PREG_CIERRE, "");
-    if (cierraCharla) x = x.replace(/\s*¿[^?]*\?\s*$/g, "");
+    if (sabeLugarFinal) x = quitarPregunta(x, PREG_LUGAR);
+    if (yaPreguntoCierre && !nuevas.length) x = quitarPregunta(x, PREG_CIERRE);
+    if (cierraCharla) x = quitarPregunta(x, /\s*¿[^?]*\?\s*$/g);
     return x.replace(/[ \t]+\n/g, "\n").trim();
   };
   salientes = salientes
@@ -1815,7 +1816,7 @@ export async function pensar(c: {
   }
   // Con la dirección ya en el pedido, nunca se vuelve a pedir (17 charlas la recibieron dos veces; a Clau, con el pedido cargado).
   if (tieneCalle) {
-    salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: s.texto.replace(/\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi, "").trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
+    salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: quitarPregunta(s.texto, /\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi).trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
   }
   // 15/12 (Cristina): pedido tomado y sin dirección → en la misma respuesta se le pide la ubicación, con el botón.
   salientes = conPedidoDeUbicacion(salientes, {
