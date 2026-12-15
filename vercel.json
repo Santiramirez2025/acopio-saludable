@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/vueltas",
       "schedule": "50 13 * * 1-6"
+    },
+    {
+      "path": "/api/cron/postventa",
+      "schedule": "10 14 * * 1-6"
     }
   ]
 }

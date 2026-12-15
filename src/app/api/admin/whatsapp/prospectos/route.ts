@@ -20,6 +20,7 @@ import { planReparto, telefonosReparto } from "@/lib/reparto-plan";
 import { prisma } from "@/lib/prisma";
 import { correrReactivacion, crearPlantillaReactivacion } from "@/lib/reactivacion";
 import { correrRecompra, crearPlantillaRecompra } from "@/lib/recompra";
+import { correrPostventa, crearPlantillaPostventa, medirPostventa } from "@/lib/postventa";
 import { correrRegalo, crearPlantillaRegalo, topeRegalo } from "@/lib/regalo-recetas";
 import { avisarViajeCordoba, crearPlantillaViaje } from "@/lib/viaje-cordoba";
 import { leerConfig } from "@/lib/config";
@@ -71,6 +72,9 @@ export async function POST(req: Request) {
   if (cuerpo.accion === "plantilla-reactivacion") return NextResponse.json(await crearPlantillaReactivacion());
   if (cuerpo.accion === "reactivacion") return NextResponse.json(await correrReactivacion());
   if (cuerpo.accion === "plantilla-recompra") return NextResponse.json(await crearPlantillaRecompra());
+  if (cuerpo.accion === "plantilla-postventa") return NextResponse.json(await crearPlantillaPostventa());
+  if (cuerpo.accion === "postventa-simular") return NextResponse.json(await correrPostventa({ simular: true }));
+  if (cuerpo.accion === "postventa-medir") return NextResponse.json(await medirPostventa());
   if (cuerpo.accion === "plantilla-viaje") return NextResponse.json(await crearPlantillaViaje());
   if (cuerpo.accion === "viaje-cordoba") {
     const c = cuerpo as { telefonos?: unknown; cuando?: unknown };

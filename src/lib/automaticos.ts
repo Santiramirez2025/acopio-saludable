@@ -26,6 +26,7 @@ export const AUTOMATICOS = {
   reactivacion: "Tocó el anuncio y no siguió (9:30)",
   "grafica-dia": "Gráfica al día siguiente a quien escribió y no compró (11:20 y 18:20)",
   // Prendidos (postventa y venta en frío)
+  postventa: "Pregunta para romper el hielo a los 3–10 días de entregado y, si contesta, la oferta que corresponde (11:10). Apagada hasta el sí de Santiago",
   recompra: "«¿Te armo la misma?» a los 20–35 días de entregado (10:40)",
   vueltas: "El día que dijo «cuando cobre», «el lunes»… (10:50)",
   "promo-semanal": "Promo de la semana a clientes y leads (11:40)",
@@ -44,6 +45,7 @@ export const APAGADOS_POR_DEFECTO: ReadonlySet<Automatico> = new Set<Automatico>
   "seguimiento",
   "reactivacion",
   "grafica-dia",
+  "postventa",
 ]);
 
 function lista(v: string | undefined): Set<string> {
@@ -59,7 +61,7 @@ export function automaticoActivo(nombre: Automatico, env: Record<string, string 
 }
 
 /** Ids de los mensajes automáticos que venden (así se guardan en WhatsappMensaje). */
-export const PREFIJOS_AUTOMATICOS = ["promo.", "recompra.", "regalo.", "react.", "seg.", "graf."] as const;
+export const PREFIJOS_AUTOMATICOS = ["promo.", "recompra.", "regalo.", "react.", "seg.", "graf.", "post."] as const;
 
 /** Marca que Santiago le escribió a mano a ese cliente desde el panel (los agentes y los automáticos se callan 12 h). */
 export const MARCA_SANTIAGO = "santiago-escribe";
@@ -99,7 +101,7 @@ export async function bloqueoAutomatico(telefono: string, opts: { permitirCharla
       )
       SELECT
         EXISTS (SELECT 1 FROM "WhatsappMensaje" a, ultimo WHERE a."telefono" = ${telefono} AND a."fecha" > ultimo.f
-                AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%')) AS "sinResp",
+                AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%' OR a."id" LIKE 'post.%')) AS "sinResp",
         EXISTS (SELECT 1 FROM "WhatsappConversacion" c WHERE c."telefono" = ${telefono} AND c."estado" = 'persona') AS "persona",
         EXISTS (SELECT 1 FROM "CronCorrida" k WHERE k."nombre" = ${MARCA_SANTIAGO} AND k."detalle" = ${telefono}
                 AND k."fecha" > now() - make_interval(hours => ${HORAS_SANTIAGO})) AS "santiago",
