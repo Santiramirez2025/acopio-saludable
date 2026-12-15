@@ -5,7 +5,7 @@ import { telefonoWa } from "./telefono";
 
 export type PlantillaWa = { id: string; etiqueta: string; texto: string };
 
-type DatosPedido = { nombre: string; total: number; pagado: boolean; alRecibir: boolean };
+type DatosPedido = { nombre: string; total: number; pagado: boolean; alRecibir: boolean; kit?: boolean };
 
 /** El primer nombre, con mayúscula inicial: «NORMA del carmen» → «Norma». */
 export function primerNombre(nombre: string): string {
@@ -20,6 +20,31 @@ function cobro(d: DatosPedido): string {
   return "";
 }
 
+/** El pedido trae el Kit Regalo (para fraccionar y vender). Puro. */
+export function traeKit(items: { producto: string }[]): boolean {
+  return items.some((i) => /\bkit regalo\b/i.test(i.producto));
+}
+
+/**
+ * 15/12 (Santiago, después de entregarle el Kit a Norma AS-00284): a quien compra el Kit se le manda una guía corta
+ * para fraccionar y vender. No sale sola: es un botón más que abre SU WhatsApp con el texto escrito.
+ */
+export function guiaKit(nombre: string): PlantillaWa {
+  const n = primerNombre(nombre);
+  const texto = [
+    `¡Hola${n ? ` ${n}` : ""}! Soy Nico, de Acopio Saludable. Te dejo una guía cortita para vender tu Kit:`,
+    "",
+    "1. Fraccioná: pesá con la balanza y armá bolsitas de 500 g y de 1 kg. Cerralas con el precinto y el moño.",
+    "2. Poné el precio: sumale a cada bolsita lo que quieras ganar. Si querés, te sugerimos precios.",
+    "3. Publicalo: sacale una foto linda y subila a tu estado de WhatsApp, a Facebook y a tus grupos de WhatsApp. Ofrecelo para regalar en las fiestas.",
+    "4. Cuando se te termine, reponé con nosotros: en nuestro WhatsApp tenés el supermercado con todo.",
+    "",
+    "Cualquier duda, escribinos y te ayudamos a vender. ¡Éxitos!",
+    "Nico",
+  ].join("\n");
+  return { id: "guiaKit", etiqueta: "Guía para vender el Kit", texto };
+}
+
 /** Las plantillas cortas del reparto, con el nombre y el cobro de ese pedido. */
 export function plantillasWa(d: DatosPedido): PlantillaWa[] {
   const hola = primerNombre(d.nombre) ? `Hola ${primerNombre(d.nombre)}` : "Hola";
@@ -30,6 +55,7 @@ export function plantillasWa(d: DatosPedido): PlantillaWa[] {
     { id: "afuera", etiqueta: "Estoy afuera", texto: `${hola}, soy el repartidor de Acopio. Estoy afuera con tu pedido.` },
     { id: "hoy", etiqueta: "Va hoy", texto: con(`${hola}, te escribimos de Acopio: hoy salimos con tu pedido, te llega desde las 16 y te aviso antes de llegar.`) },
     { id: "ubicacion", etiqueta: "Pedir ubicación", texto: `${hola}, soy el repartidor de Acopio. ¿Me mandás tu ubicación por acá para llegar bien con tu pedido?` },
+    ...(d.kit ? [guiaKit(d.nombre)] : []),
   ];
 }
 
