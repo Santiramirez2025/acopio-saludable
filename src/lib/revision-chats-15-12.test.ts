@@ -46,7 +46,7 @@ test("1c. Córdoba Capital y la IA también usan el día pedido", () => {
 });
 
 test("2. «Te guardamos tu pedido» ya no sale solo: de fábrica, nada automático a quien no compró", () => {
-  for (const n of ["seguimiento", "recordatorio", "reactivacion", "grafica-dia", "rescate-mudas", "aviso-despacho", "gracias-entrega"] as const) assert.equal(automaticoActivo(n, {}), false, n);
+  for (const n of ["seguimiento", "recordatorio", "reactivacion", "grafica-dia", "rescate-mudas", "aviso-despacho"] as const) assert.equal(automaticoActivo(n, {}), false, n);
   // Lo único que queda solo es la postventa y la venta en frío (sus palabras del 14/12), y «todos» lo apaga todo.
   for (const n of ["recompra", "vueltas", "promo-semanal", "organico"] as const) assert.equal(automaticoActivo(n, {}), true, n);
   assert.equal(automaticoActivo("recompra", { AUTOMATICOS_APAGAR: "todos" }), false);

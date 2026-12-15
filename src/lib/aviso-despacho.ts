@@ -10,6 +10,8 @@ import { numeroPedido } from "./pedido-calculos";
 import { BOTON_GONDOLAS, ID_BOTON_GONDOLAS, mensajeDespacho, mensajesGracias } from "./despacho-texto";
 import { urlSitio } from "./sitio";
 import { telefonoWa } from "./telefono";
+import { prisma } from "./prisma";
+import { graciasAunVale } from "./despacho-texto";
 
 function telefonoDe(p: Order): string | null {
   const d = p.telefono.replace(/\D/g, "");
@@ -47,6 +49,9 @@ export async function avisarDespachoWhatsapp(p: Order): Promise<"texto" | "plant
 /** Pedido pagado y entregado: gracias + el súper por WhatsApp, con el botón de las góndolas (15/12). Si no está pago, no se manda nada. */
 export async function agradecerConReferidos(p: Order): Promise<boolean> {
   if (!p.pagadoAt || p.estado !== "ENTREGADO") return false;
+  // 15/12: se prendió de nuevo, solo para los que se entregan de ahora en adelante (no a Olga 283, Eva 232, Norma 284…).
+  const ev = await prisma.orderEvent.findFirst({ where: { orderId: p.id, estado: "ENTREGADO" }, orderBy: { fecha: "asc" }, select: { fecha: true } }).catch(() => null);
+  if (!graciasAunVale(ev?.fecha ?? null, Date.now())) return false;
   const tel = telefonoDe(p);
   if (!tel || !(await ventanaAbierta(tel).catch(() => false))) return false;
   // 21/11 (Santiago: «le mandamos 200 mensajes encima justo cuando estoy llegando»): un solo mensaje de gracias, no dos.
