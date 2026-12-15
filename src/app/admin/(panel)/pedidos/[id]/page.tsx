@@ -7,7 +7,7 @@ import { pesos } from "@/lib/precios";
 import { ESTADOS, MARGEN_FLACO_PCT, linkWhatsapp, margenNeto, nombreEstado, numeroPedido } from "@/lib/pedidos";
 import { avisarCincoMinutos, avisarRepartoAMano, borrarPedido, cambiarEstadoPedido, corregirPedidoPanel, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
 import { telefonoWa } from "@/lib/telefono";
-import { plantillasWa } from "@/lib/wa-listo";
+import { guiaKit, plantillasWa, traeKit } from "@/lib/wa-listo";
 import WhatsappListo from "@/components/WhatsappListo";
 import { leerConfig } from "@/lib/config";
 import { linkSeguimiento } from "@/lib/envios/seguimiento";
@@ -66,7 +66,13 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
             )}
             {tel && abierto && (
               <div className="col-span-2 sm:col-span-4">
-                <WhatsappListo tel={tel} plantillas={plantillasWa({ nombre: pedido.nombre, total: Number(pedido.total), pagado: !!pedido.pagadoAt, alRecibir: pedido.medioPago === "AL_RECIBIR" })} />
+                <WhatsappListo tel={tel} plantillas={plantillasWa({ nombre: pedido.nombre, total: Number(pedido.total), pagado: !!pedido.pagadoAt, alRecibir: pedido.medioPago === "AL_RECIBIR", kit: traeKit(pedido.items) })} />
+              </div>
+            )}
+            {/* 15/12: ya entregado, al Kit le queda la guía para vender (se manda después de entregarlo). */}
+            {tel && pedido.estado === "ENTREGADO" && traeKit(pedido.items) && (
+              <div className="col-span-2 sm:col-span-4">
+                <WhatsappListo tel={tel} plantillas={[guiaKit(pedido.nombre)]} />
               </div>
             )}
           </div>

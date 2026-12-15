@@ -10,7 +10,7 @@ import { numeroPedido } from "@/lib/pedido-calculos";
 import { ordenarParadas } from "@/lib/reparto";
 import { avisarCincoMinutos, avisarRepartoAMano, cambiarEstadoPedido, mensajeReparto } from "@/lib/acciones";
 import { PLANTILLAS_REPARTO } from "@/lib/plantillas-reparto";
-import { plantillasWa } from "@/lib/wa-listo";
+import { plantillasWa, traeKit } from "@/lib/wa-listo";
 import WhatsappListo from "@/components/WhatsappListo";
 
 export const dynamic = "force-dynamic";
@@ -156,7 +156,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
 
               {/* 15/12, Santiago: «déjamelo listo... o un link para tocar». Abre SU WhatsApp con el texto escrito; no sale nada solo. */}
               {tel && (
-                <WhatsappListo tel={tel} plantillas={plantillasWa({ nombre: o.nombre, total: Number(o.total), pagado, alRecibir: o.medioPago === "AL_RECIBIR" })} />
+                <WhatsappListo tel={tel} plantillas={plantillasWa({ nombre: o.nombre, total: Number(o.total), pagado, alRecibir: o.medioPago === "AL_RECIBIR", kit: traeKit(o.items) })} />
               )}
 
               {tel && (

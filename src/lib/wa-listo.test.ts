@@ -23,3 +23,17 @@ test("el link abre WhatsApp con el número del cliente y el texto, sin mandar na
   assert.equal(l, "https://wa.me/5493515320069?text=Hola%2C%20llego%20en%2015");
   assert.equal(linkWaListo("123", "x"), null);
 });
+
+test("15/12: el Kit trae la guía para vender, firmada por Nico; lo demás no", async () => {
+  const { guiaKit, traeKit } = await import("./wa-listo");
+  assert.equal(traeKit([{ producto: "Kit Regalo de Navidad 10 kg + balanza" }]), true);
+  assert.equal(traeKit([{ producto: "Mix Clásico con cajú" }]), false);
+  const g = guiaKit("NORMA");
+  assert.match(g.texto, /^¡Hola Norma! Soy Nico, de Acopio Saludable/);
+  assert.match(g.texto, /500 g y de 1 kg/);
+  assert.match(g.texto, /estado de WhatsApp, a Facebook/);
+  assert.match(g.texto, /supermercado/);
+  assert.match(g.texto, /\nNico$/);
+  assert.ok(plantillasWa({ nombre: "Norma", total: 109900, pagado: false, alRecibir: true, kit: true }).some((p) => p.id === "guiaKit"));
+  assert.ok(!plantillasWa({ nombre: "Silvio", total: 47900, pagado: false, alRecibir: true }).some((p) => p.id === "guiaKit"));
+});
