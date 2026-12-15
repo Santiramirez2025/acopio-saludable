@@ -3,6 +3,9 @@
 //   GET ?que=charlas&horas=24        → charlas de WhatsApp con movimiento en las últimas N horas (últimos 12 mensajes)
 //   GET ?que=charla&telefono=549…    → una charla entera (últimos 60 mensajes)
 //   GET ?que=pulso                   → solo las charlas que piden una mano YA (sin respuesta del bot, o «sí» + dirección sin pedido). Barato: si viene vacío, no hay nada que hacer.
+//   GET ?que=tablero[&formato=texto] → todo de un vistazo: reparto de hoy y mañana (lleva, total, cobro, dirección, mapa,
+//        link al pedido), correo abierto, charlas que esperan respuesta y ventas por cerrar con el monto que se le dijo
+//   GET ?que=buscar&q=291|Silvio|3515320069 → ese pedido o cliente, con lo último que se le dijo en la charla
 //   GET ?que=resumenes&horas=48      → una línea por charla: calor (caliente/tibio/frio/cliente), qué quiere y próximo paso
 //   POST { accion: "notas", id, notas, nota? } → corrige las notas del pedido (qué se cobra, cambios acordados)
 //   POST { accion: "item", id, producto, presentacion?, cantidad, precio, costo? } → suma al pedido un renglón sin código
@@ -29,6 +32,20 @@ export async function GET(req: Request) {
   if (!(await esAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const u = new URL(req.url).searchParams;
   const que = u.get("que");
+
+  // 15/12 (Santiago: «algo te lo imprime en el fondo y vos lo puedas leer más rápido»): lectura en un paso.
+  if (que === "tablero") {
+    const { tablero, tableroTexto } = await import("@/lib/tablero-datos");
+    const tb = await tablero();
+    if (u.get("formato") === "texto") return new NextResponse(tableroTexto(tb), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    return NextResponse.json(tb);
+  }
+  if (que === "buscar") {
+    const q = (u.get("q") ?? "").trim();
+    if (q.length < 2) return NextResponse.json({ error: "Falta q (número de pedido, teléfono o nombre)" }, { status: 400 });
+    const { buscar } = await import("@/lib/tablero-datos");
+    return NextResponse.json(await buscar(q));
+  }
 
   if (que === "resumenes") {
     const m = await import("@/lib/resumen-charlas");
@@ -190,7 +207,7 @@ export async function GET(req: Request) {
     });
   }
 
-  return NextResponse.json({ error: "que = pedidos | charlas | charla | pulso" }, { status: 400 });
+  return NextResponse.json({ error: "que = tablero | buscar | pedidos | charlas | charla | pulso" }, { status: 400 });
 }
 
 export async function POST(req: Request) {
