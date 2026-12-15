@@ -645,6 +645,13 @@ export async function kitAbierto(telefono: string): Promise<Order | null> {
   return abiertos.find((o) => telefonoFin(o.telefono) === fin) ?? null;
 }
 
+/** 15/12: si ese teléfono ya compró el Kit Regalo (cualquier estado menos cancelado, últimos 60 días). */
+export async function comproKit(telefono: string): Promise<boolean> {
+  const fin = telefonoFin(telefono);
+  const kits = await prisma.order.findMany({ where: { estado: { not: "CANCELADO" }, createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) }, items: { some: { codigo: "KIT-REGALO" } } }, orderBy: { id: "desc" }, take: 200, select: { telefono: true } });
+  return kits.some((o) => telefonoFin(o.telefono) === fin);
+}
+
 /**
  * 3/12 (campaña del Kit Regalo publicada): el kit no es un producto del catálogo (lleva balanza y packaging), así que el
  * pedido se crea acá, con un solo renglón y lo que hay que armar en las notas. Se paga al recibir, en Carlos Paz y zona
