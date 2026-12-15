@@ -34,6 +34,7 @@ import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, 
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
+import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
@@ -1190,10 +1191,12 @@ export async function atender(e: Entrada): Promise<void> {
     await responder(e.clave, p.textoDerivado ?? DERIVADO);
     await cambiarEstado(e.clave, "persona");
     await avisarSantiago(
-      p.reclamo ? "Reclamo de un cliente" : "Charla para vos",
+      p.reclamo ? "Reclamo de un cliente" : p.noEntiende ? "Un cliente no entiende al bot" : "Charla para vos",
       p.reclamo
         ? `⚠️ ${e.nombre ?? "Alguien"} (${e.clave}) reclama. El bot no le vende, no le explica y no le promete día: le dijo que lo ven con el equipo y le escriben por acá. La charla quedó en tus manos.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
-        : `💬 ${e.nombre ?? "Alguien"} (${e.clave}) quiere hablar con una persona.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
+        : p.noEntiende
+          ? `❓ ${e.nombre ?? "Alguien"} (${e.clave}) dijo dos veces que no entiende al bot. El bot le pidió perdón y le dijo que le escribe alguien del equipo. La charla quedó en tus manos.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
+          : `💬 ${e.nombre ?? "Alguien"} (${e.clave}) quiere hablar con una persona.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
     );
     return;
   }
@@ -1221,7 +1224,7 @@ export async function atender(e: Entrada): Promise<void> {
   if (salida) await responder(e.clave, salida);
 }
 
-export type Pensado = { salientes: Saliente[]; respuesta: Respuesta; derivar: boolean; conIA: boolean; guardarPedido?: string; aPersona?: boolean; sinIA?: boolean; textoDerivado?: string; reclamo?: boolean };
+export type Pensado = { salientes: Saliente[]; respuesta: Respuesta; derivar: boolean; conIA: boolean; guardarPedido?: string; aPersona?: boolean; sinIA?: boolean; textoDerivado?: string; reclamo?: boolean; noEntiende?: boolean };
 
 /** Tiene un pedido recibido o en camino de los últimos 30 días (para tratar «no venían nueces» como reclamo). */
 async function recibioHacePoco(telefono: string): Promise<boolean> {
@@ -1291,6 +1294,25 @@ export async function pensar(c: {
   if (!c.toque && c.canal === "whatsapp" && esReclamoParaPersona([...rafaga, c.texto].join(" \n "))) {
     const texto = textoReclamoPersona(primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
+  }
+  // 15/12 (Santiago, por Elvira: «quiero hablar con alguien del equipo porque no te entiendo»; Ernesto: «No te
+  // entiendo» y se perdió). No quiere una persona: nos explicamos mal. La primera vez se repara acá: perdón, lo
+  // último dicho simple con el total y botones. Si lo vuelve a decir, ahí sí pasa a Santiago con aviso en el panel.
+  const noEntiendeAhora = !c.toque && c.canal === "whatsapp" && noEntiende(c.texto);
+  if (noEntiendeAhora && yaNoEntendioAntes(c.historial)) {
+    const texto = textoNoEntiendeOtraVez(primerNombre(c.nombre));
+    return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, noEntiende: true };
+  }
+  if (noEntiendeAhora && c.pedidoGuardado?.startsWith("/carrito")) {
+    const lugar = lugarDelHistorial(c.historial);
+    const sinEnvio = await pedidoDe(lineasDeCamino(c.pedidoGuardado)).catch(() => null);
+    const envio = sinEnvio && lugar ? await cotizarEnvioChat(lugar, null, Number(sinEnvio.total.replace(/\D/g, ""))).catch(() => null) : null;
+    const p = envio ? ((await pedidoDe(lineasDeCamino(c.pedidoGuardado), envio).catch(() => null)) ?? sinEnvio) : sinEnvio;
+    if (p?.renglones.length) {
+      const salientes = planRepararCarrito({ renglones: p.renglones, total: p.total, totalConEnvio: p.envio?.totalConEnvio ?? null, envioGratis: p.envio?.costo === 0, lugar: p.envio?.lugar ?? null });
+      const texto = salientes[0].tipo === "botones" ? salientes[0].cuerpo : "";
+      return { salientes, respuesta: { texto }, derivar: false, conIA: false };
+    }
   }
   if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
     const pn = primerNombre(c.nombre);
@@ -1478,7 +1500,7 @@ export async function pensar(c: {
     : "";
   // 14/12: la respuesta del vendedor, del largo de lo que escribió la persona (espejo.ts). No a negocios ni a una lista pedida.
   const espejar = c.canal === "whatsapp" && !c.negocio && !listaDeProductos(c.texto).length && !pidePreciosPorKilo(c.texto);
-  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
+  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${noEntiendeAhora ? `${NOTA_NO_ENTIENDE}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;
 
@@ -1585,7 +1607,11 @@ export async function pensar(c: {
   // escribe alguien del equipo»). Si insiste (ya lo había pedido antes), pasa a una persona como siempre (2/12).
   const anterioresCliente = c.historial.filter((h) => h.de === "yo").map((h) => h.texto);
   const insistePersona = pidePersona(c.texto) && anterioresCliente.slice(-6).some((t) => pidePersona(t) || pideHumano(t));
-  const derivar = Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp");
+  // 15/12: «quiero hablar con alguien porque no te entiendo» no se deriva la primera vez: se repara (no-entiende.ts).
+  const derivar = !noEntiendeAhora && (Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp"));
+  if (noEntiendeAhora) {
+    respuesta = { ...respuesta, fotos: undefined, fichas: undefined, opciones: respuesta.opciones?.length ? respuesta.opciones.slice(0, 3) : OPCIONES_NO_ENTIENDE };
+  }
   // Botón «Armame el pedido» en los momentos justos: la primera respuesta y cuando tocó «Tengo una duda».
   if (c.canal === "whatsapp" && !derivar && !respuesta.opciones?.length && !estadoOrden && respuesta.texto) {
     const primera = !c.historial.some((h) => h.de === "acopio");
