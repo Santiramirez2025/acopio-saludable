@@ -5,14 +5,24 @@ import type { EstadoPedido } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { pesos } from "@/lib/precios";
 import { ESTADOS, margenNeto, nombreEstado, numeroPedido } from "@/lib/pedidos";
+import { buscarPedidos } from "@/lib/buscar-pedidos";
+import { Suspense } from "react";
+import Buscador from "./buscador";
 
-export default async function Pedidos({ searchParams }: { searchParams: Promise<{ estado?: string }> }) {
-  const { estado } = await searchParams;
+export default async function Pedidos({ searchParams }: { searchParams: Promise<{ estado?: string; q?: string }> }) {
+  const { estado, q: qCruda } = await searchParams;
+  const q = (qCruda ?? "").trim().slice(0, 80);
   const filtro = ESTADOS.some((e) => e.id === estado) ? (estado as EstadoPedido) : undefined;
+  const where = filtro ? { estado: filtro } : {};
   const [pedidos, conteos] = await Promise.all([
-    prisma.order.findMany({ where: filtro ? { estado: filtro } : {}, orderBy: { createdAt: "desc" }, take: 200 }),
+    q
+      ? prisma.order
+          .findMany({ where, orderBy: { createdAt: "desc" }, take: 3000, include: { items: { select: { producto: true, presentacion: true } } } })
+          .then((todos) => buscarPedidos(todos, q).slice(0, 200))
+      : prisma.order.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
     prisma.order.groupBy({ by: ["estado"], _count: true }),
   ]);
+  const conQ = (href: string) => (q ? `${href}${href.includes("?") ? "&" : "?"}q=${encodeURIComponent(q)}` : href);
   const cuenta = (e: EstadoPedido) => conteos.find((c) => c.estado === e)?._count ?? 0;
   return (
     <div className="space-y-4">
@@ -20,10 +30,12 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
         <h1 className="text-xl font-semibold">Pedidos</h1>
         <Link href="/admin/pedidos/compras" className="btn">Compras y reparto</Link>
       </div>
+      <Suspense><Buscador /></Suspense>
+      {q && <p className="text-sm text-stone-600">{pedidos.length === 200 ? "Más de 200" : pedidos.length} {pedidos.length === 1 ? "pedido" : "pedidos"} para «{q}»</p>}
       <div className="flex flex-wrap gap-2 text-sm">
-        <Link href="/admin/pedidos" className={`chip ${!filtro ? "bg-acopio-600 text-white" : "bg-stone-200 text-stone-700"}`}>Todos</Link>
+        <Link href={conQ("/admin/pedidos")} className={`chip ${!filtro ? "bg-acopio-600 text-white" : "bg-stone-200 text-stone-700"}`}>Todos</Link>
         {ESTADOS.map((e) => (
-          <Link key={e.id} href={`/admin/pedidos?estado=${e.id}`} className={`chip ${filtro === e.id ? "bg-acopio-600 text-white" : "bg-stone-200 text-stone-700"}`}>
+          <Link key={e.id} href={conQ(`/admin/pedidos?estado=${e.id}`)} className={`chip ${filtro === e.id ? "bg-acopio-600 text-white" : "bg-stone-200 text-stone-700"}`}>
             {e.nombre} ({cuenta(e.id)})
           </Link>
         ))}
@@ -51,7 +63,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                 </tr>
               );
             })}
-            {!pedidos.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-stone-600">No hay pedidos{filtro ? " en ese estado" : " todavía"}.</td></tr>}
+            {!pedidos.length && <tr><td colSpan={7} className="px-3 py-8 text-center text-stone-600">{q ? `Ningún pedido coincide con «${q}». Probá con parte del nombre, el teléfono o el número.` : `No hay pedidos${filtro ? " en ese estado" : " todavía"}.`}</td></tr>}
           </tbody>
         </table>
       </div>
