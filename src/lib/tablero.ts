@@ -40,6 +40,24 @@ export function diaDeHorario(horario: string, hoy: string): string {
   return "";
 }
 
+/** El número de día que trae el horario («martes 22», «16/12»), o null si no trae ninguno. */
+export function diaDelMes(horario: string): number | null {
+  const t = sinTildes(horario);
+  const m = t.match(/\b(\d{1,2})\/(\d{1,2})\b/) ?? t.match(new RegExp(`\\b(?:${DIAS.map(sinTildes).join("|")})\\s+(\\d{1,2})\\b`));
+  const d = m ? Number(m[1]) : NaN;
+  return d >= 1 && d <= 31 ? d : null;
+}
+
+/** En qué lista del reparto va: hoy, mañana, otro día o sin día (próximo reparto). Una fecha manda sobre el nombre del día. */
+export function grupoReparto(horario: string, ahora: Date): "hoy" | "manana" | "otro" | "sin-dia" {
+  const ar = (desfase: number) => new Date(ahora.getTime() - 3 * 3_600_000 + desfase * 86_400_000).getUTCDate();
+  const num = diaDelMes(horario);
+  if (num !== null) return num === ar(0) ? "hoy" : num === ar(1) ? "manana" : "otro";
+  const dia = diaDeHorario(horario, diaAR(ahora));
+  if (!dia) return "sin-dia";
+  return dia === diaAR(ahora) ? "hoy" : dia === diaAR(ahora, 1) ? "manana" : "otro";
+}
+
 type Msg = { de: string; texto: string; fecha: Date | string };
 
 export function recortar(t: string, max: number): string {

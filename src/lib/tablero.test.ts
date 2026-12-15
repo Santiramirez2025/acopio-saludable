@@ -1,7 +1,7 @@
 // 15/12: tablero de lectura rápida (qué día va cada pedido, cuánto se le dijo al cliente, en qué está cada charla).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diaAR, diaDeHorario, enQueEsta, esPreguntaDeCierre, fechaAR, horaAR, leerNotas, lineaTexto, textoLleva, ultimoMontoDicho } from "./tablero";
+import { diaAR, diaDeHorario, diaDelMes, grupoReparto, enQueEsta, esPreguntaDeCierre, fechaAR, horaAR, leerNotas, lineaTexto, textoLleva, ultimoMontoDicho } from "./tablero";
 
 test("la hora y el día salen en hora de Córdoba", () => {
   assert.equal(horaAR("2026-12-15T16:04:00Z"), "13:04");
@@ -54,4 +54,16 @@ test("la línea de un pedido trae número, cliente, total, lo que lleva y la dir
   const l = lineaTexto({ numero: 291, cliente: "Silvio", dia: "miércoles", horario: "Miércoles 16/12 desde las 16", lleva, total: 47900, envio: 10900, cobro: "al recibir", direccion: "Santiago del Estero 38, 2° A, Córdoba", mapa: null, panel: "", nota: "Avisar al llegar" });
   assert.match(l, /^291 Silvio · \$47\.900 al recibir · Mix/);
   assert.match(l, /Santiago del Estero 38/);
+});
+
+test("una fecha en el horario manda sobre el nombre del día (Sonia 229: «Martes 22» no es hoy martes 15)", () => {
+  const ahora = new Date("2026-12-15T18:00:00Z");
+  assert.equal(diaDelMes("Martes 22 desde las 16 (cobra el 21)"), 22);
+  assert.equal(diaDelMes("Miércoles 16/12 desde las 16"), 16);
+  assert.equal(diaDelMes("a la tarde"), null);
+  assert.equal(grupoReparto("Martes 22 desde las 16", ahora), "otro");
+  assert.equal(grupoReparto("Miércoles 16/12 desde las 16", ahora), "manana");
+  assert.equal(grupoReparto("hoy a la tarde", ahora), "hoy");
+  assert.equal(grupoReparto("martes 15/12, de 14 a 18", ahora), "hoy");
+  assert.equal(grupoReparto("", ahora), "sin-dia");
 });
