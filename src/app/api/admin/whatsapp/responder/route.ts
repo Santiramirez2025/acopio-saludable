@@ -10,7 +10,8 @@ import { marcarSantiagoEscribe, santiagoLoAtiendeSinRespuesta } from "@/lib/auto
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { enviarPorCanal, retomarCharla } from "@/lib/atencion";
+import { enviarPorCanal, responderWhatsapp, retomarCharla } from "@/lib/atencion";
+import { planMenuSuper } from "@/lib/super-chat";
 import { claveValida, ultimoErrorMeta } from "@/lib/meta-mensajes";
 import { cambiarEstado, guardarPedido, marcarLeida, registrarSalida, ventanaAbierta } from "@/lib/whatsapp-memoria";
 import { enviarMedia, enviarSaliente, subirMedia } from "@/lib/whatsapp-cloud";
@@ -142,6 +143,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "El teléfono no es el del pedido" }, { status: 400 });
     const salio = await agradecerConReferidos(o).catch(() => false);
     return salio ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "No salió: el pedido no está entregado y cobrado en las últimas 2 h, o la charla ya no deja escribir." }, { status: 409 });
+  }
+
+  // 15/12 (Olga 283: tocó «Ver las góndolas» y no le salió nada): le manda las góndolas del súper a quien las pidió
+  // y la charla queda con el bot, que contesta los toques. Solo con la ventana de 24 h abierta.
+  if (cuerpo.accion === "super") {
+    if (!(await ventanaAbierta(telefono).catch(() => false))) return NextResponse.json({ error: "No salió: la charla ya no deja escribir (pasaron 24 h)." }, { status: 409 });
+    const conv = await prisma.$queryRaw<{ nombre: string | null }[]>`SELECT "nombre" FROM "WhatsappConversacion" WHERE "telefono" = ${telefono}`;
+    await cambiarEstado(telefono, "bot");
+    await responderWhatsapp(telefono, planMenuSuper(conv[0]?.nombre?.trim().split(/\s+/)[0] ?? null));
+    return NextResponse.json({ ok: true, estado: "bot" });
   }
 
   const texto = typeof cuerpo.texto === "string" ? cuerpo.texto.trim().slice(0, 4000) : "";

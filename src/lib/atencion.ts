@@ -740,8 +740,16 @@ export async function atender(e: Entrada): Promise<void> {
 
   // Una persona tomó la charla: el bot no se mete. El mensaje queda guardado y suma no leídos.
   if ((await estadoDe(e.clave)) === "persona") {
-    console.log("chat: en manos de una persona, el bot se calla", cola(e.clave));
-    return;
+    // 15/12 (Olga 283): tocó «Ver las góndolas» del gracias y no le salió nada, porque la charla había quedado en
+    // manos de una persona (el cadete le había escrito antes). Un botón del súper lo contesta siempre el súper:
+    // es un toque, no una charla, y la charla vuelve al bot.
+    if (canal === "whatsapp" && leerToqueSuper(e.toque)) {
+      console.log("chat: tocó el súper con la charla en manos de una persona, vuelve al bot", cola(e.clave));
+      await cambiarEstado(e.clave, "bot");
+    } else {
+      console.log("chat: en manos de una persona, el bot se calla", cola(e.clave));
+      return;
+    }
   }
 
   // Un dueño de empresa que viene por el equipo de agentes (anuncio o /agentes): lo atiende Marcos,
