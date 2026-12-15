@@ -67,3 +67,12 @@ test("una fecha en el horario manda sobre el nombre del día (Sonia 229: «Marte
   assert.equal(grupoReparto("martes 15/12, de 14 a 18", ahora), "hoy");
   assert.equal(grupoReparto("", ahora), "sin-dia");
 });
+
+test("el día sale del primer día nombrado y de toda la nota (Juana 286, Cristina 279, Norma 284)", () => {
+  const ahora = new Date("2026-12-15T18:00:00Z");
+  assert.equal(grupoReparto("miércoles desde las 16 (mañana martes no está)", ahora), "manana");
+  assert.equal(grupoReparto("Entregar el día que pidió la clienta (de lunes a sábado), desde las 16", ahora), "sin-dia");
+  assert.equal(grupoReparto("", ahora, "KIT REGALO · armar: 4 kg · Martes 15/12, a la tarde"), "hoy");
+  assert.equal(grupoReparto("Lunes 14/12, puede recibir a cualquier hora", ahora), "otro");
+  assert.equal(grupoReparto("Cualquier horario", ahora, "Venta por WhatsApp"), "sin-dia");
+});

@@ -58,7 +58,8 @@ export async function tablero(ahora = new Date()) {
   });
   const correo = await ordenes({ envioOrigen: { not: "propia" }, estado: { notIn: ["ENTREGADO", "CANCELADO"] }, createdAt: { gte: hace10 } });
   const lr = reparto.map((o) => linea(o, hoy));
-  const grupo = (l: LineaPedido) => grupoReparto(l.horario, ahora);
+  const notasDe = new Map(reparto.map((o) => [o.id, o.notas ?? ""]));
+  const grupo = (l: LineaPedido) => grupoReparto(l.horario, ahora, notasDe.get(l.numero));
   const deHoy = lr.filter((l) => grupo(l) === "hoy");
   const deManana = lr.filter((l) => grupo(l) === "manana");
   const otrosDias = lr.filter((l) => grupo(l) === "otro");
@@ -168,7 +169,7 @@ export function tableroTexto(tb: Awaited<ReturnType<typeof tablero>>): string {
     ...bloque(`REPARTO HOY (${tb.reparto.hoy.pedidos.length}, a cobrar ${plata(tb.reparto.hoy.aCobrar)})`, tb.reparto.hoy.pedidos),
     ...bloque(`REPARTO MAÑANA ${tb.manana} (${tb.reparto.manana.pedidos.length}, a cobrar ${plata(tb.reparto.manana.aCobrar)})`, tb.reparto.manana.pedidos),
     ...(tb.reparto.otrosDias.length ? bloque("OTROS DÍAS", tb.reparto.otrosDias) : []),
-    ...(tb.reparto.sinDia.length ? bloque("SIN DÍA EN EL HORARIO (revisar)", tb.reparto.sinDia) : []),
+    ...(tb.reparto.sinDia.length ? bloque("SIN DÍA EN LA NOTA (revisar en la charla)", tb.reparto.sinDia) : []),
     ...bloque(`CORREO ABIERTO (${tb.correo.pedidos.length})`, tb.correo.pedidos),
     `CHARLAS QUE ESPERAN NUESTRA RESPUESTA (${tb.charlas.esperanNosotros.length})`,
     ...tb.charlas.esperanNosotros.map((c) => `- ${c.cliente} · ${c.desde} · ${c.ultimo}`),
