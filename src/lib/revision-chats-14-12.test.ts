@@ -63,8 +63,8 @@ test("4. Datos que se contradicen: sin «granola en lugar de dátiles» fijo y e
   assert.match(prompt, /faltaHoy\("Dátiles"\) \? " La granola en lugar de los dátiles/);
   assert.doesNotMatch(prompt, /el envío sale unos \$37\.000/);
   assert.match(prompt, /el Kit Regalo 12/);
-  assert.match(JSON.stringify(planOtraCiudadKit("Formosa", 36500)), /36\.500/);
-  assert.doesNotMatch(JSON.stringify(planOtraCiudadKit("Formosa", 36500)), /37\.000/);
+  // 15/12: fuera de la zona va por Vía Cargo a cargo del cliente, sin monto de envío.
+  assert.doesNotMatch(JSON.stringify(planOtraCiudadKit("Formosa", 36500)), /36\.500|37\.000/);
 });
 
 test("5. Se olvida la ciudad: «Otra ciudad» ya no contesta «A Cosquín te lo llevamos» y el prompt pide no volver a preguntarla", () => {

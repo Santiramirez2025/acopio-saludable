@@ -197,7 +197,8 @@ test("Kit, otra ciudad con la provincia dicha (Ino, Jujuy; 🤣, Corrientes 10/1
   assert.equal(provinciaCorreoKit("Calle cordoba 1428 Alto Mieres cosquin"), null);
   assert.equal(provinciaCorreoKit("otra ciudad"), null);
   const txt = JSON.stringify(planOtraCiudadKit(provinciaCorreoKit("Jujuy")));
-  assert.match(txt, /A Jujuy el Kit va por correo/);
+  assert.match(txt, /A Jujuy el Kit Regalo .* por Vía Cargo/);
+  assert.match(txt, /el envío lo abonás vos al retirarlo/);
   assert.doesNotMatch(txt, /Cosqu[ií]n|De dónde sos/);
 });
 
@@ -211,13 +212,14 @@ test("Kit, tocó «Otra ciudad» (revisión de chats 14/12: Río Negro, Catamarc
   assert.ok(o[0].tipo === "texto" && o[0].texto.includes(MARCA_PRESENTACION));
 });
 
-test("Kit por correo: un solo monto, el de la tabla (revisión de chats 14/12: $37.000 y después $36.500 al mismo cliente)", () => {
-  const con = JSON.stringify(planOtraCiudadKit("Misiones", 36500));
-  assert.match(con, /el envío sale \$\s?36\.500/);
-  assert.doesNotMatch(con, /37\.000/);
-  const sin = JSON.stringify(planOtraCiudadKit("Misiones", null));
-  assert.doesNotMatch(sin, /\$\s?3\d\.\d{3}/);
-  assert.match(sin, /código postal/);
+test("Kit fuera de la zona: Vía Cargo con el envío a cargo del cliente, sin ningún monto de envío (Santiago, 15/12)", () => {
+  for (const envio of [36500, null]) {
+    const o = planOtraCiudadKit("Misiones", envio);
+    const t = o[0].tipo === "botones" ? o[0].cuerpo + o[0].botones.map((b) => b.titulo).join(" ") : "";
+    assert.match(t, /Vía Cargo/);
+    assert.match(t, /el envío lo abonás vos al retirarlo/);
+    assert.doesNotMatch(t, /3[67]\.[05]00|correo/);
+  }
 });
 
 test("Kit: los botones de zona de un carrito de otra cosa no disparan el presupuesto del Kit Regalo (Mari, 10/12)", () => {

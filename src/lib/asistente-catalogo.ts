@@ -20,6 +20,8 @@ export type EnvioCotizado = {
   lugar: string;
   costo: number | null;
   detalle: string;
+  /** 15/12: fuera de la zona va por Vía Cargo y el envío lo paga el cliente al retirarlo (costo null, sin monto). */
+  viaCargo?: boolean;
   propia?: boolean;
   alRecibir?: boolean;
   /** Zona de reparto propio sin cargo: ahí rige el mínimo de la zona (o ninguno, con envío fijo bajo mínimo). */

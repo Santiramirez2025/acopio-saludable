@@ -109,7 +109,7 @@ export function conMinimoFueraDeZona(envio: EnvioCotizado, compraMinima: number,
  * 27/11 (Nico): a Cristina se le dijo «24 a 48 h hábiles» y a Gladis «3 a 9 días hábiles» por el mismo correo.
  * Un solo texto en todo el bot: las dos partes juntas (despacho + correo), nunca el despacho solo como si fuera la llegada.
  */
-export const PLAZO_CORREO = " Plazo por correo, siempre con las dos partes y en este orden: «sale en 24 a 48 h hábiles y el correo tarda <el plazo que dio cotizar_envio para esa provincia>»; si todavía no cotizaste, «y el correo tarda de 2 a 7 días hábiles según la provincia». Nunca digas «24 a 48 h» solo, como si fuera cuándo llega, ni sumes un total por tu cuenta.";
+export const PLAZO_CORREO = " ENVÍO FUERA DE LA ZONA (15/12, Santiago, manda sobre todo lo demás): va por Vía Cargo y el envío lo abona el cliente al retirarlo. Nunca digas un monto de envío ni sumes el envío al total; el total es solo lo que compra, y eso se paga antes de despachar. Decí «Vía Cargo», no «correo». Plazo, siempre con las dos partes y en este orden: «sale en 24 a 48 h hábiles y el correo tarda <el plazo que dio cotizar_envio para esa provincia>»; si todavía no cotizaste, «y el correo tarda de 2 a 7 días hábiles según la provincia». Nunca digas «24 a 48 h» solo, como si fuera cuándo llega, ni sumes un total por tu cuenta.";
 
 export function instruccionCostoEnvio(envio: EnvioCotizado): string {
   if (envio.zonaPropia)

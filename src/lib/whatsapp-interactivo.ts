@@ -801,7 +801,7 @@ export function planSinApuro(nombre: string | null, tienda: string, zona?: "prop
   const entrega =
     zona === "propia" ? " En Carlos Paz y la zona te lo llevamos nosotros y lo pagás cuando te llega."
     : zona === "capital" ? " A Córdoba te lo llevamos nosotros en el viaje y lo pagás cuando te llega."
-    : zona === "correo" ? " Te lo mandamos por correo, con número de seguimiento."
+    : zona === "correo" ? " Te lo mandamos por Vía Cargo y el envío lo abonás vos al retirarlo."
     : "";
   return [{ tipo: "texto", texto: `¡Dale${quien}! Sin apuro 🙌 Te lo dejo guardado.${entrega} Si te queda alguna duda, preguntame por acá nomás.` }];
 }

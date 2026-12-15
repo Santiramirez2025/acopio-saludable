@@ -22,3 +22,8 @@ test("7/12: si lo último que cotizamos fue el reparto propio, no se toma como c
   ]), false);
   assert.equal(ultimoEnvioFuePorCorreo([]), false);
 });
+
+test("15/12: lo último cotizado por Vía Cargo cuenta como envío fuera de la zona", () => {
+  assert.equal(ultimoEnvioFuePorCorreo([{ de: "acopio", texto: "A Formosa el Kit Regalo ($ 99.000) te lo mandamos por Vía Cargo: el envío lo abonás vos al retirarlo." }]), true);
+  assert.equal(ultimoEnvioFuePorCorreo([{ de: "acopio", texto: "A Alta Gracia va por correo. Se paga antes de despacharlo." }]), true);
+});

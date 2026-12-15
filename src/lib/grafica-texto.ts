@@ -32,7 +32,7 @@ export function zonaDeLoDicho(dicho: string | null | undefined): Zona {
 export function entregaSegunZona(zona: Zona): string {
   if (zona?.tipo === "propia") return "Te lo llevamos nosotros a tu casa y lo pagás cuando te llega.";
   if (zona?.tipo === "capital") return "A Córdoba te lo llevamos nosotros en el viaje y lo pagás cuando te llega.";
-  if (zona?.tipo === "correo") return "Te lo mandamos por correo, con número de seguimiento.";
+  if (zona?.tipo === "correo") return "Te lo mandamos por Vía Cargo y el envío lo abonás vos al retirarlo.";
   return "Contame de qué ciudad sos y te paso el envío.";
 }
 

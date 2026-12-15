@@ -7,7 +7,7 @@ import { join } from "node:path";
 // le cerró el mensaje sin pregunta. vendedor.ts carga Prisma: se lee el texto de las reglas del archivo.
 const fuente = readFileSync(join(__dirname, "vendedor.ts"), "utf8");
 const prompt = fuente.slice(fuente.indexOf("function instrucciones("), fuente.indexOf("function cantidadCombo("));
-const correo = prompt.split("\n").find((l) => l.includes("RESTO DEL PAÍS POR CORREO")) ?? "";
+const correo = prompt.split("\n").find((l) => l.includes("RESTO DEL PAÍS POR VÍA CARGO")) ?? "";
 
 test("en correo no se nombra la compra mínima si el pedido ya llega", () => {
   assert.match(correo, /Si el pedido ya llega a \$20\.000, NO nombres la compra mínima/);

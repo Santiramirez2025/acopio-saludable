@@ -20,7 +20,8 @@ test("de otra provincia: correo, sin «Carlos Paz» ni pago al recibir", () => {
   assert.equal(z?.tipo, "correo");
   const t = textoTrioGrafica("Silvia", z, REEMPLAZO);
   assert.doesNotMatch(t, /Carlos Paz|cuando te llega/);
-  assert.match(t, /correo/);
+  assert.match(t, /Vía Cargo/);
+  assert.match(t, /lo abonás vos al retirarlo/);
 });
 
 test("Córdoba Capital va en el viaje", () => {
