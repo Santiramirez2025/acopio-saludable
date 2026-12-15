@@ -126,6 +126,36 @@ export async function marcarSantiagoEscribe(telefono: string): Promise<void> {
   await prisma.$executeRaw`INSERT INTO "CronCorrida" ("nombre", "ok", "detalle") VALUES (${MARCA_SANTIAGO}, true, ${telefono})`;
 }
 
+/**
+ * 15/12 (Santiago): el freno de 12 h es para no escribirle encima a quien no contestó. Si el cliente contestó
+ * (texto o sticker) después del último mensaje a mano de Santiago, el siguiente mensaje sí puede salir.
+ */
+export function freno12hSigue(marca: Date | null, ultimoCliente: Date | null): boolean {
+  if (!marca) return false;
+  if (ultimoCliente && ultimoCliente.getTime() > marca.getTime()) return false;
+  return true;
+}
+
+/** Para mensajes que mandan los agentes desde el panel: frena solo si Santiago escribió en 12 h y el cliente no contestó después. */
+export async function santiagoLoAtiendeSinRespuesta(telefono: string): Promise<boolean> {
+  try {
+    const { prisma } = await import("./prisma");
+    const m = await prisma.$queryRaw<{ f: Date | null }[]>`
+      SELECT max("fecha") AS f FROM "CronCorrida" WHERE "nombre" = ${MARCA_SANTIAGO} AND "detalle" = ${telefono}
+        AND "fecha" > now() - make_interval(hours => ${HORAS_SANTIAGO})`;
+    const marca = m[0]?.f ? new Date(m[0].f) : null;
+    if (!marca) return false;
+    const c = await prisma.whatsappMensaje.findFirst({
+      where: { telefono, de: "cliente" },
+      orderBy: { fecha: "desc" },
+      select: { fecha: true },
+    });
+    return freno12hSigue(marca, c?.fecha ?? null);
+  } catch {
+    return true;
+  }
+}
+
 /** ¿Santiago le escribió a mano en las últimas 12 h? (si la base falla, se asume que sí: mejor callarse). */
 export async function santiagoLoAtiende(telefono: string): Promise<boolean> {
   try {
