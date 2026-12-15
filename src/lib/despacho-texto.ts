@@ -36,5 +36,11 @@ export function mensajeDespacho(p: Pick<Order, "id" | "nombre" | "medioPago" | "
 export const INSTAGRAM_ACOPIO = "@acopio.saludable";
 export function mensajesGracias(p: Pick<Order, "id" | "nombre" | "token">, _sitio?: string): [string] {
   const nombre = primerNombre(p.nombre);
-  return [`¡Gracias${nombre ? `, ${nombre}` : ""}! 💚 Que lo disfrutes. Si subís una foto y nos etiquetás en Instagram (${INSTAGRAM_ACOPIO}), la compartimos y tenés 5% en tu próxima compra.`];
+  // 15/12 (Santiago): sin el 5% por compartir. «Una explicación muy corta pero muy efectiva… esto es como un
+  // supermercado en el que pueden pedir, tienen góndolas»: se le muestra el súper por WhatsApp, con su botón.
+  return [`¡Gracias${nombre ? `, ${nombre}` : ""}! 💚 Que lo disfrutes.\n\nLa próxima pedí por acá como en un súper: tocás «${BOTON_GONDOLAS}», elegís lo que quieras con los botones y te lo llevamos a tu casa.`];
 }
+
+/** El botón del gracias: abre las góndolas del súper (sup|menu). */
+export const BOTON_GONDOLAS = "Ver las góndolas";
+export const ID_BOTON_GONDOLAS = "sup|menu";

@@ -3,11 +3,11 @@
 // · con el pedido pagado y entregado, gracias + link para recomendar (5% para el amigo y 5% para él).
 
 import type { Order } from "@prisma/client";
-import { enviarTexto } from "./whatsapp-cloud";
+import { enviarSaliente, enviarTexto } from "./whatsapp-cloud";
 import { registrarSalida, ventanaAbierta } from "./whatsapp-memoria";
 import { avisarReparto } from "./aviso-reparto";
 import { numeroPedido } from "./pedido-calculos";
-import { mensajeDespacho, mensajesGracias } from "./despacho-texto";
+import { BOTON_GONDOLAS, ID_BOTON_GONDOLAS, mensajeDespacho, mensajesGracias } from "./despacho-texto";
 import { urlSitio } from "./sitio";
 import { telefonoWa } from "./telefono";
 
@@ -44,14 +44,14 @@ export async function avisarDespachoWhatsapp(p: Order): Promise<"texto" | "plant
   return avisarReparto(tel, primerNombre(p), numeroPedido(p.id), "ahora", texto);
 }
 
-/** Pedido pagado y entregado: gracias + link para recomendar. Si no está pago, no se manda nada. */
+/** Pedido pagado y entregado: gracias + el súper por WhatsApp, con el botón de las góndolas (15/12). Si no está pago, no se manda nada. */
 export async function agradecerConReferidos(p: Order): Promise<boolean> {
   if (!p.pagadoAt || p.estado !== "ENTREGADO") return false;
   const tel = telefonoDe(p);
   if (!tel || !(await ventanaAbierta(tel).catch(() => false))) return false;
   // 21/11 (Santiago: «le mandamos 200 mensajes encima justo cuando estoy llegando»): un solo mensaje de gracias, no dos.
   const [uno] = mensajesGracias(p, urlSitio());
-  if (!(await enviarTexto(tel, uno))) return false;
+  if (!(await enviarSaliente(tel, { tipo: "botones", cuerpo: uno, botones: [{ id: ID_BOTON_GONDOLAS, titulo: BOTON_GONDOLAS }] }))) return false;
   await registrarSalida(tel, "persona", uno).catch(() => undefined);
   return true;
 }
