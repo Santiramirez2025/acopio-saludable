@@ -729,6 +729,11 @@ export function asienteAlCierre(texto: string, previoAcopio: string): boolean {
 }
 
 /** El último mensaje nuestro aceptó pagar al recibir (en efectivo, cuando te lo llevamos). */
+/** ¿Este mensaje nuestro habla de cómo se paga? (para buscar la última oferta de pago en la charla). */
+export function hablaDeComoSePaga(textoAcopio: string): boolean {
+  return /recib|contra ?entrega|transferencia|pago anticipado|por adelantado|pag[aá]s cuando|cuando te llega/i.test(textoAcopio);
+}
+
 export function aceptamosAlRecibir(textoAcopio: string): boolean {
   const t = limpio(textoAcopio);
   // 15/11 (seguridad): un mensaje nuestro que NIEGA o limita el pago al recibir («fuera de Carlos Paz no hay pago
