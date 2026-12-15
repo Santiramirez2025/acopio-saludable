@@ -84,3 +84,18 @@ export function textoViajeCordoba(ahora = new Date()): string {
   const v = proximoViajeCordoba(ahora);
   return `va en el viaje a Córdoba del ${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
 }
+
+/**
+ * 15/12: como textoViajeCordoba, pero con el día que pidió el cliente (días desde hoy, o null). Si ese día no hay
+ * viaje o llega antes del próximo, va el primer viaje real después de ese.
+ */
+export function textoViajeCordobaPedido(ahora = new Date(), pedido: number | null = null): string {
+  if (pedido === null) return textoViajeCordoba(ahora);
+  const v = proximoViajeCordoba(ahora);
+  const ar = new Date(ahora.getTime() - 3 * 3600_000);
+  for (let d = pedido; d <= pedido + 15; d++) {
+    const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
+    if (f.getTime() >= v.fecha.getTime() && hayViajeCordoba(f, ahora)) return `va en el viaje a Córdoba del ${NOMBRE_DIA[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`;
+  }
+  return textoViajeCordoba(ahora);
+}

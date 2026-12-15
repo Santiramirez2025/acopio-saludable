@@ -3,10 +3,11 @@
 // traiga ventas en postventa»).
 //
 // Reglas:
-// 1. Solo salen solos los mensajes que venden: postventa (recompra, promo de la semana, vuelta «cuando cobre»), la
-//    gráfica a quien no compró, la reactivación, el seguimiento de carritos, el regalo de recetas, la caja navideña y
-//    la captación de negocios. El resto (recordatorio a las 3 h, el bot que retoma una charla de Santiago, «ya salió»,
-//    gracias al entregar) queda apagado: lo dispara Santiago con un botón.
+// 1. Solo salen solos los mensajes de postventa y de venta en frío: recompra, promo de la semana, vuelta «cuando
+//    cobre», regalo de recetas, caja navideña y captación de negocios. El resto queda apagado: recordatorio a las 3 h,
+//    el bot que retoma una charla de Santiago, «ya salió», gracias al entregar y, desde el 15/12, los empujones a quien
+//    escribió y no compró (seguimiento «Te lo guardamos», reactivación del anuncio y gráfica del día siguiente):
+//    Santiago, 15/12, después de que siguieran saliendo «Te guardamos tu pedido» con el bot nuevo.
 // 2. «Cuando ya mandamos un mensaje y no nos contestan, ya no mandamos más» (14/12): si después del último mensaje del
 //    cliente ya le salió un automático, no sale ningún otro hasta que vuelva a escribir.
 // 3. Nunca un automático a quien Santiago está atendiendo (charla «persona» o le escribió desde el panel en las
@@ -21,13 +22,13 @@ export const AUTOMATICOS = {
   "rescate-mudas": "El bot retoma a los 20 min una charla que estaba atendiendo Santiago",
   "aviso-despacho": "«Tu pedido ya salió» al marcar Enviado",
   "gracias-entrega": "Gracias + link de referidos al marcar Entregado y pagado",
-  // Prendidos (venden)
-  seguimiento: "Carrito sin cerrar de hace 1 a 6 días (11 h)",
+  seguimiento: "Carrito sin cerrar de hace 1 a 6 días: «Te lo guardamos» (11 h)",
   reactivacion: "Tocó el anuncio y no siguió (9:30)",
+  "grafica-dia": "Gráfica al día siguiente a quien escribió y no compró (11:20 y 18:20)",
+  // Prendidos (postventa y venta en frío)
   recompra: "«¿Te armo la misma?» a los 20–35 días de entregado (10:40)",
   vueltas: "El día que dijo «cuando cobre», «el lunes»… (10:50)",
   "promo-semanal": "Promo de la semana a clientes y leads (11:40)",
-  "grafica-dia": "Gráfica al día siguiente a quien escribió y no compró (11:20 y 18:20)",
   regalo: "Recetario de regalo a quien ya compró (a mano desde el panel)",
   "caja-navidad": "Caja navideña personalizada (a mano desde el panel)",
   organico: "Captación de negocios nuevos (9:05 y 16:05)",
@@ -35,7 +36,15 @@ export const AUTOMATICOS = {
 
 export type Automatico = keyof typeof AUTOMATICOS;
 
-export const APAGADOS_POR_DEFECTO: ReadonlySet<Automatico> = new Set<Automatico>(["recordatorio", "rescate-mudas", "aviso-despacho", "gracias-entrega"]);
+export const APAGADOS_POR_DEFECTO: ReadonlySet<Automatico> = new Set<Automatico>([
+  "recordatorio",
+  "rescate-mudas",
+  "aviso-despacho",
+  "gracias-entrega",
+  "seguimiento",
+  "reactivacion",
+  "grafica-dia",
+]);
 
 function lista(v: string | undefined): Set<string> {
   return new Set((v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));

@@ -101,6 +101,79 @@ export function textoSalidaReparto(ahoraMs: number): string {
 }
 
 /**
+ * 15/12 (revisión de chats): el cierre decía «sale mañana martes en el reparto de las 16» aunque el cliente había
+ * pedido el jueves. Lee los últimos mensajes del CLIENTE y devuelve cuántos días desde hoy pidió («el jueves»,
+ * «pasado mañana», «mañana», «hoy», «el lunes de la semana que viene»), o null si no pidió ninguno. Puro.
+ */
+export function diaPedidoPorCliente(textosCliente: string[], ahoraMs: number): number | null {
+  const suyos = textosCliente.slice(-8).map((t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+  const semanaQueViene = suyos.some((t) => /semana que viene|proxima semana|la otra semana/.test(t));
+  const NOMBRES = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  const hoy = new Date(ahoraMs - AR_MS).getUTCDay();
+  for (let i = suyos.length - 1; i >= 0; i--) {
+    const t = suyos[i];
+    if (/pasado manana/.test(t)) return 2;
+    const m = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(t);
+    if (m) {
+      let salto = (NOMBRES.indexOf(m[1]) - hoy + 7) % 7 || 7;
+      const hastaLunes = (1 - hoy + 7) % 7 || 7;
+      if (semanaQueViene && salto < hastaLunes) salto += 7;
+      return salto;
+    }
+    if (/\bmanana\b/.test(t) && !/\bde manana\b|\bpor la manana\b|\bla manana\b/.test(t)) return 1;
+    if (/\b(para hoy|hoy mismo|hoy lo|hoy me|llega hoy|sale hoy)\b/.test(t)) return 0;
+  }
+  return null;
+}
+
+/** «jueves 17/12». */
+function fechaCorta(ahoraMs: number, salto: number): string {
+  const d = new Date(ahoraMs - AR_MS + salto * 86_400_000);
+  return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+}
+
+/**
+ * Cierre del pedido de la zona con el día que pidió el cliente (15/12). Sin día pedido, el de siempre
+ * (textoSalidaReparto). Con un día posible (hay reparto y no es antes del primero que llega), ese día con su fecha:
+ * «sale el jueves 17/12 en el reparto de las 16». Si pidió un día que no llega o sin reparto (hoy después de las 15,
+ * domingo, feriado), el primero real después de ese, con su fecha, nunca «mañana» suelto.
+ */
+function saltoRepartoPedido(ahoraMs: number, pedido: number): number {
+  const a = avisoReparto(ahoraMs);
+  let primero = 0;
+  if (a.dia !== "hoy") {
+    primero = 1;
+    while (!hayReparto(ahoraMs, primero)) primero++;
+  }
+  let salto = Math.max(pedido, primero);
+  while (!hayReparto(ahoraMs, salto)) salto++;
+  return salto;
+}
+
+/** Para el recibo en imagen (15/12): «Jueves 17/12, desde las 16 h» con el día pedido; null sin día pedido. */
+export function entregaCortaPedida(ahoraMs: number, pedido: number | null): string | null {
+  if (pedido === null) return null;
+  const salto = saltoRepartoPedido(ahoraMs, pedido);
+  if (salto === 0) return "Hoy, desde las 16 h";
+  const f = fechaCorta(ahoraMs, salto);
+  return `${salto === 1 ? "Mañana " : ""}${salto === 1 ? f : f.charAt(0).toUpperCase() + f.slice(1)}, desde las 16 h`;
+}
+
+export function textoSalidaRepartoPedida(ahoraMs: number, pedido: number | null): string {
+  if (pedido === null) return textoSalidaReparto(ahoraMs);
+  const salto = saltoRepartoPedido(ahoraMs, pedido);
+  if (salto === 0) return "si llega antes de las 15, sale hoy en el reparto de las 16";
+  const cuando = salto === 1 ? `mañana ${fechaCorta(ahoraMs, 1)}` : `el ${fechaCorta(ahoraMs, salto)}`;
+  return `sale ${cuando} en el reparto de las 16`;
+}
+
+/** Nota para el vendedor (IA) con el día que pidió el cliente: manda sobre la nota del reparto de hoy (15/12). */
+export function notaDiaPedido(ahoraMs: number, pedido: number | null): string {
+  if (pedido === null) return "";
+  return `(DÍA QUE PIDIÓ EL CLIENTE: pidió que se lo lleven otro día. Si es de Carlos Paz y la zona, ${textoSalidaRepartoPedida(ahoraMs, pedido)}. Usá ese día y no le digas «mañana» ni otro día distinto. Si es de Córdoba Capital, el viaje es de lunes a sábado: decile que se lo llevamos ese día.)`;
+}
+
+/**
  * Plazo de la zona propia para el checkout y el bot (Laura y Nico, 16/11): el plazo guardado por defecto
  * («24 a 48 hs hábiles») contradecía el reparto diario de las 16 que dice la ficha. Si el plazo guardado es el de
  * por defecto (o está vacío), se dice el día real; si Santiago escribió otro en el panel, manda el suyo.

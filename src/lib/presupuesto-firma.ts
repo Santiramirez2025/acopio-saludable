@@ -57,6 +57,8 @@ export async function imagenRecibo(
   lugar: string,
   costoEnvio: number | null,
   ahora = Date.now(),
+  /** 15/12: el día que pidió el cliente («Jueves 17/12, desde las 16 h»); sin esto, el próximo reparto. */
+  entregaPedida: string | null = null,
 ): Promise<{ tipo: "imagen"; url: string; pie: string } | null> {
   const { cotizarCarrito } = await import("./tienda");
   const { leerPedido } = await import("./pedido-enlace");
@@ -78,7 +80,7 @@ export async function imagenRecibo(
     items,
     envio: envioCobrado > 0 ? pesos(envioCobrado) : costoEnvio === 0 ? "Sin cargo" : undefined,
     total: pesos(Number(pedido.total)),
-    entrega: medio === "AL_RECIBIR" ? (cordoba ? "En el viaje a Córdoba" : entregaCorta(ahora)) : "Cuando se acredite el pago",
+    entrega: medio === "AL_RECIBIR" ? (cordoba ? "En el viaje a Córdoba" : entregaPedida ?? entregaCorta(ahora)) : "Cuando se acredite el pago",
     pago: medio === "AL_RECIBIR" ? "Al recibir, efectivo o transferencia" : "Transferencia",
   });
   return url ? { tipo: "imagen", url, pie: `Tu pedido ${numeroPedido(pedido.id)}` } : null;

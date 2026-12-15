@@ -90,8 +90,29 @@ export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string
   if (/^\[Promo semanal\]/.test(ultimoNuestro) && /kit regalo/i.test(ultimoNuestro)) {
     return !/\b(ahora no|no gracias|no, gracias|no me manden|no quiero|no me interesa)\b/i.test(sinAcento(c.texto)) && !/^\s*no\b/i.test(c.texto);
   }
-  // Del anuncio del kit con cualquier primer mensaje («info», «precio», «hola»).
-  return anuncioDelKit(c.anuncio) && !c.historial.some((h) => h.de !== "yo");
+  // Del anuncio del kit con cualquier primer mensaje («info», «precio», «hola»). 15/12: si nombra otro producto
+  // («quiero el trío»), no se le contesta el kit: lo atiende el vendedor con lo que pidió.
+  return anuncioDelKit(c.anuncio) && !c.historial.some((h) => h.de !== "yo") && !nombraOtroProducto(c.texto);
+}
+
+/** El cliente nombra un producto que no es el kit (15/12: el primer mensaje del anuncio contesta lo que pidió). Puro. */
+export function nombraOtroProducto(texto: string): boolean {
+  const t = sinAcento(texto);
+  if (/\bkit\b/.test(t)) return false;
+  return /\btrio\b|\bpan dulce\b|\bcombo\b|\blista de precios\b|\b(por|el) kilo\b|\bmix\b|\bgranola\b|\bdatiles\b/.test(t);
+}
+
+/**
+ * 15/12 (revisión de chats: el primer mensaje del anuncio ignoraba lo que escribió el cliente). Si en el primer
+ * mensaje ya dice a dónde va («soy de Tanti», «a Córdoba capital», «estoy en Rosario») o pregunta qué trae, se le
+ * contesta eso de entrada, sin volver a preguntarle la ciudad. null: la presentación de siempre. Puro.
+ */
+export function primerMensajeKit(texto: string): { zona: ZonaKit | "otra" } | { trae: true } | null {
+  if (texto.length > 160) return null;
+  const t = sinAcento(texto);
+  if (/\bque (trae|viene|incluye|tiene|contiene)\b|\bque hay (en|adentro)\b/.test(t)) return { trae: true };
+  const z = zonaKitDeTexto(texto);
+  return z ? { zona: z } : null;
 }
 
 // ---------- Cuentas y fechas ----------
