@@ -76,6 +76,7 @@ export default async function Hoy() {
         <Link href="/admin/whatsapp" className="btn-whatsapp">💬 Mensajes</Link>
         <Link href="/admin/pedidos" className="btn">📦 Pedidos</Link>
         <Link href="/admin/pedidos/compras" className="btn-sec">🛒 Qué comprar</Link>
+        <Link href="/admin/bot" className="btn-sec">🤖 Probar bot</Link>
       </div>
 
       <details className="tarjeta">

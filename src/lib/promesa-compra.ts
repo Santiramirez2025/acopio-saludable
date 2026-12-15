@@ -14,6 +14,7 @@ const db = async () => (await import("./prisma")).prisma;
 import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { primerNombre } from "./whatsapp-interactivo";
 import { PLANTILLA_PROMO, CUERPO_PROMO, BOTON_SI, BOTON_AHORA_NO, BOTON_NO_PROMOS, PLANTILLA_PROMO_LEADS, CUERPO_PROMO_LEADS } from "./promo-semanal";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const NUNCA = ["5493515642516", "5493516147881"];
@@ -136,6 +137,7 @@ async function enviar(tel: string, nombre: string, compro: boolean, o: ReturnTyp
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return { ok: false, error: "faltan WHATSAPP_TOKEN o WHATSAPP_PHONE_ID" };
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

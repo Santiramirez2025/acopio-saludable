@@ -5,7 +5,8 @@
 // Las rutas se escriben sin «/api/admin». Sin la variable no cambia nada. El límite lo aplica src/middleware.ts.
 // Corre también en Edge (middleware): acá no se puede importar nada de Node.
 
-export type ClaveAgente = { agente: string; sha256: string; leer: string[]; escribir: string[] };
+/** `nunca`: rutas cerradas para esa clave aunque una regla de lectura las cubra (la usa agente-admin.ts). */
+export type ClaveAgente = { agente: string; sha256: string; leer: string[]; escribir: string[]; nunca?: string[] };
 export type Decision = { agente: string; permitido: boolean };
 
 const BASE = "/api/admin";
@@ -47,6 +48,7 @@ export function decidirAgente(claves: ClaveAgente[], hash: string, metodo: strin
   if (!c) return null;
   if (!(pathname === BASE || pathname.startsWith(`${BASE}/`)) || /%|\.\.|\/\/|\\/.test(pathname)) return { agente: c.agente, permitido: false };
   const ruta = pathname.slice(BASE.length).replace(/\/+$/, "") || "/";
+  if (c.nunca?.some((r) => reglaCubre(r, ruta))) return { agente: c.agente, permitido: false };
   const lee = ["GET", "HEAD", "OPTIONS"].includes(metodo.toUpperCase());
   return { agente: c.agente, permitido: (lee ? c.leer : c.escribir).some((r) => reglaCubre(r, ruta)) };
 }

@@ -7,6 +7,7 @@ import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 import { telefonoWa } from "./telefono";
 import { REGALO_TOPE_DEFECTO } from "./regalo-tope";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export { topeRegalo } from "./regalo-tope";
 
@@ -38,6 +39,7 @@ async function plantilla(tel: string, nombre: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return false;
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

@@ -7,13 +7,16 @@ export const DEMORA_MAX_MS = 6000;
 const CORTO = 40; // hasta acá, 2 s
 const LARGO = 400; // desde acá, 6 s
 
-/** Cuánto tardaría una persona en escribir una respuesta de ese largo. */
-export function demoraHumanaMs(largo: number): number {
+/**
+ * Cuánto tardaría una persona en escribir una respuesta de ese largo. El mínimo y el máximo se editan en el panel
+ * (/admin/bot, bot-config-puro.ts); sin nada cargado son 2 y 6 s.
+ */
+export function demoraHumanaMs(largo: number, minMs = DEMORA_MIN_MS, maxMs = DEMORA_MAX_MS): number {
   const x = Math.min(1, Math.max(0, (largo - CORTO) / (LARGO - CORTO)));
-  return Math.round(DEMORA_MIN_MS + x * (DEMORA_MAX_MS - DEMORA_MIN_MS));
+  return Math.round(minMs + x * (maxMs - minMs));
 }
 
 /** Lo que falta esperar antes del primer envío, contando lo que ya pasó desde el «escribiendo…». */
-export function faltaEsperarMs(desdeMs: number, ahoraMs: number, largo: number): number {
-  return Math.max(0, Math.min(DEMORA_MAX_MS, demoraHumanaMs(largo) - Math.max(0, ahoraMs - desdeMs)));
+export function faltaEsperarMs(desdeMs: number, ahoraMs: number, largo: number, minMs = DEMORA_MIN_MS, maxMs = DEMORA_MAX_MS): number {
+  return Math.max(0, Math.min(maxMs, demoraHumanaMs(largo, minMs, maxMs) - Math.max(0, ahoraMs - desdeMs)));
 }

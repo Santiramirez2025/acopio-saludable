@@ -1,6 +1,6 @@
-// Simulador del vendedor de WhatsApp, solo para el administrador.
+// Simulador del vendedor de WhatsApp, solo para el administrador (y el acceso de agente).
 //
-// POST { pasos: [{ texto, toque? }], anuncio?: { titulo, texto }, nombre? }
+// POST { pasos: [{ texto, toque? }], anuncio?: { titulo, texto }, nombre?, historialPrevio? }
 //
 // Corre la charla paso a paso con el mismo código que atiende a los clientes (pensar()), pero
 // sin mandar nada ni guardar nada: devuelve lo que vería la persona, con los botones y la lista.
@@ -8,59 +8,25 @@
 
 import { esAdmin } from "@/lib/admin-acceso";
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { pensar, planCobroLink } from "@/lib/atencion";
-import { leerToque, textoParaPanel } from "@/lib/whatsapp-interactivo";
-import { contextoProspecto } from "@/lib/whatsapp-plantillas";
+import { simularCharla, type PasoSimulado } from "@/lib/simular-charla";
 import type { Turno } from "@/lib/vendedor";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-type Paso = { texto?: unknown; toque?: unknown };
-
 export async function POST(req: Request) {
   if (!(await esAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  let cuerpo: { pasos?: unknown; anuncio?: { titulo?: string; texto?: string } | null; nombre?: string; prospecto?: { rubro?: string; negocio?: string } | null };
+  let cuerpo: { pasos?: unknown; anuncio?: { titulo?: string; texto?: string } | null; nombre?: string; prospecto?: { rubro?: string; negocio?: string } | null; historialPrevio?: unknown };
   try {
     cuerpo = await req.json();
   } catch {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
-  const pasos = (Array.isArray(cuerpo.pasos) ? cuerpo.pasos : []).slice(0, 8) as Paso[];
+  const pasos = (Array.isArray(cuerpo.pasos) ? cuerpo.pasos : []).slice(0, 8) as PasoSimulado[];
   if (!pasos.length) return NextResponse.json({ error: "Faltan pasos" }, { status: 400 });
-
-  const historial: Turno[] = [];
-  let pedido: string | null = null;
-  const salida = [];
-  for (const [i, p] of pasos.entries()) {
-    const texto = String(p.texto ?? "").slice(0, 400);
-    const toque = leerToque(typeof p.toque === "string" ? p.toque : null);
-    const inicio = Date.now();
-    if (toque?.tipo === "pagar") {
-      const salientes = await planCobroLink(toque.camino);
-      salida.push({ entrada: texto || p.toque, cierre: "pagar", salientes, vio: salientes.map(textoParaPanel) });
-      break;
-    }
-    if (toque?.tipo === "transferencia") {
-      salida.push({ entrada: texto || p.toque, cierre: "transferencia", camino: toque.camino, vio: ["[Total con descuento + datos para transferir; la charla pasa a una persona]"] });
-      break;
-    }
-    const r = await pensar({
-      canal: "whatsapp",
-      texto,
-      toque,
-      historial: [...historial],
-      anuncio: i === 0 && cuerpo.anuncio ? { titulo: cuerpo.anuncio.titulo ?? null, texto: cuerpo.anuncio.texto ?? null } : null,
-      nombre: cuerpo.nombre ?? null,
-      negocio: cuerpo.prospecto?.rubro ? contextoProspecto(cuerpo.prospecto.rubro, cuerpo.prospecto.negocio ?? null) : "",
-      pedidoGuardado: pedido,
-    });
-    if (r.guardarPedido) pedido = r.guardarPedido;
-    const vio = r.salientes.map(textoParaPanel);
-    salida.push({ entrada: texto, toque: p.toque ?? null, conIA: r.conIA, ms: Date.now() - inicio, salientes: r.salientes, vio });
-    historial.push({ de: "yo", texto }, { de: "acopio", texto: vio.join("\n") });
-  }
-  return NextResponse.json(salida);
+  const historialPrevio = (Array.isArray(cuerpo.historialPrevio) ? cuerpo.historialPrevio : [])
+    .filter((t): t is Turno => !!t && (t.de === "yo" || t.de === "acopio") && typeof t.texto === "string")
+    .slice(-12)
+    .map((t) => ({ de: t.de, texto: t.texto.slice(0, 600) }));
+  return NextResponse.json(await simularCharla({ pasos, anuncio: cuerpo.anuncio, nombre: cuerpo.nombre, prospecto: cuerpo.prospecto, historialPrevio }));
 }

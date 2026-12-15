@@ -8,6 +8,8 @@
 // Las charlas se guardan en las mismas tablas que WhatsApp. La clave es "fb.<id>" o "ig.<id>":
 // el id que da Meta en estos canales no es un teléfono y no se puede confundir con uno.
 
+import { envioBloqueadoPorAgente } from "./envio-bloqueado";
+
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 export type CanalChat = "whatsapp" | "messenger" | "instagram";
@@ -114,6 +116,8 @@ export function partir(texto: string, tope: number): string[] {
 export async function enviarMeta(clave: string, texto: string): Promise<boolean> {
   const canal = canalDe(clave);
   if (canal === "whatsapp") return false;
+  // El acceso de agente no les escribe a clientes: eso lo manda Santiago.
+  if (await envioBloqueadoPorAgente()) return false;
   const p = await paginaMeta();
   if (!p) return false;
   const id = clave.slice(3);

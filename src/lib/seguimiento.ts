@@ -11,6 +11,7 @@ import { pesos } from "./precios";
 import { numeroPedido } from "./pedido-calculos";
 import { diaDeEntrega } from "./seguimiento-dia";
 import { rechazaContacto } from "./rechaza-contacto";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export const PLANTILLA_SEGUIMIENTO = "acopio_seguimiento_v1";
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -47,6 +48,7 @@ export async function plantillaSeguimiento(tel: string, nombre: string, dia: str
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return false;
   const p = (text: string) => ({ type: "text", text });
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

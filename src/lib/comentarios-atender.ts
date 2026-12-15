@@ -7,6 +7,7 @@ import { combosTienda } from "@/lib/tienda";
 import { ignorar, mensajePrivado, respuestaPublica, tieneIntencion, tipoComentario, type Comentario } from "@/lib/comentarios";
 import { avisarSantiago } from "@/lib/avisos";
 import { ofertaTrioComentario, TRIO_COMENTARIOS } from "@/lib/comentarios-oferta";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
@@ -56,6 +57,7 @@ export async function atenderComentarios(lista: Comentario[]): Promise<void> {
     const of = tipo === "compra" || dm ? await ofertaDelDia() : null;
     if (dm) {
       // Private reply: un solo mensaje al autor del comentario, dentro de los 7 días.
+      await frenarSiEsAgente();
       await post(`${p.id}/messages`, { recipient: { comment_id: c.id }, message: { text: mensajePrivado(of) } }, p.token, "mensaje privado");
     }
     const publica = respuestaPublica(c, dm, of);

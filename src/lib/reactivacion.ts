@@ -7,6 +7,7 @@
 import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 // v2 (29/10): la v1 decía «lo ves y recién ahí pagás», que choca con el cobro anticipado. Hasta que Meta
 // apruebe la v2, los envíos fallan y no sale nada: mejor eso que prometer pago al recibir.
@@ -46,6 +47,7 @@ async function plantilla(tel: string, nombre: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return false;
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
