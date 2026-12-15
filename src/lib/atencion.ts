@@ -23,7 +23,8 @@ import { KIT_REGALO } from "./punto-acopio";
 import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
 import { lineasConPrecioChat } from "./precio-chat";
-import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
+import { enviarSaliente, enviarTexto, marcarLeido, mostrarEscribiendo, paraWhatsapp } from "./whatsapp-cloud";
+import { faltaEsperarMs } from "./demora-humana";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
@@ -106,8 +107,20 @@ export type Entrada = {
 const limpiarSaliente = (m: Saliente): Saliente =>
   m.tipo === "texto" ? { ...m, texto: sinPerfecto(m.texto) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" || m.tipo === "ubicacion" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
 
+// 15/12: desde cuándo ve «escribiendo…» cada charla (en esta misma ejecución). La primera respuesta espera lo que
+// tardaría una persona en escribirla (2 a 6 s, demora-humana.ts) y después se borra: lo que sigue sale seguido.
+const escribiendoDesde = new Map<string, number>();
+async function demoraHumana(clave: string, largo: number): Promise<void> {
+  const desde = escribiendoDesde.get(clave);
+  if (desde === undefined) return;
+  escribiendoDesde.delete(clave);
+  const ms = faltaEsperarMs(desde, Date.now(), largo);
+  if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+}
+
 async function responder(clave: string, texto0: string): Promise<boolean> {
   const texto = sinPerfecto(texto0);
+  await demoraHumana(clave, texto.length);
   const enviado = await enviarPorCanal(clave, texto);
   console.log("chat: envío", { canal: canalDe(clave), de: cola(clave), enviado });
   if (enviado) await registrarSalida(clave, "bot", texto);
@@ -129,7 +142,9 @@ export const responderTexto = responder;
 
 /** Manda una tanda de mensajes de WhatsApp en orden y deja cada uno en el panel. */
 export async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
-  for (const m of salientes0.map(limpiarSaliente)) {
+  const salientes = salientes0.map(limpiarSaliente);
+  await demoraHumana(clave, salientes.map(textoParaPanel).join("\n").length);
+  for (const m of salientes) {
     const enviado = await enviarSaliente(clave, m);
     console.log("chat: envío", { canal: "whatsapp", tipo: m.tipo, de: cola(clave), enviado });
     if (enviado) await registrarSalida(clave, "bot", textoParaPanel(m));
@@ -929,6 +944,10 @@ export async function atender(e: Entrada): Promise<void> {
       return;
     }
   }
+
+  // 15/12 (Santiago): ya es el último mensaje de la ráfaga y le vamos a contestar: ve «escribiendo…» mientras se
+  // piensa, y la respuesta sale como de una persona (2 a 6 s desde acá, según el largo).
+  if (canal === "whatsapp" && (await mostrarEscribiendo(e.idMensaje).catch(() => false))) escribiendoDesde.set(e.clave, Date.now());
 
   // Botones que no necesitan al modelo: cobrar es un paso fijo, no una charla.
   const toque = canal === "whatsapp" ? leerToque(e.toque) : null;

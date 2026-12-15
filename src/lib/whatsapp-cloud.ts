@@ -93,6 +93,15 @@ export async function enviarSaliente(a: string, s: Saliente): Promise<boolean> {
   return enviarTexto(a, comoTexto(s));
 }
 
+/**
+ * 15/12: tilde azul + «escribiendo…» (typing indicator de la Cloud API). Se ve hasta que sale la respuesta o hasta
+ * 25 segundos. Si Meta no lo acepta, queda al menos el leído.
+ */
+export async function mostrarEscribiendo(idMensaje: string): Promise<boolean> {
+  const r = await graph("messages", { messaging_product: "whatsapp", status: "read", message_id: idMensaje, typing_indicator: { type: "text" } }, "escribiendo");
+  return r.ok || marcarLeido(idMensaje);
+}
+
 /** El tilde azul. Barato y hace que no parezca un robot que ignora. Si falla, no importa. */
 export async function marcarLeido(idMensaje: string): Promise<boolean> {
   return (await graph("messages", { messaging_product: "whatsapp", status: "read", message_id: idMensaje }, "marcar leído")).ok;
