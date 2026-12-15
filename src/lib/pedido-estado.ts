@@ -1,5 +1,6 @@
 // Cambiar el estado de un pedido, con todo lo que eso dispara (cobro al recibir, comprobante, aviso de
 // despacho, gracias + referidos). Lo usan el panel (botón) y los agentes (API con clave).
+import { automaticoActivo } from "./automaticos";
 import type { EstadoPedido } from "@prisma/client";
 import { prisma } from "./prisma";
 import { agradecerConReferidos, avisarDespachoWhatsapp } from "./aviso-despacho";
@@ -31,7 +32,7 @@ export async function aplicarEstadoPedido(
     // Ya lo había recibido y recién ahora se registra el pago: ahí van las gracias + referidos.
     if (pedido.estado === "ENTREGADO" && !silencioso) {
       const actual = await prisma.order.findUnique({ where: { id } });
-      if (actual) await agradecerConReferidos(actual).catch((e) => console.error("gracias con referidos falló", e));
+      if (actual && automaticoActivo("gracias-entrega")) await agradecerConReferidos(actual).catch((e) => console.error("gracias con referidos falló", e));
     }
   }
   // Elegir «Pagado» con el pedido ya en marcha registra el pago pero no lo hace retroceder de estado.
@@ -53,7 +54,8 @@ export async function aplicarEstadoPedido(
     await avisarDespachado(id);
     // Por WhatsApp: «ya salió» y cómo paga. Sin referidos: eso va recién con el pedido pagado y entregado.
     const actual = await prisma.order.findUnique({ where: { id } });
-    if (actual) await avisarDespachoWhatsapp(actual).catch((e) => console.error("aviso de despacho por WhatsApp falló", e));
+    // 14/12: «ya salió» ya no sale solo; lo manda Santiago con el botón «Avisar reparto» (acciones.avisarRepartoAMano).
+    if (actual && automaticoActivo("aviso-despacho")) await avisarDespachoWhatsapp(actual).catch((e) => console.error("aviso de despacho por WhatsApp falló", e));
   }
   // En el reparto, a Santiago le llega la próxima parada apenas marca una como entregada.
   if (estado === "ENTREGADO" && pedido.estado !== "ENTREGADO") {
@@ -63,6 +65,6 @@ export async function aplicarEstadoPedido(
   // Pagado y entregado: recién ahí, gracias + referidos.
   if (estado === "ENTREGADO" && pedido.estado !== "ENTREGADO" && !silencioso) {
     const actual = await prisma.order.findUnique({ where: { id } });
-    if (actual) await agradecerConReferidos(actual).catch((e) => console.error("gracias con referidos falló", e));
+    if (actual && automaticoActivo("gracias-entrega")) await agradecerConReferidos(actual).catch((e) => console.error("gracias con referidos falló", e));
   }
 }

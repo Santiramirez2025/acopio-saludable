@@ -1,6 +1,7 @@
 // Lo llama el cron de Vercel cada 15 minutos. La función se protege sola: corre como mucho
 // cada 10 minutos, solo de 9 a 22 y con tope diario de avisos.
 
+import { automaticoActivo } from "@/lib/automaticos";
 import { NextResponse } from "next/server";
 import { cronAutorizado } from "@/lib/cron-acceso";
 import { conRegistro, vigilar } from "@/lib/salud";
@@ -21,7 +22,9 @@ export async function GET(req: Request) {
   if (!cronAutorizado(req)) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const r = await conRegistro("radar", () => correrRadar(), (x) => `${x.revisadas} cuentas, ${x.avisos} avisos${x.motivo ? `, ${x.motivo}` : ""}`);
   // Ninguna charla en manos de una persona queda sin respuesta más de 20 minutos: vuelve al vendedor.
-  const mudas = await conCandado("rescate-mudas", () => rescatarCharlasMudas(), (n) => tomarCandado(n, VENTANA_RESCATE_MIN)).catch((e) => {
+  // 14/12 (Santiago: Gloria de Argüello canceló porque le llegaron mensajes mientras él le escribía): apagado salvo
+  // AUTOMATICOS_PRENDER=rescate-mudas. Una charla que tomó una persona no la retoma el bot.
+  const mudas = !automaticoActivo("rescate-mudas") ? { revisadas: 0, contestadas: 0, apagado: true } : await conCandado("rescate-mudas", () => rescatarCharlasMudas(), (n) => tomarCandado(n, VENTANA_RESCATE_MIN)).catch((e) => {
     console.error("rescate de charlas mudas falló", e);
     return { revisadas: 0, contestadas: 0 };
   });

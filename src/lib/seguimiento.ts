@@ -3,6 +3,7 @@
 // escribir con plantilla, así que sale con acopio_seguimiento_v1 (botones «Sí, agendalo» y «Más adelante»).
 // Al final le llega a Santiago el resumen: a quién se le escribió y qué pedidos siguen sin pagar.
 
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
 import { avisarSantiago } from "./avisos";
 import { primerNombre } from "./whatsapp-interactivo";
@@ -61,6 +62,8 @@ export async function correrSeguimiento(): Promise<{ enviados: string[]; fallido
   const enviados: string[] = [];
   let fallidos = 0;
   for (const c of await candidatos()) {
+    // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
+    if (!automaticoActivo("seguimiento") || (await bloqueoAutomatico(c.telefono))) { continue; }
     const nombre = primerNombre(c.nombre) || "¡hola";
     if (await plantillaSeguimiento(c.telefono, nombre, dia)) {
       const id = `seg.${c.telefono}.${Date.now()}`;

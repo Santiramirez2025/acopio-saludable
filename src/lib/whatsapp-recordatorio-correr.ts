@@ -1,3 +1,4 @@
+import { automaticoActivo } from "./automaticos";
 import { enviarSaliente, cloudActivo } from "./whatsapp-cloud";
 import { textoParaPanel } from "./whatsapp-interactivo";
 import { prisma } from "./prisma";
@@ -55,7 +56,7 @@ type Charla = Parameters<typeof planRecordatorio>[0];
 
 /** Manda los recordatorios que tocan ahora. Sin horario o sin WhatsApp, no hace nada. */
 export async function correrRecordatorios(ahora = new Date()): Promise<{ enHorario: boolean; enviados: number; fallidos: number }> {
-  if (!enHorario(ahora) || !cloudActivo() || process.env.RECORDATORIOS_APAGADOS === "1") return { enHorario: enHorario(ahora), enviados: 0, fallidos: 0 };
+  if (!enHorario(ahora) || !cloudActivo() || process.env.RECORDATORIOS_APAGADOS === "1" || !automaticoActivo("recordatorio")) return { enHorario: enHorario(ahora), enviados: 0, fallidos: 0 };
   let enviados = 0;
   let fallidos = 0;
   const lista = await pendientes();

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { pesos } from "@/lib/precios";
 import { ESTADOS, MARGEN_FLACO_PCT, linkWhatsapp, margenNeto, nombreEstado, numeroPedido } from "@/lib/pedidos";
-import { avisarCincoMinutos, borrarPedido, cambiarEstadoPedido, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
+import { avisarCincoMinutos, avisarRepartoAMano, borrarPedido, cambiarEstadoPedido, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
 import { telefonoWa } from "@/lib/telefono";
 import { leerConfig } from "@/lib/config";
 import { linkSeguimiento } from "@/lib/envios/seguimiento";
@@ -36,6 +36,12 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
         return (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {tel && <Link href={`/admin/whatsapp?c=${tel}`} className={`${boton} bg-[#25D366] text-white`}>💬 Abrir chat</Link>}
+            {tel && abierto && (
+              <form action={avisarRepartoAMano} className="contents">
+                <input type="hidden" name="id" value={pedido.id} />
+                <button className={`${boton} bg-acopio-900 text-white`}>📣 Avisar reparto</button>
+              </form>
+            )}
             {tel && abierto && (
               <form action={avisarCincoMinutos} className="contents">
                 <input type="hidden" name="id" value={pedido.id} />

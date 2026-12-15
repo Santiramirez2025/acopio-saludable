@@ -8,7 +8,7 @@
 // El envío se saltea a quien ya se le escribió y a quien pidió no recibir más. Con
 // { forzar: true } se puede repetir a propósito (por ejemplo, la prueba a tu propio número).
 
-import { esAdmin } from "@/lib/admin-acceso";
+import { esAdmin, esSesionAdmin } from "@/lib/admin-acceso";
 import { NextResponse } from "next/server";
 import { crearPlantillaAviso } from "@/lib/avisos";
 import { crearPlantillaComprobante } from "@/lib/comprobante-envio";
@@ -33,6 +33,7 @@ import { borrarPlantilla, crearPlantillas, enviarProspecto, estadoPlantillas, ty
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+const AVISOS_SOLO_SANTIAGO = new Set(["reparto", "viaje-cordoba", "reprogramar"]);
 const TOPE = 60; // por llamada: entra en el tiempo de una función y se ve el resultado tanda por tanda
 
 export async function GET() {
@@ -49,6 +50,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
 
+  // 14/12 (Santiago: «no mandemos más automático… yo tener un botón para avisar reparto»): los avisos de reparto,
+  // de viaje a Córdoba y de reprogramar los manda solo Santiago desde el panel, nunca un agente con la clave.
+  if (AVISOS_SOLO_SANTIAGO.has(String(cuerpo.accion)) && !(await esSesionAdmin())) {
+    return NextResponse.json({ error: "Los avisos de reparto los manda Santiago con el botón del panel, no un agente." }, { status: 403 });
+  }
   if (cuerpo.accion === "plantillas") return NextResponse.json(await crearPlantillas(typeof (cuerpo as { solo?: unknown }).solo === "string" ? (cuerpo as { solo: string }).solo : undefined));
   if (cuerpo.accion === "plantilla-proveedor") return NextResponse.json(await crearPlantillaProveedor());
   if (cuerpo.accion === "proveedor") {

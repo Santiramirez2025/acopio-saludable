@@ -8,6 +8,7 @@
 //
 // A quién: todos los que recibieron un pedido, menos los que tienen uno en curso, los que recibieron hoy o ayer,
 // los bloqueados, los dados de baja y los que pidieron «No me manden promos». Una sola vez por cliente.
+import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { primerNombre } from "./whatsapp-interactivo";
 import { pesos } from "./precios";
 import { fechaLarga } from "./presupuesto-imagen";
@@ -211,6 +212,8 @@ export async function correrCajas(opts: { simular?: boolean; solo?: string; nomb
   const prisma = await db();
   const resultados: ResultadoCaja[] = [];
   for (const f of tramo) {
+    // 14/12: el mismo freno que todos los automáticos (salvo la prueba a un número con «solo»).
+    if (!opts.simular && !opts.solo && (!automaticoActivo("caja-navidad") || (await bloqueoAutomatico(f.telefono)))) continue;
     const c = await armarCaja(opts.solo ? { ...f, telefono: f.telefono } : f).catch(() => null);
     if (!c) {
       resultados.push({ telefono: f.telefono, nombre: f.nombre ?? "", ciudad: f.ciudad ?? "", caja: "", precio: 0, lista: 0, total: 0, placa: null, error: "no se pudo armar" });
