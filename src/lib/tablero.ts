@@ -31,31 +31,39 @@ export function leerNotas(notas: string | null | undefined) {
   return { horario, referencia, resto };
 }
 
-/** Qué día va el pedido según su horario, como lo lee la hoja de Reparto: un día con nombre, «hoy», o "" (próximo reparto). */
+/** Qué día va según un texto: el primer día que nombra (por posición, no por orden de la semana), «hoy», o "".
+ *  Un rango («de lunes a sábado») no es un día. */
 export function diaDeHorario(horario: string, hoy: string): string {
   const t = sinTildes(horario);
-  const d = DIAS.find((x) => t.includes(sinTildes(x)));
-  if (d) return d;
+  const nombres = DIAS.map(sinTildes).join("|");
+  if (new RegExp(`\\bde (${nombres}) a (${nombres})\\b`).test(t)) return "";
+  const m = t.match(new RegExp(`\\b(${nombres})\\b`));
+  if (m) return DIAS[DIAS.map(sinTildes).indexOf(m[1])];
   if (/\bhoy\b/.test(t)) return hoy;
   return "";
 }
 
-/** El número de día que trae el horario («martes 22», «16/12»), o null si no trae ninguno. */
-export function diaDelMes(horario: string): number | null {
-  const t = sinTildes(horario);
+/** El número de día que trae el texto («martes 22», «16/12»), o null si no trae ninguno. */
+export function diaDelMes(texto: string): number | null {
+  const t = sinTildes(texto);
   const m = t.match(/\b(\d{1,2})\/(\d{1,2})\b/) ?? t.match(new RegExp(`\\b(?:${DIAS.map(sinTildes).join("|")})\\s+(\\d{1,2})\\b`));
   const d = m ? Number(m[1]) : NaN;
   return d >= 1 && d <= 31 ? d : null;
 }
 
-/** En qué lista del reparto va: hoy, mañana, otro día o sin día (próximo reparto). Una fecha manda sobre el nombre del día. */
-export function grupoReparto(horario: string, ahora: Date): "hoy" | "manana" | "otro" | "sin-dia" {
+/** En qué lista del reparto va: hoy, mañana, otro día o sin día. Primero el horario y, si no dice nada, toda la nota
+ *  (hay pedidos con «Martes 15/12, a la tarde» al final de la nota, sin «Horario:»). Una fecha manda sobre el nombre. */
+export function grupoReparto(horario: string, ahora: Date, notas = ""): "hoy" | "manana" | "otro" | "sin-dia" {
   const ar = (desfase: number) => new Date(ahora.getTime() - 3 * 3_600_000 + desfase * 86_400_000).getUTCDate();
-  const num = diaDelMes(horario);
-  if (num !== null) return num === ar(0) ? "hoy" : num === ar(1) ? "manana" : "otro";
-  const dia = diaDeHorario(horario, diaAR(ahora));
-  if (!dia) return "sin-dia";
-  return dia === diaAR(ahora) ? "hoy" : dia === diaAR(ahora, 1) ? "manana" : "otro";
+  const hoy = diaAR(ahora);
+  for (const texto of [horario, notas]) {
+    if (!texto) continue;
+    const num = diaDelMes(texto);
+    if (num !== null) return num === ar(0) ? "hoy" : num === ar(1) ? "manana" : "otro";
+    const dia = diaDeHorario(texto, hoy);
+    if (dia) return dia === hoy ? "hoy" : dia === diaAR(ahora, 1) ? "manana" : "otro";
+  }
+  return "sin-dia";
 }
 
 type Msg = { de: string; texto: string; fecha: Date | string };
