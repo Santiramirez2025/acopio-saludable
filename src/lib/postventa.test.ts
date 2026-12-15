@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ofertaPostventa, textoPostventa, esPostventa, VENTANA_POSTVENTA } from "./postventa-reglas";
+import { ofertaPostventa, textoPostventa, esPostventa, VENTANA_POSTVENTA, puedeSalirPostventa } from "./postventa-reglas";
 import { automaticoActivo, motivoBloqueo, PREFIJOS_AUTOMATICOS } from "./automaticos";
 
 const mix = { codigo: "LG-MIX", producto: "Mix Clásico con cajú", presentacion: "x 1 kg", cantidad: 1, comboSlug: null };
@@ -9,10 +9,14 @@ const regalo = { codigo: "k", producto: "Kit Regalo", presentacion: "", cantidad
 const dic15 = Date.parse("2026-12-15T15:00:00-03:00");
 const ene10 = Date.parse("2027-01-10T15:00:00-03:00");
 
-test("postventa viene apagada de fábrica y se prende solo por variable", () => {
-  assert.equal(automaticoActivo("postventa", {}), false);
-  assert.equal(automaticoActivo("postventa", { AUTOMATICOS_PRENDER: "postventa" }), true);
-  assert.equal(automaticoActivo("postventa", { AUTOMATICOS_PRENDER: "postventa", AUTOMATICOS_APAGAR: "todos" }), false);
+test("postventa prendida con el sí de Santiago, pero solo sale con la plantilla aprobada por Meta", () => {
+  assert.equal(automaticoActivo("postventa", {}), true);
+  assert.equal(automaticoActivo("postventa", { AUTOMATICOS_APAGAR: "postventa" }), false);
+  assert.equal(automaticoActivo("postventa", { AUTOMATICOS_APAGAR: "todos" }), false);
+  assert.equal(puedeSalirPostventa(true, "APPROVED"), true);
+  assert.equal(puedeSalirPostventa(true, "PENDING"), false);
+  assert.equal(puedeSalirPostventa(true, null), false);
+  assert.equal(puedeSalirPostventa(false, "APPROVED"), false);
 });
 
 test("la pregunta de postventa cuenta como automático: si no contesta, no sale otro", () => {

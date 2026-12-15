@@ -26,7 +26,7 @@ export const AUTOMATICOS = {
   reactivacion: "Tocó el anuncio y no siguió (9:30)",
   "grafica-dia": "Gráfica al día siguiente a quien escribió y no compró (11:20 y 18:20)",
   // Prendidos (postventa y venta en frío)
-  postventa: "Pregunta para romper el hielo a los 3–10 días de entregado y, si contesta, la oferta que corresponde (11:10). Apagada hasta el sí de Santiago",
+  postventa: "Pregunta para romper el hielo a los 3–10 días de entregado y, si contesta, la oferta que corresponde (11:10). Prendida con el sí de Santiago del 15/12: sale solo cuando Meta aprobó la plantilla",
   recompra: "«¿Te armo la misma?» a los 20–35 días de entregado (10:40)",
   vueltas: "El día que dijo «cuando cobre», «el lunes»… (10:50)",
   "promo-semanal": "Promo de la semana a clientes y leads (11:40)",
@@ -45,7 +45,6 @@ export const APAGADOS_POR_DEFECTO: ReadonlySet<Automatico> = new Set<Automatico>
   "seguimiento",
   "reactivacion",
   "grafica-dia",
-  "postventa",
 ]);
 
 function lista(v: string | undefined): Set<string> {

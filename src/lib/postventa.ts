@@ -1,7 +1,7 @@
 // Postventa: la pregunta para romper el hielo a los 3–10 días de entregado (ver postventa-reglas.ts).
-// Sale una sola vez por pedido, con plantilla (pasaron más de 24 h), solo si el automático «postventa» está prendido
-// (de fábrica viene APAGADO: se prende con AUTOMATICOS_PRENDER=postventa cuando Santiago dé el sí y Meta apruebe la
-// plantilla) y pasando por bloqueoAutomatico (nunca a quien no contestó el último automático, a quien atiende
+// Sale una sola vez por pedido, con plantilla (pasaron más de 24 h). Santiago dio el sí el 15/12 («Sí, hacé todo»):
+// viene prendida, pero cada corrida primero le pregunta a Meta si la plantilla está APROBADA y, si no, no manda nada.
+// Se apaga con AUTOMATICOS_APAGAR=postventa. Pasa por bloqueoAutomatico (nunca a quien no contestó el último automático, a quien atiende
 // Santiago, a quien tiene un pedido sin entregar ni a quien está charlando).
 
 import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
@@ -9,7 +9,7 @@ import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 import { numeroPedido } from "./pedido-calculos";
 import { resumenPedido, type ItemRecompra } from "./recompra-reglas";
-import { PLANTILLA_POSTVENTA, CUERPO_POSTVENTA, BOTON_BIEN, BOTON_MAL, BOTON_REPETIR, VENTANA_POSTVENTA, textoPostventa } from "./postventa-reglas";
+import { puedeSalirPostventa, PLANTILLA_POSTVENTA, CUERPO_POSTVENTA, BOTON_BIEN, BOTON_MAL, BOTON_REPETIR, VENTANA_POSTVENTA, textoPostventa } from "./postventa-reglas";
 import { telefonoWa } from "./telefono";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -31,6 +31,20 @@ async function candidatos(): Promise<Candidato[]> {
     LIMIT ${TOPE}`;
 }
 
+/** Estado de la plantilla en Meta (APPROVED, PENDING, REJECTED…), o null si no se pudo saber. */
+export async function estadoPlantillaPostventa(): Promise<string | null> {
+  const token = process.env.WHATSAPP_TOKEN;
+  const waba = process.env.WHATSAPP_WABA_ID;
+  if (!token || !waba) return null;
+  const res = await fetch(`${GRAPH}/${waba}/message_templates?name=${PLANTILLA_POSTVENTA}&fields=name,status`, {
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const j = (await res.json().catch(() => null)) as { data?: { name: string; status: string }[] } | null;
+  return j?.data?.find((t) => t.name === PLANTILLA_POSTVENTA)?.status ?? null;
+}
+
 async function plantilla(tel: string, nombre: string, resumen: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
@@ -47,13 +61,14 @@ async function plantilla(tel: string, nombre: string, resumen: string): Promise<
 }
 
 /** Con simular, dice a quién le saldría sin mandar nada. */
-export async function correrPostventa(opts: { simular?: boolean } = {}): Promise<{ enviados: string[]; saldrian: string[]; salteados: string[]; fallidos: number; prendido: boolean }> {
+export async function correrPostventa(opts: { simular?: boolean } = {}): Promise<{ enviados: string[]; saldrian: string[]; salteados: string[]; fallidos: number; prendido: boolean; plantilla: string | null }> {
   const prendido = automaticoActivo("postventa");
+  const estado = await estadoPlantillaPostventa();
   const enviados: string[] = [];
   const saldrian: string[] = [];
   const salteados: string[] = [];
   let fallidos = 0;
-  if (!prendido && !opts.simular) return { enviados, saldrian, salteados, fallidos, prendido };
+  if (!opts.simular && !puedeSalirPostventa(prendido, estado)) return { enviados, saldrian, salteados, fallidos, prendido, plantilla: estado };
   for (const o of await candidatos()) {
     const tel = telefonoWa(o.telefono);
     if (!tel) { fallidos++; continue; }
@@ -74,7 +89,7 @@ export async function correrPostventa(opts: { simular?: boolean } = {}): Promise
     } else fallidos++;
     await new Promise((r) => setTimeout(r, 500));
   }
-  return { enviados, saldrian, salteados, fallidos, prendido };
+  return { enviados, saldrian, salteados, fallidos, prendido, plantilla: estado };
 }
 
 /** Cuántos contestaron y cuántos compraron en los 10 días siguientes (lo lee la rutina de mejora diaria). */
