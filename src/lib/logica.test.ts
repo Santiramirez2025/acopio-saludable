@@ -1210,7 +1210,7 @@ test("imágenes oportunas: el primer «precios por kilo» va con la imagen del m
 
 import { mensajeDespacho, mensajesGracias } from "./despacho-texto";
 
-test("despacho sin referidos; gracias corto con la foto", () => {
+test("despacho sin referidos; gracias corto con el súper y sin el 5% (15/12)", () => {
   const base = { id: 17, nombre: "Lidia Charra", medioPago: "AL_RECIBIR" as const, pagadoAt: null, total: 15400 as unknown as never, token: "abc123" };
   const d = mensajeDespacho(base);
   assert.match(d, /Hola Lidia! 😊 Tu pedido AS-00017 va en el reparto de hoy a la tarde, desde las 16/);
@@ -1218,10 +1218,10 @@ test("despacho sin referidos; gracias corto con la foto", () => {
   assert.doesNotMatch(d, /5%|recomend/i);
   const [g] = mensajesGracias(base, "https://www.acopiosaludable.com");
   assert.match(g, /Gracias, Lidia/);
-  assert.match(g, /foto/); // 25/11: foto y etiqueta, no más link de referidos
-  assert.match(g, /@acopio\.saludable/);
-  assert.doesNotMatch(g, /ref=amigo|recomend/i);
-  assert.ok(g.length < 170);
+  assert.match(g, /como en un súper/); // 15/12 (Santiago): explica el súper por WhatsApp
+  assert.match(g, /Ver las góndolas/);
+  assert.doesNotMatch(g, /5%|foto|etiquet|ref=amigo|recomend/i);
+  assert.ok(g.length < 200);
 });
 
 test("precios redondos: $35.227 se vende como $35.000", async () => {
