@@ -3,7 +3,7 @@
 // aprobación (los cambios grandes no se aplican solos: el 15/12 el coco en cubos había subido +101% y la
 // lista mayorista seguía calculando con el costo viejo). Santiago 15/12: «esa lista alguien la tiene que
 // controlar... se tiene que actualizar diariamente».
-import { precioMayorista, PISO_MAYORISTA_SOBRE_COSTO } from "@/lib/mayorista-precios";
+import { preciosMayoristas, PISO_MAYORISTA_SOBRE_COSTO } from "@/lib/mayorista-precios";
 
 export const CATEGORIAS_MAYORISTA = ["Frutos secos y mix", "Frutas desecadas", "Semillas y granos", "Cereales y granolas", "Harinas y Féculas", "Legumbres", "Especias", "Repostería"];
 
@@ -26,8 +26,9 @@ export function revisarMayorista(filas: FilaMayorista[]): ProblemaMayorista[] {
   const out: ProblemaMayorista[] = [];
   for (const f of filas) {
     if (!(f.precio > 0) || !(f.costoReal > 0)) continue;
-    const a = precioMayorista(f.precio, f.costoReal, f.producto, 10).precio;
-    const b = precioMayorista(f.precio, f.costoReal, f.producto, 15).precio;
+    const pm = preciosMayoristas(f.precio, f.costoReal, f.producto, f.presentacion);
+    const a = pm.desde5.precio;
+    const b = pm.desde10.precio;
     const m10 = margen(a, f.costoReal);
     const m15 = margen(b, f.costoReal);
     const nombre = `${f.producto} ${f.presentacion}`.trim();
