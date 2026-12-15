@@ -53,6 +53,27 @@ export function esReclamo(texto: string): boolean {
   return /\b(que paso (con|que)|no (me )?(llego|llegaron|vino|vinieron|trajeron|trajo|lo trajeron|aparecio)|nunca (llego|vino)|sigo esperando|estoy esperando (el|mi)|todavia no (llego|vino|me)|me dejaron plantad|reclamo|estafa|me cobraron (de mas|mal|dos veces)|mal estado|vencid|rancio|podrid|con bichos|gusano|no es lo que (pedi|compre)|me mandaron (mal|otra cosa)|falta(ba)? (un|una|el|la) |una verguenza|que desastre|pesimo|malisim|nadie (me )?contesta|no me contestan)/.test(t);
 }
 
+/**
+ * Reclamo que pasa a una persona (15/12, revisión de chats: a Luis Carlos, «qué pasó que no trajeron el pedido», la IA
+ * le mandó un video y le repitió que llegaba ese día). Más estricto que esReclamo: no cuenta «falta un…» suelto, ni
+ * «no llego con la plata», ni «todavía no me decidí». Puro.
+ */
+export function esReclamoParaPersona(texto: string): boolean {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ");
+  if (/\bno (me )?(llego|llegamos|alcanza|alcanzo)\b[^.?!]{0,25}\b(monto|plata|precio|presupuesto|dinero|pagar|tanto|bolsillo)\b/.test(t)) return false;
+  return (
+    /\bque paso (con|que)\b[^.?!]{0,40}\b(pedido|cadete|envio|repartidor|no)\b/.test(t) ||
+    /\bno (me )?(lo |la )?(llego|llegaron|vino|vinieron|trajeron|trajo|aparecio|aparecieron|entregaron)\b[^.?!]{0,20}\b(pedido|cadete|repartidor|nadie|nada|el kit|la caja|mi compra)\b/.test(t) ||
+    /\bno (me )?(lo |la )?(trajeron|entregaron)\b/.test(t) ||
+    /\bnunca (me )?(llego|vino|trajeron|aparecio)\b|\bme dejaron plantad|\btodavia no (me )?(llego|llegaron|vino|trajeron)\b/.test(t) ||
+    /\b(un|hacer el|hacer un|quiero hacer un|tengo un) reclamo\b|\bquiero reclamar\b|\bestafa|\bme cobraron (de mas|mal|dos veces)\b|\bno es lo que (pedi|compre)\b|\bme mandaron (mal|otra cosa)\b/.test(t) ||
+    /\buna verguenza\b|\bque desastre\b|\bpesim[oa]\b|\bmalisim[oa]\b|\bnadie (me )?contesta|\bno me contestan\b/.test(t)
+  );
+}
+
+/** Lo que se le contesta a un reclamo: corto, sin fotos, sin videos y sin prometer día (15/12). */
+export const textoReclamoPersona = (nombre: string | null) => `Uy, perdón${nombre ? `, ${nombre}` : ""} 🙏 Ya lo estoy viendo con el equipo y te escribimos por acá.`;
+
 /** Saca fotos y videos si el cliente reclama; el texto queda. Si solo había media, no se saca nada (algo tiene que salir). */
 export function sinMediaSiReclama(salientes: Saliente[], cliente: string): Saliente[] {
   if (!esReclamo(cliente)) return salientes;

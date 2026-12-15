@@ -9,7 +9,7 @@ import { diaElegidoKit } from "./kit-chat";
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordoba } from "./cordoba-viaje";
+import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordobaPedido } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -33,9 +33,9 @@ import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
-import { espejarLargo, juntarListaConRespuesta, sinMediaSiReclama } from "./espejo";
+import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
-import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
+import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
@@ -71,7 +71,7 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { sinPerfecto } from "./sin-perfecto";
-import { horaSalidaPactada, textoSalidaReparto } from "./salida-reparto";
+import { diaPedidoPorCliente, entregaCortaPedida, horaSalidaPactada, textoSalidaRepartoPedida } from "./salida-reparto";
 import { montoPagandoAntes, montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
 
 const SALUD =
@@ -245,6 +245,10 @@ function cierreAlRecibirPorZona(
   const barrio = barrioPagoAntes([texto, ...hist.filter((h) => h.de === "yo").map((h) => h.texto)].join(" \n "));
   return { permite: !barrio, capital: true };
 }
+/** Lo último que escribió el cliente (para leer el día que pidió). Si la base falla, nada: queda el día de siempre. */
+async function textosDelCliente(clave: string): Promise<string[]> {
+  return (await historialDe(clave, 12).catch(() => [])).filter((h) => h.de === "yo").map((h) => h.texto);
+}
 const esCapital = (lugar: string | null | undefined) => Boolean(lugar) && zonaDeLugar(String(lugar), null)?.tipo === "capital";
 
 async function cerrarVenta(
@@ -293,15 +297,18 @@ async function cerrarVenta(
   const ahorroAntes = antes ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(antes)}: decime y te paso el alias` : "";
   // 2/12: Córdoba Capital no sale en el reparto de las 16: va en el viaje a Córdoba (martes y viernes). No se le promete
   // el envío de $6.000 por transferir: el pedido ya quedó con $9.000 y el alias cobraría ese total (no otro número).
-  const viajeCba = medio === "AL_RECIBIR" && envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordoba(new Date()) : null;
+  // 15/12: el día que pidió el cliente manda sobre «mañana» (antes decía «sale mañana martes» aunque pidió el jueves).
+  const pidio = diaPedidoPorCliente(await textosDelCliente(clave), Date.now());
+  const viajeCba = medio === "AL_RECIBIR" && envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : null;
   const ahorroCba = "";
   // Ya pasó la dirección: no se le vuelve a pedir nada. Se confirma y listo.
-  if (direccion) await completarEntrega(pedido.id, { direccion });
+  const diaParaElCadete = viajeCba ?? textoSalidaRepartoPedida(Date.now(), pidio);
+  if (direccion) await completarEntrega(pedido.id, pidio !== null ? { direccion, horario: `Pidió el día: ${diaParaElCadete}` } : { direccion });
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"
-          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordoba(new Date()) : "sale en el próximo reparto"} 🙌`
-          : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${viajeCba ?? textoSalidaReparto(Date.now())} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
+          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : pidio !== null ? textoSalidaRepartoPedida(Date.now(), pidio) : "sale en el próximo reparto"} 🙌`
+          : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${diaParaElCadete} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
         medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto.",
       ]
     : medio === "TRANSFERENCIA"
@@ -316,7 +323,7 @@ async function cerrarVenta(
         ];
   // 30/11 (Santiago): la venta cerrada sale también como recibo en imagen, con fecha, entrega y pago. Nada con dátiles
   // mientras faltan (la foto después no serviría).
-  const recibo = await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null).catch(() => null);
+  const recibo = await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null);
   await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
@@ -558,11 +565,30 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
     // Un carrito viejo de otra cosa ya no corre: Olga (4/12) preguntó por el kit y a la hora le llegó el recordatorio
     // de un Trío que había dejado antes.
     if ((await pedidoGuardado(e.clave))?.startsWith("/carrito")) await guardarPedido(e.clave, null);
+    // 15/12: si en el primer mensaje ya dijo a dónde va o preguntó qué trae, se le contesta eso (foto + respuesta).
+    const primero = primerMensajeKit(texto);
+    if (primero && "trae" in primero) {
+      await responderWhatsapp(e.clave, [planPresentaKit(nombre, texto)[0], ...planTraeKit(null)]);
+      return true;
+    }
+    if (primero && primero.zona !== "otra") {
+      await responderWhatsapp(e.clave, planPresupuestoKit(primero.zona, Date.now(), texto, elegido));
+      return true;
+    }
+    if (primero && primero.zona === "otra") {
+      const provincia = provinciaCorreoKit(texto);
+      if (provincia) {
+        const correo = (await cotizarEnvioChat(texto, provincia, KIT_REGALO.precio, 12).catch(() => null))?.costo ?? null;
+        await responderWhatsapp(e.clave, planOtraCiudadKit(provincia, correo));
+        return true;
+      }
+    }
     await responderWhatsapp(e.clave, planPresentaKit(nombre, texto));
     return true;
   }
   // De acá para abajo, solo charlas donde el kit ya se presentó y todavía no hay pedido.
-  const presentado = historial.some((h) => h.de === "acopio" && h.texto.includes(MARCA_PRESENTACION));
+  // 15/12: también cuenta si de entrada le mandamos el presupuesto o lo que trae (primerMensajeKit).
+  const presentado = historial.some((h) => h.de === "acopio" && (h.texto.includes(MARCA_PRESENTACION) || /^Kit Regalo: \$|El Kit Regalo trae:/m.test(h.texto)));
   if (!presentado || (await kitAbierto(e.clave).catch(() => null))) return false;
   const ultimoNuestro = [...historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
   // Le preguntamos a dónde y lo escribió en vez de tocar el botón («soy de Tanti», «Córdoba capital», «de Rosario»).
@@ -1056,7 +1082,7 @@ export async function atender(e: Entrada): Promise<void> {
             ? textoTransferirAlRecibir({ quien, monto: pesos(monto), pedido: nro })
             : que === "datos_sin_apuro"
               ? textoDatosSinApuro({ quien, monto: pesos(monto), pedido: nro, datos: cfg.transferenciaDatos })
-              : `¡Dale${quien}! Son ${pesos(monto)} por transferencia (pedido ${nro}).\n\n${cfg.transferenciaDatos}\n\nMandame el comprobante por acá y ${hablaDeFueraDeZona(orden.ciudad ?? "") ? "te aviso cuando sale" : textoSalidaReparto(Date.now())} 🙌`,
+              : `¡Dale${quien}! Son ${pesos(monto)} por transferencia (pedido ${nro}).\n\n${cfg.transferenciaDatos}\n\nMandame el comprobante por acá y ${hablaDeFueraDeZona(orden.ciudad ?? "") ? "te aviso cuando sale" : textoSalidaRepartoPedida(Date.now(), diaPedidoPorCliente(await textosDelCliente(e.clave), Date.now()))} 🙌`,
         );
         return;
       }
@@ -1166,7 +1192,7 @@ export async function atender(e: Entrada): Promise<void> {
     await avisarSantiago(
       p.reclamo ? "Reclamo de un cliente" : "Charla para vos",
       p.reclamo
-        ? `⚠️ ${e.nombre ?? "Alguien"} (${e.clave}) ya recibió su pedido y reclama. El bot no le vende ni le explica: le dijo que lo ves con el equipo y le escribís hoy.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
+        ? `⚠️ ${e.nombre ?? "Alguien"} (${e.clave}) reclama. El bot no le vende, no le explica y no le promete día: le dijo que lo ven con el equipo y le escriben por acá. La charla quedó en tus manos.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
         : `💬 ${e.nombre ?? "Alguien"} (${e.clave}) quiere hablar con una persona.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
     );
     return;
@@ -1260,6 +1286,12 @@ export async function pensar(c: {
     const texto = `¡Dale${pn ? `, ${pn}` : ""}! Cuando quieras, nos escribís por acá 💚`;
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
   }
+  // 15/12 (Luis Carlos, «qué pasó que no trajeron el pedido»): reclamo por la entrega o la atención → una persona.
+  // Texto corto y fijo: sin fotos, sin videos, sin prometer día; avisa a Santiago en el panel.
+  if (!c.toque && c.canal === "whatsapp" && esReclamoParaPersona([...rafaga, c.texto].join(" \n "))) {
+    const texto = textoReclamoPersona(primerNombre(c.nombre));
+    return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
+  }
   if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
     const pn = primerNombre(c.nombre);
     const texto = `¡Perdón por la espera${pn ? `, ${pn}` : ""}! Ya le aviso al cadete y te escribimos enseguida por acá 🙏`;
@@ -1338,9 +1370,10 @@ export async function pensar(c: {
               ? ` Es el anuncio del Trío: combo slug ${TRIO_SLUG} «${trioDelAnuncio.nombre}», a $24.000. Ofrecé ESE combo (no el Kit Regalo ni otro).`
               : ""
       } Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio. Si no pregunta nada concreto, arrancá por el anuncio: qué trae y por qué conviene, y ofrecé dejárselo listo.${
-        // 13/12 (campaña en Córdoba): el número es de Córdoba (351) y todavía no dijo de dónde es. Se le da el precio a la
+        // 13/12 (campaña en Córdoba): el número es de Córdoba (351) y todavía no dijo de dónde es. 15/12: si en el primer
+        // mensaje ya dijo su ciudad, se le contesta para esa ciudad (no el precio de Capital). Se le da el precio a la
         // puerta de entrada, como en el anuncio que más vendió («3 kilos a tu casa: $34.900»), sin dar por hecho dónde vive.
-        trioDelAnuncio && c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo")
+        trioDelAnuncio && c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo") && !zonaDeLugar(c.texto, null)
           ? ` Su número es de Córdoba (351): en ESTE mensaje decí el precio a la puerta, «$34.900 con envío a tu casa en Córdoba, ${detalleEnvioCordoba("Córdoba Capital").replace(/^Envío a Córdoba Capital \$10\.900\. Te lo llevamos /, "te lo llevamos ").replace(/ y lo pagás cuando te llega\.$/, "")}, y lo pagás cuando te llega», y preguntá si es para Córdoba Capital con OPCIONES: Córdoba Capital | Otra ciudad. No des por hecho que vive en Capital.`
           : ""
       }</anuncio>\n\n`

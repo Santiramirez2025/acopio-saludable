@@ -21,7 +21,7 @@ import { claves, palabrasDeRespaldo } from "./lista-palabras";
 import { bloqueLeccionesVendedor } from "./organico";
 import { bloqueTemporada } from "./temporada";
 import { leerConfig } from "./config";
-import { notaPedidoEnCamino, notaRepartoDeHoy, notaViajeCordoba, plazoZonaPropia, proximoRepartoTrasHoy } from "./salida-reparto";
+import { diaPedidoPorCliente, notaDiaPedido, notaPedidoEnCamino, notaRepartoDeHoy, notaViajeCordoba, plazoZonaPropia, proximoRepartoTrasHoy } from "./salida-reparto";
 import { prisma } from "./prisma";
 import { SALUDO_GENERAL } from "./whatsapp-saludo";
 import { catalogo, comboPedidoAgotado, hallarCombos, hallarProductos, hallarSinStock } from "./asistente-catalogo";
@@ -896,6 +896,9 @@ export async function responderComoVendedor(
   {
     const ultimo = mensajes[mensajes.length - 1];
     ultimo.content = `${notaRepartoDeHoy(Date.now())}\n${notaViajeCordoba(Date.now())}\n\n${ultimo.content}`;
+    // 15/12: si el cliente pidió un día («el jueves»), ese día manda sobre «mañana».
+    const diaPedido = notaDiaPedido(Date.now(), diaPedidoPorCliente([...historial.filter((t) => t.de === "yo").map((t) => t.texto), mensaje], Date.now()));
+    if (diaPedido) ultimo.content = `${diaPedido}\n${ultimo.content}`;
     // Si su pedido ya salió en el reparto, eso manda sobre la nota del día (16/11: Graciela AS-85 canceló porque el
     // bot le dijo «sale mañana» con el pedido en la camioneta).
     if (ctx.ordenId) {
