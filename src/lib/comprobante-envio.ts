@@ -11,6 +11,7 @@ import { prisma } from "./prisma";
 import { pesos } from "./precios";
 import { urlSitio } from "./sitio";
 import { telefonoWa } from "./telefono";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export const PLANTILLA_COMPROBANTE = "acopio_comprobante_pago_v1";
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -34,6 +35,7 @@ async function plantilla(tel: string, p: Order, url: string): Promise<boolean> {
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return false;
   const param = (text: string) => ({ type: "text", text });
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

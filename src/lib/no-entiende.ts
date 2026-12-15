@@ -36,14 +36,14 @@ const op = (texto: string, titulo = texto) => ({ id: `${ID.opcion}${texto}`, tit
  * Con el carrito armado: perdón, qué lleva y el total, y tres botones. Si todavía no sabemos su ciudad, los botones
  * son las zonas, los mismos del resumen del pedido (el total con envío sale con la zona).
  */
-export function planRepararCarrito(p: { renglones: string[]; total: string; totalConEnvio?: string | null; envioGratis?: boolean; lugar?: string | null }): Saliente[] {
+export function planRepararCarrito(p: { perdon?: string; renglones: string[]; total: string; totalConEnvio?: string | null; envioGratis?: boolean; lugar?: string | null }): Saliente[] {
   const lleva = p.renglones.map((r) => r.replace(/\s+—\s+\$[\d.,]+$/, "")).join(", ");
   const totalFinal = p.totalConEnvio ?? (p.envioGratis ? p.total : null);
   if (totalFinal && p.lugar) {
     return [
       {
         tipo: "botones",
-        cuerpo: `Perdón, me expliqué mal 🙏\nTu pedido: ${lleva}. Total con envío${p.envioGratis ? " gratis" : ""} a ${p.lugar}: ${totalFinal}.`,
+        cuerpo: `${p.perdon ?? "Perdón, me expliqué mal 🙏"}\nTu pedido: ${lleva}. Total con envío${p.envioGratis ? " gratis" : ""} a ${p.lugar}: ${totalFinal}.`,
         botones: [op("Sí, lo quiero"), op("Quiero cambiar algo", "Cambiar algo"), op("Pasame la lista", "Ver la lista")],
       },
     ];
@@ -51,7 +51,7 @@ export function planRepararCarrito(p: { renglones: string[]; total: string; tota
   return [
     {
       tipo: "botones",
-      cuerpo: `Perdón, me expliqué mal 🙏\nTu pedido: ${lleva}. Son ${p.total} más el envío. ¿Para dónde es?`,
+      cuerpo: `${p.perdon ?? "Perdón, me expliqué mal 🙏"}\nTu pedido: ${lleva}. Son ${p.total} más el envío. ¿Para dónde es?`,
       botones: [
         { id: `${ID.zona}Carlos Paz`, titulo: "Carlos Paz y zona" },
         { id: `${ID.zona}Córdoba Capital`, titulo: "Córdoba Capital" },

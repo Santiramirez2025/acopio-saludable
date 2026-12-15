@@ -34,9 +34,9 @@ import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
 import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
-import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
+import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama } from "./espejo";
 import { conPedidoDeUbicacion, pedidoDeUbicacion, textoPedidoSinDireccion } from "./falta-direccion";
-import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
+import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
@@ -68,7 +68,9 @@ import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
 import { esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
+import { leerBotConfig } from "./bot-config";
+import { conNombre } from "./bot-config-puro";
+import { esReclamoDeProducto, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
@@ -114,7 +116,8 @@ async function demoraHumana(clave: string, largo: number): Promise<void> {
   const desde = escribiendoDesde.get(clave);
   if (desde === undefined) return;
   escribiendoDesde.delete(clave);
-  const ms = faltaEsperarMs(desde, Date.now(), largo);
+  const { demoraMinSeg, demoraMaxSeg } = await leerBotConfig();
+  const ms = faltaEsperarMs(desde, Date.now(), largo, demoraMinSeg * 1000, demoraMaxSeg * 1000);
   if (ms > 0) await new Promise((r) => setTimeout(r, ms));
 }
 
@@ -1297,7 +1300,7 @@ export async function pensar(c: {
   // puerta. Se le contesta cálido, sin horarios de atención, y se avisa a Santiago al toque.
   // 25/11 (Beatriz AS-156, Ricardo AS-153): reclamo de alguien que ya recibió → una persona, sin vender ni explicar.
   if (!c.toque && c.canal === "whatsapp" && c.telefono && esReclamoDeProducto([...rafaga, c.texto].join(" ")) && (await recibioHacePoco(c.telefono))) {
-    const texto = textoReclamo(primerNombre(c.nombre));
+    const texto = conNombre((await leerBotConfig()).textos.reclamoProducto, primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
   }
   // 28/11 (Olga y Norberto, «Ahora no» a la promo semanal): la IA contestó «acá por el chat no vemos dónde está el
@@ -1306,13 +1309,13 @@ export async function pensar(c: {
   const ultimoAuto = [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
   if (!c.toque && c.texto.length <= 60 && /^\[(Promo semanal|Seguimiento|Recompra|Recordatorio|Promo)/.test(ultimoAuto) && rechazaOferta(c.texto)) {
     const pn = primerNombre(c.nombre);
-    const texto = `¡Dale${pn ? `, ${pn}` : ""}! Cuando quieras, nos escribís por acá 💚`;
+    const texto = conNombre((await leerBotConfig()).textos.rechazaPromo, pn);
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
   }
   // 15/12 (Luis Carlos, «qué pasó que no trajeron el pedido»): reclamo por la entrega o la atención → una persona.
   // Texto corto y fijo: sin fotos, sin videos, sin prometer día; avisa a Santiago en el panel.
   if (!c.toque && c.canal === "whatsapp" && esReclamoParaPersona([...rafaga, c.texto].join(" \n "))) {
-    const texto = textoReclamoPersona(primerNombre(c.nombre));
+    const texto = conNombre((await leerBotConfig()).textos.reclamoPersona, primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
   }
   // 15/12 (Santiago, por Elvira: «quiero hablar con alguien del equipo porque no te entiendo»; Ernesto: «No te
@@ -1320,7 +1323,7 @@ export async function pensar(c: {
   // último dicho simple con el total y botones. Si lo vuelve a decir, ahí sí pasa a Santiago con aviso en el panel.
   const noEntiendeAhora = !c.toque && c.canal === "whatsapp" && noEntiende(c.texto);
   if (noEntiendeAhora && yaNoEntendioAntes(c.historial)) {
-    const texto = textoNoEntiendeOtraVez(primerNombre(c.nombre));
+    const texto = conNombre((await leerBotConfig()).textos.noEntiendeOtraVez, primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, noEntiende: true };
   }
   if (noEntiendeAhora && c.pedidoGuardado?.startsWith("/carrito")) {
@@ -1329,7 +1332,7 @@ export async function pensar(c: {
     const envio = sinEnvio && lugar ? await cotizarEnvioChat(lugar, null, Number(sinEnvio.total.replace(/\D/g, ""))).catch(() => null) : null;
     const p = envio ? ((await pedidoDe(lineasDeCamino(c.pedidoGuardado), envio).catch(() => null)) ?? sinEnvio) : sinEnvio;
     if (p?.renglones.length) {
-      const salientes = planRepararCarrito({ renglones: p.renglones, total: p.total, totalConEnvio: p.envio?.totalConEnvio ?? null, envioGratis: p.envio?.costo === 0, lugar: p.envio?.lugar ?? null });
+      const salientes = planRepararCarrito({ perdon: (await leerBotConfig()).textos.noEntiendePerdon, renglones: p.renglones, total: p.total, totalConEnvio: p.envio?.totalConEnvio ?? null, envioGratis: p.envio?.costo === 0, lugar: p.envio?.lugar ?? null });
       const texto = salientes[0].tipo === "botones" ? salientes[0].cuerpo : "";
       return { salientes, respuesta: { texto }, derivar: false, conIA: false };
     }

@@ -10,6 +10,7 @@
 
 import { prisma } from "./prisma";
 import { IDIOMA, PLANTILLAS, plantillaDe, textoPlantilla } from "./whatsapp-plantillas";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export { contextoProspecto, esBaja } from "./whatsapp-plantillas";
 
@@ -98,6 +99,7 @@ export async function enviarProspecto(telefono: string, negocio: string, rubro: 
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!id) return { telefono: tel, negocio, ok: false, motivo: "falta WHATSAPP_PHONE_ID" };
   const clave = plantillaDe(rubro);
+  await frenarSiEsAgente();
   const r = await graph(`${id}/messages`, "POST", {
     messaging_product: "whatsapp",
     to: tel,

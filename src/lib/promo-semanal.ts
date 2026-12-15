@@ -15,6 +15,7 @@ import { put, list } from "@vercel/blob";
 // prisma se importa adentro de cada función: así las reglas puras se prueban sin base.
 const db = async () => (await import("./prisma")).prisma;
 import { primerNombre } from "./whatsapp-interactivo";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export const PLANTILLA_PROMO = "acopio_promo_semana_v1";
 export const BOTON_SI = "Sí, quiero";
@@ -145,6 +146,7 @@ async function enviarPlantilla(tel: string, nombre: string, p: Promo, leads = fa
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return { ok: false, error: "faltan WHATSAPP_TOKEN o WHATSAPP_PHONE_ID" };
+  await frenarSiEsAgente();
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

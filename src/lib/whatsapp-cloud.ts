@@ -8,6 +8,7 @@ import { urlSitio } from "./sitio";
 import { enlacePedido } from "./pedido-enlace";
 import type { Respuesta } from "./asistente-catalogo";
 import { comoTexto, cuerpoGraph, type Saliente } from "./whatsapp-interactivo";
+import { envioBloqueadoPorAgente } from "./envio-bloqueado";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
@@ -21,6 +22,11 @@ async function graph(camino: string, cuerpo: unknown, etiqueta: string): Promise
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return { ok: false };
+  // El acceso de agente no les escribe a clientes: eso lo manda Santiago.
+  if (await envioBloqueadoPorAgente()) {
+    console.warn(`whatsapp: ${etiqueta} frenado (acceso de agente)`);
+    return { ok: false };
+  }
   try {
     const res = await fetch(`${GRAPH}/${id}/${camino}`, {
       method: "POST",

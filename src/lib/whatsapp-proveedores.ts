@@ -7,6 +7,7 @@
 import { prisma } from "./prisma";
 import { graph } from "./whatsapp-prospectos";
 import { registrarSalida } from "./whatsapp-memoria";
+import { frenarSiEsAgente } from "./envio-bloqueado";
 
 export const PLANTILLA_PROVEEDOR = "acopio_proveedor_v1";
 export const MARCA_PROVEEDOR = "proveedor";
@@ -33,6 +34,7 @@ export async function enviarProveedor(telefono: string, negocio: string) {
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!/^549\d{10}$/.test(tel) || !id) return { telefono: tel, ok: false, motivo: "número o configuración inválidos" };
   const nombre = negocio.trim().slice(0, 60);
+  await frenarSiEsAgente();
   const r = await graph(`${id}/messages`, "POST", {
     messaging_product: "whatsapp",
     to: tel,
@@ -87,6 +89,7 @@ export async function enviarPedidoProveedor(telefono: string, nombre: string, di
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!tel || !token || !id) return { ok: false, error: "faltan datos" };
   const p = (text: string) => ({ type: "text", text: limpio(text) });
+  await frenarSiEsAgente();
   const res = await fetch(`https://graph.facebook.com/v21.0/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

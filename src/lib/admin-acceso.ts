@@ -2,7 +2,7 @@
 // clave de agentes (cabecera «x-agente-clave»). La clave se guarda solo como hash (sha256): en la
 // variable AGENTES_CLAVE_SHA256 de Vercel o, si no está, en la última fila «clave-agentes» de la base.
 // Así los agentes que corren en la nube pueden trabajar aunque no tengan el Chrome de Santiago.
-// También valen las claves por agente de AGENTES_CLAVES_JSON (agente-permisos.ts; sus rutas las limita
+// También valen el acceso de agente de AGENTE_ADMIN_KEY (agente-admin.ts) y las claves por agente de AGENTES_CLAVES_JSON (agente-permisos.ts; sus rutas las limita
 // el middleware). AGENTES_CLAVE_COMPARTIDA_OFF=1 apaga la compartida cuando ya nadie la use.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
@@ -10,6 +10,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "./auth";
 import { leerClavesAgentes } from "./agente-permisos";
 import { prisma } from "./prisma";
+import { CABECERA_AGENTE_ADMIN, CABECERA_RUTA_AGENTE, claveAdminCargada } from "./agente-admin";
+import { registrarAccionAgente } from "./registro-agente";
 
 export function hashClave(clave: string): string {
   return createHash("sha256").update(clave.trim()).digest("hex");
@@ -38,13 +40,21 @@ function mismoHash(a: string, b: string): boolean {
 /** true si pide Santiago (sesión) o un agente con la clave correcta. */
 export async function esAdmin(): Promise<boolean> {
   if (await getServerSession(authOptions)) return true;
-  const clave = (await headers()).get("x-agente-clave");
+  const h = await headers();
+  const clave = h.get("x-agente-clave");
   if (!clave || clave.length < 24) return false;
   const pedida = hashClave(clave);
+  // Acceso de agente (agente-admin.ts): vale solo si el middleware ya lo dejó pasar (puso su cabecera), y queda registrado.
+  const admin = claveAdminCargada(process.env.AGENTE_ADMIN_KEY);
+  if (admin && mismoHash(hashClave(admin), pedida)) {
+    if (h.get(CABECERA_AGENTE_ADMIN) !== "1") return false;
+    await registrarAccionAgente(h.get(CABECERA_RUTA_AGENTE) ?? "?");
+    return true;
+  }
   if (leerClavesAgentes(process.env.AGENTES_CLAVES_JSON).some((c) => mismoHash(c.sha256, pedida))) return true;
   if (process.env.AGENTES_CLAVE_COMPARTIDA_OFF === "1") return false;
-  const h = await hashGuardado();
-  return !!h && mismoHash(h, pedida);
+  const guardado = await hashGuardado();
+  return !!guardado && mismoHash(guardado, pedida);
 }
 
 /** true solo si pide Santiago con su sesión (no alcanza la clave de agentes). */
