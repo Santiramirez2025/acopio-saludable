@@ -2,7 +2,7 @@
 // y una ciudad fuera de la zona en la charla tampoco deja cerrar un pedido Cobrar al entregar.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aceptamosAlRecibir } from "./whatsapp-interactivo";
+import { aceptamosAlRecibir, hablaDeComoSePaga } from "./whatsapp-interactivo";
 import { lugarDelHistorial } from "./pedido-charla";
 import { zonaDeLugar } from "./envio-zona";
 
@@ -48,4 +48,13 @@ test("16/11: las direcciones de la zona propia siguen confirmando", async () => 
   assert.ok(!clienteNombraFueraDeZona([{ de: "yo", texto: "Tanti" }, ofrecimos], "Los Algarrobos 12"));
   assert.ok(!clienteNombraFueraDeZona([ofrecimos], "Libertad 300, Villa Carlos Paz, Córdoba"));
   assert.ok(!clienteNombraFueraDeZona([{ de: "yo", texto: "quiero el trío y 1 kg de nuez" }, ofrecimos], "San Antonio de Arredondo, calle 5 nro 20"));
+});
+
+// 15/12 (Silvio, Córdoba Capital): el bot le dijo «lo pagás cuando te llega», tocó «Sí, dejalo listo» y el pedido no se creó,
+// porque la búsqueda de la oferta de pago no reconocía esa frase.
+test("«lo pagás cuando te llega» cuenta como oferta de pago al recibir (Silvio 15/12)", () => {
+  const t = "¡Dale! Sin apuro 🙌 Te lo dejo guardado. A Córdoba te lo llevamos nosotros en el viaje y lo pagás cuando te llega.";
+  assert.equal(hablaDeComoSePaga(t), true);
+  assert.equal(aceptamosAlRecibir(t), true);
+  assert.equal(hablaDeComoSePaga("Gracias, Silvio. ¿Te lo dejo listo?"), false);
 });
