@@ -48,13 +48,13 @@ export function recortar(t: string, max: number): string {
 }
 
 /** El último mensaje nuestro (bot o persona) que le pasó un monto al cliente: «cuánto le dijimos». */
+// 15/12 (Silvio): un ofrecimiento suelto después del cierre («si querés sumar avena por $4.600») no es lo que se le
+// cobró. Primero el último mensaje con un total («son $…», «Total», «en total»); si no hay, el último con un monto.
 export function ultimoMontoDicho(ms: Msg[]): { texto: string; hora: string } | null {
-  for (let i = ms.length - 1; i >= 0; i--) {
-    const m = ms[i];
-    if (m.de === "cliente" || m.texto.startsWith("[Foto]") || m.texto.startsWith("[Video]")) continue;
-    if (/\$\s?\d/.test(m.texto)) return { texto: recortar(m.texto, 260), hora: fechaAR(m.fecha) };
-  }
-  return null;
+  const nuestros = ms.filter((m) => m.de !== "cliente" && !m.texto.startsWith("[Foto]") && !m.texto.startsWith("[Video]") && /\$\s?\d/.test(m.texto));
+  const conTotal = [...nuestros].reverse().find((m) => /\btotal\b|\bson \$|\bqueda en \$|\bsale \$/i.test(m.texto));
+  const m = conTotal ?? nuestros[nuestros.length - 1];
+  return m ? { texto: recortar(m.texto, 260), hora: fechaAR(m.fecha) } : null;
 }
 
 /** En qué está la charla: espera que conteste el cliente, o espera que contestemos nosotros. */
