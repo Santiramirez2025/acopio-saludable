@@ -15,7 +15,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, yaDijoAvisoSalud } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -987,6 +987,13 @@ export async function atender(e: Entrada): Promise<void> {
         return;
       }
     }
+  }
+
+  // 15/12 (Leoncito): «¿sos humano o no?» se contesta con la verdad, en una línea y sin modelo. No se deriva.
+  if (canal === "whatsapp" && !e.toque && preguntaSiEsHumano(texto)) {
+    console.log("chat: preguntó si es humano", cola(e.clave));
+    await responder(e.clave, RESPUESTA_NO_SOY_HUMANO);
+    return;
   }
 
   // Botones que no necesitan al modelo: cobrar es un paso fijo, no una charla.

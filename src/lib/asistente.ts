@@ -37,6 +37,19 @@ export function pidePersona(texto: string): boolean {
 }
 
 /**
+ * Pregunta si del otro lado hay una persona o un robot («¿sos humano?», «no sos un asistente humano, verdad?»,
+ * «te pregunté si sos humano o no»). No es pedir una persona: se le contesta la verdad en una línea (15/12, Leoncito:
+ * lo preguntó dos veces y el bot le dijo «le paso tu mensaje al equipo»).
+ */
+export function preguntaSiEsHumano(texto: string): boolean {
+  const t = normalizar(texto ?? "");
+  if (!t || t.length > 140) return false;
+  if (/\b(quiero|prefiero|necesito|pasame|comunicame) (hablar )?(con )?(una persona|un humano|alguien|un asesor)/.test(t)) return false;
+  return /\b(sos|eres|hablo con|estoy hablando con|hablaba con|me atiende|me contesta|me responde)\b.{0,40}\b(humano|humana|robot|bot|maquina|persona|ia|inteligencia artificial)\b/.test(t);
+}
+export const RESPUESTA_NO_SOY_HUMANO = "Soy un asistente automático de Acopio 🤖, no una persona. Si preferís que te escriba alguien del equipo, decime y te escriben por acá.";
+
+/**
  * Una respuesta automática de otro negocio («soy el asistente virtual de…», «en breve te respondemos»).
  * Si el vendedor le contesta, los dos bots se hablan en bucle: para WhatsApp eso es spam.
  */
