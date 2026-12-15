@@ -23,7 +23,8 @@ import { KIT_REGALO } from "./punto-acopio";
 import { argumentoCombo } from "./combos-tema";
 import { responderComoVendedor, vendedorActivo, precioEnChat, type Turno } from "./vendedor";
 import { lineasConPrecioChat } from "./precio-chat";
-import { enviarSaliente, enviarTexto, marcarLeido, paraWhatsapp } from "./whatsapp-cloud";
+import { enviarSaliente, enviarTexto, marcarLeido, mostrarEscribiendo, paraWhatsapp } from "./whatsapp-cloud";
+import { faltaEsperarMs } from "./demora-humana";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
 import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
@@ -34,6 +35,8 @@ import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, 
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
+import { conPedidoDeUbicacion, pedidoDeUbicacion, textoPedidoSinDireccion } from "./falta-direccion";
+import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
@@ -104,8 +107,20 @@ export type Entrada = {
 const limpiarSaliente = (m: Saliente): Saliente =>
   m.tipo === "texto" ? { ...m, texto: sinPerfecto(m.texto) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" || m.tipo === "ubicacion" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
 
+// 15/12: desde cuándo ve «escribiendo…» cada charla (en esta misma ejecución). La primera respuesta espera lo que
+// tardaría una persona en escribirla (2 a 6 s, demora-humana.ts) y después se borra: lo que sigue sale seguido.
+const escribiendoDesde = new Map<string, number>();
+async function demoraHumana(clave: string, largo: number): Promise<void> {
+  const desde = escribiendoDesde.get(clave);
+  if (desde === undefined) return;
+  escribiendoDesde.delete(clave);
+  const ms = faltaEsperarMs(desde, Date.now(), largo);
+  if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+}
+
 async function responder(clave: string, texto0: string): Promise<boolean> {
   const texto = sinPerfecto(texto0);
+  await demoraHumana(clave, texto.length);
   const enviado = await enviarPorCanal(clave, texto);
   console.log("chat: envío", { canal: canalDe(clave), de: cola(clave), enviado });
   if (enviado) await registrarSalida(clave, "bot", texto);
@@ -127,7 +142,9 @@ export const responderTexto = responder;
 
 /** Manda una tanda de mensajes de WhatsApp en orden y deja cada uno en el panel. */
 export async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
-  for (const m of salientes0.map(limpiarSaliente)) {
+  const salientes = salientes0.map(limpiarSaliente);
+  await demoraHumana(clave, salientes.map(textoParaPanel).join("\n").length);
+  for (const m of salientes) {
     const enviado = await enviarSaliente(clave, m);
     console.log("chat: envío", { canal: "whatsapp", tipo: m.tipo, de: cola(clave), enviado });
     if (enviado) await registrarSalida(clave, "bot", textoParaPanel(m));
@@ -313,18 +330,18 @@ async function cerrarVenta(
       ]
     : medio === "TRANSFERENCIA"
       ? [
-          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}.`,
-          cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}` : "",
-          "Para mandártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo. Cuando transfieras, mandame el comprobante por acá 🙌",
+          // 15/12 (Cristina): sin dirección el pedido no se da por confirmado; la ubicación se pide abajo, con su botón.
+          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : "" }),
+          cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nCuando transfieras, mandame el comprobante por acá 🙌` : "",
         ]
       : [
-          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${viajeCba ? `. ${viajeCba[0].toUpperCase()}${viajeCba.slice(1)}` : ""}. Lo pagás cuando lo recibís, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes}.`,
-          "Para llevártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo 🙌",
+          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: `${viajeCba ? `. ${viajeCba[0].toUpperCase()}${viajeCba.slice(1)}` : ""}. Lo pagás cuando lo recibís, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes}` }),
         ];
   // 30/11 (Santiago): la venta cerrada sale también como recibo en imagen, con fecha, entrega y pago. Nada con dátiles
   // mientras faltan (la foto después no serviría).
-  const recibo = await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null);
-  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }]);
+  // 15/12: sin dirección no va el recibo (se lee como pedido confirmado): va el pedido de ubicación con su botón.
+  const recibo = direccion ? await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null) : null;
+  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(direccion ? [] : [pedidoDeUbicacion()])]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
 }
@@ -928,6 +945,10 @@ export async function atender(e: Entrada): Promise<void> {
     }
   }
 
+  // 15/12 (Santiago): ya es el último mensaje de la ráfaga y le vamos a contestar: ve «escribiendo…» mientras se
+  // piensa, y la respuesta sale como de una persona (2 a 6 s desde acá, según el largo).
+  if (canal === "whatsapp" && (await mostrarEscribiendo(e.idMensaje).catch(() => false))) escribiendoDesde.set(e.clave, Date.now());
+
   // Botones que no necesitan al modelo: cobrar es un paso fijo, no una charla.
   const toque = canal === "whatsapp" ? leerToque(e.toque) : null;
   if (toque?.tipo === "pagar") return cobrarConLink(e.clave, toque.camino);
@@ -1190,10 +1211,12 @@ export async function atender(e: Entrada): Promise<void> {
     await responder(e.clave, p.textoDerivado ?? DERIVADO);
     await cambiarEstado(e.clave, "persona");
     await avisarSantiago(
-      p.reclamo ? "Reclamo de un cliente" : "Charla para vos",
+      p.reclamo ? "Reclamo de un cliente" : p.noEntiende ? "Un cliente no entiende al bot" : "Charla para vos",
       p.reclamo
         ? `⚠️ ${e.nombre ?? "Alguien"} (${e.clave}) reclama. El bot no le vende, no le explica y no le promete día: le dijo que lo ven con el equipo y le escriben por acá. La charla quedó en tus manos.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
-        : `💬 ${e.nombre ?? "Alguien"} (${e.clave}) quiere hablar con una persona.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
+        : p.noEntiende
+          ? `❓ ${e.nombre ?? "Alguien"} (${e.clave}) dijo dos veces que no entiende al bot. El bot le pidió perdón y le dijo que le escribe alguien del equipo. La charla quedó en tus manos.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`
+          : `💬 ${e.nombre ?? "Alguien"} (${e.clave}) quiere hablar con una persona.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
     );
     return;
   }
@@ -1221,7 +1244,7 @@ export async function atender(e: Entrada): Promise<void> {
   if (salida) await responder(e.clave, salida);
 }
 
-export type Pensado = { salientes: Saliente[]; respuesta: Respuesta; derivar: boolean; conIA: boolean; guardarPedido?: string; aPersona?: boolean; sinIA?: boolean; textoDerivado?: string; reclamo?: boolean };
+export type Pensado = { salientes: Saliente[]; respuesta: Respuesta; derivar: boolean; conIA: boolean; guardarPedido?: string; aPersona?: boolean; sinIA?: boolean; textoDerivado?: string; reclamo?: boolean; noEntiende?: boolean };
 
 /** Tiene un pedido recibido o en camino de los últimos 30 días (para tratar «no venían nueces» como reclamo). */
 async function recibioHacePoco(telefono: string): Promise<boolean> {
@@ -1291,6 +1314,25 @@ export async function pensar(c: {
   if (!c.toque && c.canal === "whatsapp" && esReclamoParaPersona([...rafaga, c.texto].join(" \n "))) {
     const texto = textoReclamoPersona(primerNombre(c.nombre));
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
+  }
+  // 15/12 (Santiago, por Elvira: «quiero hablar con alguien del equipo porque no te entiendo»; Ernesto: «No te
+  // entiendo» y se perdió). No quiere una persona: nos explicamos mal. La primera vez se repara acá: perdón, lo
+  // último dicho simple con el total y botones. Si lo vuelve a decir, ahí sí pasa a Santiago con aviso en el panel.
+  const noEntiendeAhora = !c.toque && c.canal === "whatsapp" && noEntiende(c.texto);
+  if (noEntiendeAhora && yaNoEntendioAntes(c.historial)) {
+    const texto = textoNoEntiendeOtraVez(primerNombre(c.nombre));
+    return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, noEntiende: true };
+  }
+  if (noEntiendeAhora && c.pedidoGuardado?.startsWith("/carrito")) {
+    const lugar = lugarDelHistorial(c.historial);
+    const sinEnvio = await pedidoDe(lineasDeCamino(c.pedidoGuardado)).catch(() => null);
+    const envio = sinEnvio && lugar ? await cotizarEnvioChat(lugar, null, Number(sinEnvio.total.replace(/\D/g, ""))).catch(() => null) : null;
+    const p = envio ? ((await pedidoDe(lineasDeCamino(c.pedidoGuardado), envio).catch(() => null)) ?? sinEnvio) : sinEnvio;
+    if (p?.renglones.length) {
+      const salientes = planRepararCarrito({ renglones: p.renglones, total: p.total, totalConEnvio: p.envio?.totalConEnvio ?? null, envioGratis: p.envio?.costo === 0, lugar: p.envio?.lugar ?? null });
+      const texto = salientes[0].tipo === "botones" ? salientes[0].cuerpo : "";
+      return { salientes, respuesta: { texto }, derivar: false, conIA: false };
+    }
   }
   if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
     const pn = primerNombre(c.nombre);
@@ -1478,7 +1520,7 @@ export async function pensar(c: {
     : "";
   // 14/12: la respuesta del vendedor, del largo de lo que escribió la persona (espejo.ts). No a negocios ni a una lista pedida.
   const espejar = c.canal === "whatsapp" && !c.negocio && !listaDeProductos(c.texto).length && !pidePreciosPorKilo(c.texto);
-  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
+  const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${noEntiendeAhora ? `${NOTA_NO_ENTIENDE}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;
 
@@ -1585,7 +1627,11 @@ export async function pensar(c: {
   // escribe alguien del equipo»). Si insiste (ya lo había pedido antes), pasa a una persona como siempre (2/12).
   const anterioresCliente = c.historial.filter((h) => h.de === "yo").map((h) => h.texto);
   const insistePersona = pidePersona(c.texto) && anterioresCliente.slice(-6).some((t) => pidePersona(t) || pideHumano(t));
-  const derivar = Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp");
+  // 15/12: «quiero hablar con alguien porque no te entiendo» no se deriva la primera vez: se repara (no-entiende.ts).
+  const derivar = !noEntiendeAhora && (Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp"));
+  if (noEntiendeAhora) {
+    respuesta = { ...respuesta, fotos: undefined, fichas: undefined, opciones: respuesta.opciones?.length ? respuesta.opciones.slice(0, 3) : OPCIONES_NO_ENTIENDE };
+  }
   // Botón «Armame el pedido» en los momentos justos: la primera respuesta y cuando tocó «Tengo una duda».
   if (c.canal === "whatsapp" && !derivar && !respuesta.opciones?.length && !estadoOrden && respuesta.texto) {
     const primera = !c.historial.some((h) => h.de === "acopio");
@@ -1751,6 +1797,15 @@ export async function pensar(c: {
   if (tieneCalle) {
     salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: s.texto.replace(/\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi, "").trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
   }
+  // 15/12 (Cristina): pedido tomado y sin dirección → en la misma respuesta se le pide la ubicación, con el botón.
+  salientes = conPedidoDeUbicacion(salientes, {
+    hayPedido: Boolean(orden),
+    tieneCalle: tieneCalle || Boolean(r?.entregaGuardada),
+    estado: estadoOrden,
+    derivar,
+    textoCliente: c.texto,
+    ultimoNuestro: [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "",
+  });
   return { salientes, respuesta, derivar, conIA: Boolean(r) && !primeraLista, guardarPedido: pedido?.camino, aPersona: Boolean(r?.entregaGuardada) };
 }
 
