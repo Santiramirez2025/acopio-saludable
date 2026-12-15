@@ -112,6 +112,8 @@ export type LineaPedido = {
   direccion: string;
   mapa: string | null;
   panel: string;
+  /** WhatsApp de Santiago con «llego en 15 minutos» ya escrito para este cliente; no envía nada. */
+  whatsapp: string | null;
   nota: string;
 };
 
@@ -120,5 +122,6 @@ export function lineaTexto(p: LineaPedido): string {
   const partes = [`${p.numero} ${p.cliente}`, `$${p.total.toLocaleString("es-AR")} ${p.cobro}`, p.lleva, p.direccion];
   if (p.horario) partes.push(`🕓 ${p.horario}`);
   if (p.nota) partes.push(p.nota);
+  if (p.whatsapp) partes.push(`📲 ${p.whatsapp}`);
   return partes.join(" · ");
 }
