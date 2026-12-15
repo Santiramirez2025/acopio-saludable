@@ -9,7 +9,7 @@ import { diaElegidoKit } from "./kit-chat";
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordobaPedido } from "./cordoba-viaje";
+import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordobaPedido, respaldoViajeCordoba } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -75,7 +75,7 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { sinPerfecto } from "./sin-perfecto";
-import { diaPedidoPorCliente, entregaCortaPedida, horaSalidaPactada, textoSalidaRepartoPedida } from "./salida-reparto";
+import { diaPedidoPorCliente, entregaCortaPedida, horaSalidaPactada, respaldoReparto, textoSalidaRepartoPedida } from "./salida-reparto";
 import { montoPagandoAntes, montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
 
 const SALUD =
@@ -321,7 +321,11 @@ async function cerrarVenta(
   const ahorroCba = "";
   // Ya pasó la dirección: no se le vuelve a pedir nada. Se confirma y listo.
   const diaParaElCadete = viajeCba ?? textoSalidaRepartoPedida(Date.now(), pidio);
-  if (direccion) await completarEntrega(pedido.id, pidio !== null ? { direccion, horario: `Pidió el día: ${diaParaElCadete}` } : { direccion });
+  // 15/12 (Santiago: «por hoy, ya agendalo para mañana… vemos si podemos en el reparto de hoy, pero si no, sería para
+  // mañana»): lo que cierra para hoy queda agendado para el día siguiente, con el de hoy como intento.
+  const respaldo = viajeCba ? respaldoViajeCordoba(new Date(), pidio) : respaldoReparto(Date.now(), pidio);
+  const horario = respaldo ? `Agendado ${respaldo} (si entra, va en el de hoy)` : pidio !== null ? `Pidió el día: ${diaParaElCadete}` : null;
+  if (direccion) await completarEntrega(pedido.id, horario ? { direccion, horario } : { direccion });
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"

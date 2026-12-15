@@ -69,6 +69,31 @@ export function proximoViajeCordoba(ahora = new Date()): { dia: string; fecha: D
   return { dia: "martes", fecha: ar };
 }
 
+const esHoy = (f: Date, ahora: Date) => {
+  const ar = new Date(ahora.getTime() - 3 * 3600_000);
+  return Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()) === f.getTime();
+};
+
+/** El primer viaje DESPUÉS de hoy: «mañana miércoles 16/12» o «el lunes 21/12». Puro. */
+export function viajeTrasHoyTexto(ahora = new Date()): string {
+  const ar = new Date(ahora.getTime() - 3 * 3600_000);
+  for (let d = 1; d <= 15; d++) {
+    const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
+    if (hayViajeCordoba(f, ahora)) return `${d === 1 ? "mañana" : "el"} ${NOMBRE_DIA[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`;
+  }
+  return "en el próximo viaje";
+}
+
+/** 15/12 (Santiago): el viaje de hoy es un intento; si no entra, el siguiente. */
+const textoViajeHoySiEntra = (ahora: Date) => `intentamos que vaya en el viaje a Córdoba de hoy a la tarde; si no, va ${viajeTrasHoyTexto(ahora)}`;
+
+/** 15/12: si el cierre cae en el viaje de hoy, se agenda el siguiente («mañana miércoles 16/12»); null si ya iba otro día. */
+export function respaldoViajeCordoba(ahora = new Date(), pedido: number | null = null): string | null {
+  const v = proximoViajeCordoba(ahora);
+  if (!esHoy(v.fecha, ahora)) return null;
+  return pedido === null || pedido === 0 ? viajeTrasHoyTexto(ahora) : null;
+}
+
 /** El texto del envío a Córdoba que ve el cliente. */
 export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
   // 11/12 (Santiago: «a la gente le molesta leer tanto; imagen y un texto muy corto»): la foto ya trae el total.
@@ -76,12 +101,14 @@ export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
   const ar = new Date(ahora.getTime() - 3 * 3600_000);
   const manana = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + 1) === v.fecha.getTime();
   const hoy = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()) === v.fecha.getTime();
+  if (hoy) return `Envío a ${lugar} $10.900. Intentamos llevártelo hoy a la tarde; si no, ${viajeTrasHoyTexto(ahora)}, y lo pagás cuando te llega.`;
   return `Envío a ${lugar} $10.900. Te lo llevamos ${hoy ? "hoy " : manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}${hoy ? " a la tarde" : ""} y lo pagás cuando te llega.`;
 }
 
 /** «va en el viaje a Córdoba del viernes 4/12»: lo que se le dice al cerrar un pedido de Capital (2/12). */
 export function textoViajeCordoba(ahora = new Date()): string {
   const v = proximoViajeCordoba(ahora);
+  if (esHoy(v.fecha, ahora)) return textoViajeHoySiEntra(ahora);
   return `va en el viaje a Córdoba del ${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}`;
 }
 
@@ -95,7 +122,7 @@ export function textoViajeCordobaPedido(ahora = new Date(), pedido: number | nul
   const ar = new Date(ahora.getTime() - 3 * 3600_000);
   for (let d = pedido; d <= pedido + 15; d++) {
     const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
-    if (f.getTime() >= v.fecha.getTime() && hayViajeCordoba(f, ahora)) return `va en el viaje a Córdoba del ${NOMBRE_DIA[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`;
+    if (f.getTime() >= v.fecha.getTime() && hayViajeCordoba(f, ahora)) return esHoy(f, ahora) ? textoViajeHoySiEntra(ahora) : `va en el viaje a Córdoba del ${NOMBRE_DIA[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`;
   }
   return textoViajeCordoba(ahora);
 }
