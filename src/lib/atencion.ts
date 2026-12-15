@@ -34,6 +34,7 @@ import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, 
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
+import { conPedidoDeUbicacion, pedidoDeUbicacion, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -314,18 +315,18 @@ async function cerrarVenta(
       ]
     : medio === "TRANSFERENCIA"
       ? [
-          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}.`,
-          cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}` : "",
-          "Para mandártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo. Cuando transfieras, mandame el comprobante por acá 🙌",
+          // 15/12 (Cristina): sin dirección el pedido no se da por confirmado; la ubicación se pide abajo, con su botón.
+          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : "" }),
+          cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nCuando transfieras, mandame el comprobante por acá 🙌` : "",
         ]
       : [
-          `¡Listo! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${viajeCba ? `. ${viajeCba[0].toUpperCase()}${viajeCba.slice(1)}` : ""}. Lo pagás cuando lo recibís, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes}.`,
-          "Para llevártelo pasame en un mensaje: nombre y apellido, dirección (calle, número y barrio) y en qué horario te queda bien recibirlo 🙌",
+          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: `${viajeCba ? `. ${viajeCba[0].toUpperCase()}${viajeCba.slice(1)}` : ""}. Lo pagás cuando lo recibís, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes}` }),
         ];
   // 30/11 (Santiago): la venta cerrada sale también como recibo en imagen, con fecha, entrega y pago. Nada con dátiles
   // mientras faltan (la foto después no serviría).
-  const recibo = await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null);
-  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }]);
+  // 15/12: sin dirección no va el recibo (se lee como pedido confirmado): va el pedido de ubicación con su botón.
+  const recibo = direccion ? await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null) : null;
+  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(direccion ? [] : [pedidoDeUbicacion()])]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
 }
@@ -1777,6 +1778,15 @@ export async function pensar(c: {
   if (tieneCalle) {
     salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: s.texto.replace(/\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi, "").trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
   }
+  // 15/12 (Cristina): pedido tomado y sin dirección → en la misma respuesta se le pide la ubicación, con el botón.
+  salientes = conPedidoDeUbicacion(salientes, {
+    hayPedido: Boolean(orden),
+    tieneCalle: tieneCalle || Boolean(r?.entregaGuardada),
+    estado: estadoOrden,
+    derivar,
+    textoCliente: c.texto,
+    ultimoNuestro: [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "",
+  });
   return { salientes, respuesta, derivar, conIA: Boolean(r) && !primeraLista, guardarPedido: pedido?.camino, aPersona: Boolean(r?.entregaGuardada) };
 }
 
