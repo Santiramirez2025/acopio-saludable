@@ -35,7 +35,7 @@ import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, 
 import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
-import { conPedidoDeUbicacion, pedidoDeUbicacion, textoPedidoSinDireccion } from "./falta-direccion";
+import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -889,7 +889,7 @@ export async function atender(e: Entrada): Promise<void> {
 
   // Mandó su ubicación de WhatsApp: si su pedido no tiene dirección, queda cargada (el reparto usa el mapa).
   const ubic = e.texto ? direccionDeUbicacion(e.texto) : null;
-  if (ubic) await completarDireccion(e.clave, ubic).catch(() => null);
+  const ubicCargada = ubic ? await completarDireccion(e.clave, ubic).catch(() => null) : null;
 
   // Del otro lado contestó un bot (el «gracias por comunicarte» de un hotel): no se le contesta y
   // no se avisa a nadie. La charla sigue en manos del vendedor: cuando escriba una persona, la atiende.
@@ -948,6 +948,26 @@ export async function atender(e: Entrada): Promise<void> {
   // 15/12 (Santiago): ya es el último mensaje de la ráfaga y le vamos a contestar: ve «escribiendo…» mientras se
   // piensa, y la respuesta sale como de una persona (2 a 6 s desde acá, según el largo).
   if (canal === "whatsapp" && (await mostrarEscribiendo(e.idMensaje).catch(() => false))) escribiendoDesde.set(e.clave, Date.now());
+
+  // 15/12 (Santiago, por Cristina): el pedido ya está tomado sin dirección (también si una persona tomó la charla, se
+  // la pidió y se la devolvió al bot) y ahora la manda → queda cargada en ese pedido y se le confirma en una línea,
+  // sin modelo y sin volver a pedirla. Con un carrito o el súper abiertos sigue el camino de siempre (ahí se crea el pedido).
+  if (canal === "whatsapp" && !e.toque) {
+    const g = await pedidoGuardado(e.clave).catch(() => null);
+    if (!g || g.startsWith("orden:")) {
+      let numero = ubicCargada;
+      if (!numero && !ubic) {
+        const ultimoNuestro = [...(await historialDe(e.clave, 8).catch(() => []))].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+        const dir = direccionParaCargar(texto, { pideProductos: listaDeProductos(texto).length > 0, limpiar: (t) => soloDireccion(sinFrasePago(t)) });
+        if (dir && (g || lePedimosDireccion(ultimoNuestro))) numero = await completarDireccion(e.clave, dir).catch(() => null);
+      }
+      if (numero) {
+        console.log("chat: dirección cargada en el pedido", numero, cola(e.clave));
+        await responder(e.clave, textoDireccionCargada({ nombre: primerNombre(e.nombre), numero }));
+        return;
+      }
+    }
+  }
 
   // Botones que no necesitan al modelo: cobrar es un paso fijo, no una charla.
   const toque = canal === "whatsapp" ? leerToque(e.toque) : null;
