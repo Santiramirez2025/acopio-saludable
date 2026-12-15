@@ -50,3 +50,6 @@ export function textoPostventa(o: { id: number; numero: string; nombre: string; 
 
 /** ¿Este id de mensaje es una pregunta de postventa? (para medir cuántos contestan y compran). */
 export const esPostventa = (id: string) => id.startsWith("post.q1.");
+
+/** Sale solo si está prendida y Meta ya aprobó la plantilla (sin aprobación, Meta la rechaza igual: mejor ni intentarlo). */
+export const puedeSalirPostventa = (prendido: boolean, estadoPlantilla: string | null) => prendido && estadoPlantilla === "APPROVED";
