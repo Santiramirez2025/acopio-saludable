@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 // escribir con una plantilla aprobada. Ese error se devuelve tal cual para que se entienda.
 
 import { esAdmin } from "@/lib/admin-acceso";
-import { marcarSantiagoEscribe, santiagoLoAtiende } from "@/lib/automaticos";
+import { marcarSantiagoEscribe, santiagoLoAtiendeSinRespuesta } from "@/lib/automaticos";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -150,8 +150,8 @@ export async function POST(req: Request) {
   if (freno) return freno;
   // 14/12 (Gloria, Argüello: canceló porque le llegaron muchos mensajes mientras Santiago le escribía): si Santiago le
   // escribió a mano en las últimas 12 h, ningún agente le escribe encima. Lo que manda Santiago deja la marca.
-  if (req.headers.get("x-agente-clave") && !(await getServerSession(authOptions)) && (await santiagoLoAtiende(telefono))) {
-    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h)." }, { status: 409 });
+  if (req.headers.get("x-agente-clave") && !(await getServerSession(authOptions)) && (await santiagoLoAtiendeSinRespuesta(telefono))) {
+    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h y el cliente no contestó)." }, { status: 409 });
   }
 
   // Seguimiento: lo manda el vendedor (la charla sigue en sus manos), con los botones de zona si
@@ -233,8 +233,8 @@ async function responderConArchivo(req: Request) {
     return NextResponse.json({ error: "Pasaron más de 24 horas desde su último mensaje: WhatsApp no deja mandar archivos. Hace falta una plantilla." }, { status: 409 });
   }
   const deSantiago = Boolean(await getServerSession(authOptions));
-  if (req.headers.get("x-agente-clave") && !deSantiago && (await santiagoLoAtiende(telefono))) {
-    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h)." }, { status: 409 });
+  if (req.headers.get("x-agente-clave") && !deSantiago && (await santiagoLoAtiendeSinRespuesta(telefono))) {
+    return NextResponse.json({ error: "No salió: Santiago está atendiendo esta charla (le escribió en las últimas 12 h y el cliente no contestó)." }, { status: 409 });
   }
   if (deSantiago) await marcarSantiagoEscribe(telefono).catch(() => undefined);
   const mediaId = await subirMedia(await archivo.arrayBuffer(), mime, archivo.name || "archivo");

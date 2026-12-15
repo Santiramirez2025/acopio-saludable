@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { automaticoActivo, motivoBloqueo } from "./automaticos";
+import { automaticoActivo, freno12hSigue, motivoBloqueo } from "./automaticos";
 
 const base = { automaticoSinRespuesta: false, enManosDePersona: false, santiagoEscribio: false, pedidoSinEntregar: false, escribioHace24h: false };
 
@@ -30,4 +30,13 @@ test("nunca encima de Santiago ni con un pedido sin entregar", () => {
   assert.match(motivoBloqueo({ ...base, santiagoEscribio: true }) ?? "", /Santiago/);
   assert.match(motivoBloqueo({ ...base, enManosDePersona: true }) ?? "", /persona/);
   assert.match(motivoBloqueo({ ...base, pedidoSinEntregar: true }) ?? "", /pedido/);
+});
+
+
+test("freno 12 h: si el cliente contestó después del mensaje de Santiago, se libera", () => {
+  const marca = new Date("2026-12-15T21:15:00Z");
+  assert.equal(freno12hSigue(marca, new Date("2026-12-15T21:30:00Z")), false);
+  assert.equal(freno12hSigue(marca, new Date("2026-12-15T21:06:00Z")), true);
+  assert.equal(freno12hSigue(marca, null), true);
+  assert.equal(freno12hSigue(null, null), false);
 });
