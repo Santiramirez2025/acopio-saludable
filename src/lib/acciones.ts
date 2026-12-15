@@ -11,6 +11,7 @@ import { leerItemsCombo, slugDesdeNombre } from "./combos";
 import type { EstadoPedido } from "@prisma/client";
 import { agradecerConReferidos, avisarDespachoWhatsapp } from "./aviso-despacho";
 import { aplicarEstadoPedido } from "./pedido-estado";
+import { corregirPedido } from "./corregir-pedido-db";
 import { ESTADOS, avisarDespachado, confirmarPago, registrarCobroAlRecibir, registrarPago, marcarComprados, reemplazarProducto } from "./pedidos";
 import { ZONAS, normalizarCp, validarListaCp } from "./envios/geo";
 import { generarTokenSync, registrarSync, resolverPendientes, textoResumen } from "./sync";
@@ -597,6 +598,53 @@ export async function reemplazarEnPedido(fd: FormData) {
   let destino = `/admin/pedidos/${id}?ok=1`;
   try {
     await reemplazarProducto(id, String(fd.get("viejo") ?? "").trim(), String(fd.get("nuevo") ?? "").trim());
+  } catch (e) {
+    destino = `/admin/pedidos/${id}?error=${encodeURIComponent(mensaje(e))}`;
+  }
+  revalidatePath("/admin/pedidos", "layout");
+  redirect(destino);
+}
+
+/**
+ * 15/12 (Santiago): «Corregir pedido» del panel. Cambia renglones, envío, total, forma de pago, dirección y día de
+ * entrega de un pedido sin entregar, con el motivo en el historial. No le escribe al cliente ni cambia el estado.
+ */
+export async function corregirPedidoPanel(fd: FormData) {
+  await requireAdmin();
+  const id = Number.parseInt(String(fd.get("id")), 10);
+  let destino = `/admin/pedidos/${id}?ok=corregido`;
+  const valor = (campo: string) => {
+    const v = String(fd.get(campo) ?? "").trim().replace(/\$/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    return v === "" ? undefined : Number(v);
+  };
+  try {
+    const cantidades: Record<number, number> = {};
+    const precios: Record<number, number> = {};
+    for (const [k] of fd.entries()) {
+      const mc = /^cant-(\d+)$/.exec(k);
+      const mp = /^precio-(\d+)$/.exec(k);
+      if (mc && valor(k) !== undefined) cantidades[Number(mc[1])] = valor(k)!;
+      if (mp && valor(k) !== undefined) precios[Number(mp[1])] = valor(k)!;
+    }
+    const codigo = textoONull(fd, "agregarCodigo");
+    const medio = String(fd.get("medioPago") ?? "");
+    await corregirPedido(
+      id,
+      {
+        motivo: String(fd.get("motivo") ?? ""),
+        cantidades,
+        precios,
+        agregar: codigo ? [{ codigo, cantidad: valor("agregarCantidad") ?? 1, precio: valor("agregarPrecio") }] : [],
+        envioCobrado: valor("envioCobrado"),
+        total: valor("total"),
+        medioPago: medio === "TRANSFERENCIA" || medio === "AL_RECIBIR" ? medio : undefined,
+        calle: textoONull(fd, "calle") ?? undefined,
+        ciudad: textoONull(fd, "ciudad") ?? undefined,
+        provincia: textoONull(fd, "provincia") ?? undefined,
+        entrega: textoONull(fd, "entrega") ?? undefined,
+      },
+      { sesion: true },
+    );
   } catch (e) {
     destino = `/admin/pedidos/${id}?error=${encodeURIComponent(mensaje(e))}`;
   }

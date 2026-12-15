@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { pesos } from "@/lib/precios";
 import { ESTADOS, MARGEN_FLACO_PCT, linkWhatsapp, margenNeto, nombreEstado, numeroPedido } from "@/lib/pedidos";
-import { avisarCincoMinutos, avisarRepartoAMano, borrarPedido, cambiarEstadoPedido, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
+import { avisarCincoMinutos, avisarRepartoAMano, borrarPedido, cambiarEstadoPedido, corregirPedidoPanel, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
 import { telefonoWa } from "@/lib/telefono";
 import { leerConfig } from "@/lib/config";
 import { linkSeguimiento } from "@/lib/envios/seguimiento";
@@ -80,7 +80,7 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
           <p className="text-sm text-stone-600">{pedido.createdAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba" })} · {pedido.medioPago === "MERCADOPAGO" ? `Mercado Pago${pedido.mpPaymentId ? ` (pago ${pedido.mpPaymentId})` : ""}` : NOMBRE_MEDIO[pedido.medioPago]}</p>
         </div>
       </div>
-      {ok && <p className="rounded-md bg-acopio-100 px-3 py-2 text-sm text-acopio-700">{ok === "cinco" ? "Listo: le avisamos que estás a 5 minutos 🚗" : ok === "comprobante" ? "Comprobante enviado por WhatsApp ✅ (quedó en el chat)." : ok === "comprobante-plantilla" ? "Comprobante enviado por WhatsApp con la plantilla (la charla estaba cerrada) ✅" : "Pedido actualizado."}</p>}
+      {ok && <p className="rounded-md bg-acopio-100 px-3 py-2 text-sm text-acopio-700">{ok === "cinco" ? "Listo: le avisamos que estás a 5 minutos 🚗" : ok === "comprobante" ? "Comprobante enviado por WhatsApp ✅ (quedó en el chat)." : ok === "comprobante-plantilla" ? "Comprobante enviado por WhatsApp con la plantilla (la charla estaba cerrada) ✅" : ok === "corregido" ? "Pedido corregido. No se le avisó nada al cliente." : "Pedido actualizado."}</p>}
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">No se guardó: {error}</p>}
       {sinPeso > 0 && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{sinPeso} producto(s) de este pedido no tienen peso cargado: el envío se calculó con 500 g por unidad.</p>}
 
@@ -138,6 +138,55 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
           </div>
         </div>
       </div>
+
+      {pedido.estado !== "CANCELADO" && pedido.estado !== "ENTREGADO" && (
+        // 15/12 (Santiago): corregir lo que el chat acordó distinto (productos, envío, total, pago, dirección, día).
+        <details className="tarjeta">
+          <summary className="cursor-pointer text-sm font-semibold text-stone-700">✏️ Corregir pedido (productos, envío, total, pago, dirección, día)</summary>
+          <form action={corregirPedidoPanel} className="mt-3 space-y-3 text-sm">
+            <input type="hidden" name="id" value={pedido.id} />
+            {pedido.pagadoAt && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">Ya está cobrado: solo se cambian dirección y día de entrega.</p>}
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-stone-600"><th className="pb-1">Producto</th><th className="pb-1">Cant. (0 = sacar)</th><th className="pb-1">Precio unit.</th></tr></thead>
+              <tbody>
+                {pedido.items.map((i) => (
+                  <tr key={i.id} className="border-b border-stone-100">
+                    <td className="py-1 pr-2">{i.producto} <span className="text-stone-500">{i.presentacion}</span></td>
+                    <td className="py-1 pr-2"><input className="campo w-20" name={`cant-${i.id}`} inputMode="numeric" defaultValue={i.cantidad} aria-label={`Cantidad de ${i.producto}`} /></td>
+                    <td className="py-1"><input className="campo w-28" name={`precio-${i.id}`} inputMode="numeric" defaultValue={Number(i.precioUnitario)} aria-label={`Precio de ${i.producto}`} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div><label className="etiqueta" htmlFor="agregarCodigo">Agregar producto (código)</label><input className="campo" id="agregarCodigo" name="agregarCodigo" placeholder="LG-GPROTE" /></div>
+              <div><label className="etiqueta" htmlFor="agregarCantidad">Cantidad</label><input className="campo" id="agregarCantidad" name="agregarCantidad" inputMode="numeric" placeholder="1" /></div>
+              <div><label className="etiqueta" htmlFor="agregarPrecio">Precio unit. (vacío = el de lista)</label><input className="campo" id="agregarPrecio" name="agregarPrecio" inputMode="numeric" /></div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div><label className="etiqueta" htmlFor="envioCobrado">Envío cobrado</label><input className="campo" id="envioCobrado" name="envioCobrado" inputMode="numeric" defaultValue={Number(pedido.envioCobrado)} /></div>
+              <div><label className="etiqueta" htmlFor="total">Total final (vacío = se recalcula)</label><input className="campo" id="total" name="total" inputMode="numeric" placeholder={`hoy ${pesos(Number(pedido.total))}`} /></div>
+              <div>
+                <label className="etiqueta" htmlFor="medioPago">Forma de pago</label>
+                <select className="campo" id="medioPago" name="medioPago" defaultValue={pedido.medioPago === "MERCADOPAGO" ? "" : pedido.medioPago}>
+                  {pedido.medioPago === "MERCADOPAGO" && <option value="">Mercado Pago (sin cambio)</option>}
+                  <option value="TRANSFERENCIA">Transferencia</option>
+                  <option value="AL_RECIBIR">Paga al recibir</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div><label className="etiqueta" htmlFor="calle">Dirección</label><input className="campo" id="calle" name="calle" defaultValue={pedido.calle} /></div>
+              <div><label className="etiqueta" htmlFor="ciudad">Ciudad</label><input className="campo" id="ciudad" name="ciudad" defaultValue={pedido.ciudad} /></div>
+              <div><label className="etiqueta" htmlFor="provincia">Provincia</label><input className="campo" id="provincia" name="provincia" defaultValue={pedido.provincia} /></div>
+            </div>
+            <div><label className="etiqueta" htmlFor="entrega">Día y horario de entrega</label><input className="campo" id="entrega" name="entrega" maxLength={120} defaultValue={(pedido.notas ?? "").split(" · ").find((x) => /^horario:/i.test(x.trim()))?.trim().replace(/^horario:\s*/i, "") ?? ""} placeholder="martes 15/12 desde las 16" /></div>
+            <div><label className="etiqueta" htmlFor="motivo">Motivo (obligatorio)</label><input className="campo" id="motivo" name="motivo" required maxLength={300} placeholder="Lo acordado en el chat el 14/12" /></div>
+            <button className="btn w-full">Guardar corrección</button>
+            <p className="text-xs text-stone-600">No le avisa nada al cliente y no cambia el estado. Queda en el historial con el motivo.</p>
+          </form>
+        </details>
+      )}
 
       <details className="tarjeta">
         <summary className="cursor-pointer text-sm font-semibold text-stone-700">Más opciones (estado, historial, números, comprobante, etiqueta)</summary>

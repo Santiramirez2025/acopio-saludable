@@ -94,7 +94,8 @@ export async function GET(req: Request) {
         total: n(o.total),
         envio: { nombre: o.envioNombre, cobrado: n(o.envioCobrado) },
         origen: (o as unknown as { origen?: string | null }).origen ?? null,
-        items: o.items.map((i) => ({ producto: i.producto, presentacion: i.presentacion, cantidad: i.cantidad, precio: n(i.precioUnitario), combo: i.comboSlug })),
+        // 15/12: con el id del renglón se corrige por POST /api/admin/pedidos/corregir.
+        items: o.items.map((i) => ({ id: i.id, codigo: i.codigo, producto: i.producto, presentacion: i.presentacion, cantidad: i.cantidad, precio: n(i.precioUnitario), combo: i.comboSlug })),
         eventos: o.eventos.map((e) => ({ fecha: e.fecha, estado: e.estado, nota: e.nota })),
       })),
     });
