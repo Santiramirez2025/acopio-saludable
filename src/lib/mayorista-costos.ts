@@ -10,9 +10,11 @@ export async function costosReales(codigos: string[]): Promise<Map<string, numbe
     prisma.priceSyncItem.findMany({
       where: { codigo: { in: codigos }, estado: "PENDIENTE", costoNuevo: { not: null } },
       select: { codigo: true, costoNuevo: true },
+      orderBy: { syncId: "desc" },
     }),
   ]);
   const pend = new Map<string, number[]>();
-  for (const p of pendientes) pend.set(p.codigo, [...(pend.get(p.codigo) ?? []), Number(p.costoNuevo)]);
+  // Solo el último pendiente de cada producto: uno viejo que nadie resolvió no cuenta (ya lo reemplazó la lista nueva).
+  for (const p of pendientes) if (!pend.has(p.codigo)) pend.set(p.codigo, [Number(p.costoNuevo)]);
   return new Map(cargados.map((c) => [c.codigo, elegirCostoReal(Number(c.costo), pend.get(c.codigo) ?? [])]));
 }
