@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { urlSitio } from "@/lib/sitio";
 import { linkVerEnMapa } from "@/lib/mapa";
-import { diaAR, diaDeHorario, enQueEsta, esPreguntaDeCierre, fechaAR, leerNotas, lineaTexto, recortar, textoLleva, ultimoMontoDicho, type LineaPedido } from "@/lib/tablero";
+import { diaAR, diaDeHorario, grupoReparto, enQueEsta, esPreguntaDeCierre, fechaAR, leerNotas, lineaTexto, recortar, textoLleva, ultimoMontoDicho, type LineaPedido } from "@/lib/tablero";
 
 const n = (d: unknown) => Math.round(Number(d) || 0);
 const fin10 = (t: string) => t.replace(/\D/g, "").slice(-10);
@@ -58,9 +58,12 @@ export async function tablero(ahora = new Date()) {
   });
   const correo = await ordenes({ envioOrigen: { not: "propia" }, estado: { notIn: ["ENTREGADO", "CANCELADO"] }, createdAt: { gte: hace10 } });
   const lr = reparto.map((o) => linea(o, hoy));
-  const deHoy = lr.filter((l) => l.dia === hoy || l.dia === "");
-  const deManana = lr.filter((l) => l.dia === manana);
-  const otrosDias = lr.filter((l) => l.dia && l.dia !== hoy && l.dia !== manana);
+  const grupo = (l: LineaPedido) => grupoReparto(l.horario, ahora);
+  const deHoy = lr.filter((l) => grupo(l) === "hoy");
+  const deManana = lr.filter((l) => grupo(l) === "manana");
+  const otrosDias = lr.filter((l) => grupo(l) === "otro");
+  // Sin día en el horario: en la hoja de Reparto salen en todas las listas; acá aparte, para no sumarlos a hoy.
+  const sinDia = lr.filter((l) => grupo(l) === "sin-dia");
   const lc = correo.map((o) => linea(o, hoy));
   const aCobrar = (ls: LineaPedido[]) => ls.filter((l) => l.cobro !== "ya pagó").reduce((s, l) => s + l.total, 0);
 
@@ -105,6 +108,7 @@ export async function tablero(ahora = new Date()) {
       hoy: { pedidos: deHoy, aCobrar: aCobrar(deHoy) },
       manana: { pedidos: deManana, aCobrar: aCobrar(deManana) },
       otrosDias,
+      sinDia,
     },
     correo: { pedidos: lc, esperanTransferencia: lc.filter((l) => l.cobro === "espera transferencia").length },
     charlas: {
@@ -164,6 +168,7 @@ export function tableroTexto(tb: Awaited<ReturnType<typeof tablero>>): string {
     ...bloque(`REPARTO HOY (${tb.reparto.hoy.pedidos.length}, a cobrar ${plata(tb.reparto.hoy.aCobrar)})`, tb.reparto.hoy.pedidos),
     ...bloque(`REPARTO MAÑANA ${tb.manana} (${tb.reparto.manana.pedidos.length}, a cobrar ${plata(tb.reparto.manana.aCobrar)})`, tb.reparto.manana.pedidos),
     ...(tb.reparto.otrosDias.length ? bloque("OTROS DÍAS", tb.reparto.otrosDias) : []),
+    ...(tb.reparto.sinDia.length ? bloque("SIN DÍA EN EL HORARIO (revisar)", tb.reparto.sinDia) : []),
     ...bloque(`CORREO ABIERTO (${tb.correo.pedidos.length})`, tb.correo.pedidos),
     `CHARLAS QUE ESPERAN NUESTRA RESPUESTA (${tb.charlas.esperanNosotros.length})`,
     ...tb.charlas.esperanNosotros.map((c) => `- ${c.cliente} · ${c.desde} · ${c.ultimo}`),
