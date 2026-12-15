@@ -1,3 +1,4 @@
+import { linkWaListo, plantillasWa } from "./wa-listo";
 // Datos del tablero de lectura rápida (15/12, Santiago). Solo lectura: no cambia pedidos ni le escribe a nadie.
 // Una consulta trae el reparto de hoy y mañana, los envíos por correo abiertos, lo que falta cobrar y las charlas
 // que esperan algo; otra busca un pedido o un cliente por número, teléfono o nombre, con lo último que se le dijo.
@@ -30,6 +31,7 @@ function linea(o: OrdenConItems, hoy: string): LineaPedido {
     direccion: [o.calle, o.ciudad].filter(Boolean).join(", "),
     mapa: linkVerEnMapa(o.calle, o.ciudad, o.provincia, o.cp, o.ubicacion),
     panel: `${urlSitio()}/admin/pedidos/${o.id}`,
+    whatsapp: linkWaListo(o.telefono, plantillasWa({ nombre: o.nombre, total: n(o.total), pagado: !!o.pagadoAt, alRecibir: o.medioPago === "AL_RECIBIR" })[0].texto),
     nota: [notas.referencia, ...notas.resto].filter(Boolean).join(" · "),
   };
 }

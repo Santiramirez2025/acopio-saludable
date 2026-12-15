@@ -51,7 +51,8 @@ test("la línea de un pedido trae número, cliente, total, lo que lleva y la dir
     { producto: "Dátiles con carozo", presentacion: "x 1 kg", cantidad: 1 },
   ]);
   assert.equal(lleva, "Mix Clásico con cajú y girasol x 1 kg ×2 · Dátiles con carozo x 1 kg ×1");
-  const l = lineaTexto({ numero: 291, cliente: "Silvio", dia: "miércoles", horario: "Miércoles 16/12 desde las 16", lleva, total: 47900, envio: 10900, cobro: "al recibir", direccion: "Santiago del Estero 38, 2° A, Córdoba", mapa: null, panel: "", nota: "Avisar al llegar" });
+  const l = lineaTexto({ numero: 291, cliente: "Silvio", dia: "miércoles", horario: "Miércoles 16/12 desde las 16", lleva, total: 47900, envio: 10900, cobro: "al recibir", direccion: "Santiago del Estero 38, 2° A, Córdoba", mapa: null, panel: "", whatsapp: "https://wa.me/5493515320069?text=x", nota: "Avisar al llegar" });
+  assert.match(l, /📲 https:\/\/wa\.me\/5493515320069/);
   assert.match(l, /^291 Silvio · \$47\.900 al recibir · Mix/);
   assert.match(l, /Santiago del Estero 38/);
 });

@@ -7,6 +7,8 @@ import { pesos } from "@/lib/precios";
 import { ESTADOS, MARGEN_FLACO_PCT, linkWhatsapp, margenNeto, nombreEstado, numeroPedido } from "@/lib/pedidos";
 import { avisarCincoMinutos, avisarRepartoAMano, borrarPedido, cambiarEstadoPedido, corregirPedidoPanel, guardarUbicacionPedido, reemplazarEnPedido, reenviarComprobante, registrarPagoPedido } from "@/lib/acciones";
 import { telefonoWa } from "@/lib/telefono";
+import { plantillasWa } from "@/lib/wa-listo";
+import WhatsappListo from "@/components/WhatsappListo";
 import { leerConfig } from "@/lib/config";
 import { linkSeguimiento } from "@/lib/envios/seguimiento";
 
@@ -61,6 +63,11 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
                 <input type="hidden" name="id" value={pedido.id} />
                 <button className={`${boton} border border-acopio-700 text-acopio-700`}>💵 Registrar pago</button>
               </form>
+            )}
+            {tel && abierto && (
+              <div className="col-span-2 sm:col-span-4">
+                <WhatsappListo tel={tel} plantillas={plantillasWa({ nombre: pedido.nombre, total: Number(pedido.total), pagado: !!pedido.pagadoAt, alRecibir: pedido.medioPago === "AL_RECIBIR" })} />
+              </div>
             )}
           </div>
         );
