@@ -1,6 +1,7 @@
 // Mensajes listos para que Santiago los mande desde SU WhatsApp con un toque (15/12, manejando:
 // «déjamelo listo para copiar y pegar. O un link para tocar»). Nada de esto envía: solo arma el link
 // wa.me con el texto escrito; él lo revisa y toca Enviar en su teléfono.
+import { guiaReventaKit } from "./punto-acopio";
 import { telefonoWa } from "./telefono";
 
 export type PlantillaWa = { id: string; etiqueta: string; texto: string };
@@ -31,11 +32,16 @@ export function traeKit(items: { producto: string }[]): boolean {
  */
 export function guiaKit(nombre: string): PlantillaWa {
   const n = primerNombre(nombre);
+  const g = guiaReventaKit();
   const texto = [
     `¡Hola${n ? ` ${n}` : ""}! Soy Nico, de Acopio Saludable. Te dejo una guía cortita para vender tu Kit:`,
     "",
+    `Tu Kit trae ${g.trae}.`,
+    "",
     "1. Fraccioná: pesá con la balanza y armá bolsitas de 500 g y de 1 kg. Cerralas con el precinto y el moño.",
-    "2. Poné el precio: sumale a cada bolsita lo que quieras ganar. Si querés, te sugerimos precios.",
+    "2. Precios que te sugerimos:",
+    ...g.precios.map((p) => `• ${p}`),
+    `Vendiendo todo en bolsas de 500 g juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
     "3. Publicalo: sacale una foto linda y subila a tu estado de WhatsApp, a Facebook y a tus grupos de WhatsApp. Ofrecelo para regalar en las fiestas.",
     "4. Cuando se te termine, reponé con nosotros: en nuestro WhatsApp tenés el supermercado con todo.",
     "",

@@ -5,7 +5,7 @@
 // una persona tomó la charla o si el prospecto pidió la baja, y contesta el mismo vendedor.
 // Lo único que cambia por canal es cómo se manda la respuesta.
 
-import { diaElegidoKit } from "./kit-chat";
+import { diaElegidoKit, planGuiaReventaKit, preguntaReventaKit } from "./kit-chat";
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
@@ -37,7 +37,7 @@ import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } 
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
-import { completarEntrega, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
+import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
@@ -558,6 +558,13 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   const estado = leerGuardadoKit(await pedidoGuardado(e.clave));
   // 11/12: 10 mensajes alcanzan (el pedido y la entrega van aparte en el contexto); cada mensaje de más se paga en cada respuesta.
   const historial = (await historialDe(e.clave, 10)).slice(0, -1);
+  // 15/12 (Santiago, Norma 284): quien ya compró el Kit y pregunta cómo venderlo recibe la guía con lo que trae de verdad,
+  // no lo que invente el modelo (le dijo «pasas rubias», bolsitas de 250 g y lo que nos cuesta a nosotros).
+  if (preguntaReventaKit(texto) && (await comproKit(e.clave).catch(() => false))) {
+    console.log("kit: guía de reventa", cola(e.clave));
+    await responder(e.clave, planGuiaReventaKit(historial));
+    return true;
+  }
   const cotizado = zonaKitDelHistorial(historial);
   // Ya dijo «Lo quiero» y ahora pasa la dirección: se crea el pedido.
   if (estado && tieneDireccion(texto)) {

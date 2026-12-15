@@ -7,7 +7,7 @@
 // Los precios, el envío y el día salen de acá, nunca del modelo. Lo que se sale del camino (una duda escrita, otra
 // provincia) lo sigue el vendedor, que conoce el kit (vendedor.ts, KIT REGALO DE NAVIDAD).
 
-import { KIT_REGALO, PRODUCTOS_PUNTO } from "./punto-acopio";
+import { KIT_REGALO, PRODUCTOS_PUNTO, guiaReventaKit } from "./punto-acopio";
 import { ENVIO_CORDOBA_AL_RECIBIR } from "./cordoba-viaje";
 import { SIN_REPARTO } from "./salida-reparto";
 import { cargoVecinaPorLugar } from "./envios/vecinas";
@@ -96,6 +96,33 @@ export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string
 }
 
 /** El cliente nombra un producto que no es el kit (15/12: el primer mensaje del anuncio contesta lo que pidió). Puro. */
+/** 15/12: quien ya compró el Kit pregunta cómo venderlo, a cuánto, cómo publicarlo o fraccionarlo. */
+export function preguntaReventaKit(texto: string | null | undefined): boolean {
+  const t = sinAcento(texto ?? "");
+  return /a cuanto (lo |los |las |la )?(vend|cobr|pong)|como (lo |los |las |la )?(vend|public|promocion|ofrec|fraccion|arm)|precios? de venta|que (le )?(ofrezco|ofrecer)|armar (los |el )?precios?|vender mas|fraccion|cuanto (le )?cobro|como hago para vender|como publico/.test(t);
+}
+
+export const MARCA_GUIA_REVENTA = "Precios que te sugerimos:";
+
+/** La respuesta a esa pregunta: solo lo que trae el Kit, en bolsas de 500 g y 1 kg, y cómo publicarlo. Nunca el costo. */
+export function planGuiaReventaKit(historial: { de: string; texto: string }[]): string {
+  const ya = historial.some((h) => h.de === "acopio" && h.texto.includes(MARCA_GUIA_REVENTA));
+  const publicar = "Para publicarlo: sacale una foto con buena luz a las bolsas cerradas con el moño y subila a tu estado de WhatsApp, a Facebook y a tus grupos. Ofrecelo como regalo para las fiestas. Cuando se te termine, reponé en nuestro WhatsApp: ahí tenés el supermercado con todo.";
+  if (ya) return `${publicar}\n\nSi querés, te ayudamos a armar la publicación.`;
+  const g = guiaReventaKit();
+  return [
+    `¡Te paso cómo venderlo! Tu Kit trae ${g.trae}.`,
+    "",
+    "Pesá con la balanza y armá bolsas de 500 g y de 1 kg, cerradas con el precinto y el moño.",
+    "",
+    MARCA_GUIA_REVENTA,
+    ...g.precios.map((p) => `• ${p}`),
+    `Vendiendo todo en bolsas de 500 g juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
+    "",
+    publicar,
+  ].join("\n");
+}
+
 export function nombraOtroProducto(texto: string): boolean {
   const t = sinAcento(texto);
   if (/\bkit\b/.test(t)) return false;

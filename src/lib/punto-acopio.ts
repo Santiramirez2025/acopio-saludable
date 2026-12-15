@@ -159,3 +159,20 @@ export function cuentasPaquete(kilos: Record<string, number>, precio: number, co
   return { kilos: kg, venta500, gananciaNuestra: Math.round(precio - costo), porKilo: Math.round(precio / kg) };
 }
 export const nombreProducto = (c: string) => porCodigo(c).nombre;
+
+// 15/12 (Santiago): a Norma (284) el bot le contestó «cómo vender el kit» con productos que el kit no trae (pasas rubias),
+// bolsitas de 250 g y hasta lo que nos cuesta a nosotros. La guía sale de acá: solo lo que trae el Kit Regalo, en
+// bolsas de 500 g y de 1 kg, con el precio sugerido de la página del Punto. Nunca el costo nuestro.
+const CORTO_KIT: Record<string, string> = { "PA-MIXNAC": "Mix de frutos secos", "PA-MANI": "Maní tostado", "TG-PASAS": "Pasas de uva", "PA-GRANOLA": "Granola", "TG-NUEZ": "Nuez mariposa" };
+const plata = (n: number) => `$${Math.round(n).toLocaleString("es-AR")}`;
+const kgTexto = (k: number) => (k === 0.5 ? "½ kg" : `${String(k).replace(".", ",")} kg`);
+export function guiaReventaKit(): { trae: string; precios: string[]; total: number } {
+  const entradas = Object.entries(KIT_REGALO.kilos);
+  const partes = entradas.map(([c, k]) => `${kgTexto(k)} de ${(CORTO_KIT[c] ?? nombreProducto(c)).toLowerCase()}`);
+  const trae = `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+  const precios = entradas.map(([c]) => {
+    const p = porCodigo(c);
+    return `${CORTO_KIT[c] ?? p.nombre}: ${plata(p.sugerido500)} la de 500 g, ${plata(p.sugerido)} el kilo`;
+  });
+  return { trae, precios, total: cuentasPaquete(KIT_REGALO.kilos, KIT_REGALO.precio).venta500 };
+}
