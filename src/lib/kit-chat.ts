@@ -191,7 +191,7 @@ const nombreVecina = (lugar: string) => VECINAS.find((v) => sinAcento(lugar).inc
 export function zonaKitDeTexto(texto: string): ZonaKit | "otra" | null {
   if (esCosquin(texto)) return "vcp";
   const z = zonaDeLugar(texto, null);
-  if (!z) return /\b(otra ciudad|otra provincia|otro lado|por correo|del interior)\b/.test(sinAcento(texto)) ? "otra" : null;
+  if (!z) return /\b(otra ciudad|otra provincia|otro lado|por correo|via cargo|del interior)\b/.test(sinAcento(texto)) ? "otra" : null;
   return z.tipo === "propia" ? "vcp" : z.tipo === "capital" ? "cba" : "otra";
 }
 
@@ -348,14 +348,15 @@ export function provinciaCorreoKit(texto: string): string | null {
 export function planOtraCiudadKit(provincia: string | null = null, envioCorreo: number | null = null): Saliente[] {
   // 14/12 (revisión de chats): el monto fijo «unos $37.000» chocaba con lo que cotizaba la tabla del correo ($36.500,
   // $53.500 a Villa Traful) en el mismo chat. Si hay cotización de su provincia va esa; si no, ningún número inventado.
-  const envio = envioCorreo && envioCorreo > 0 ? `el envío sale ${pesos(envioCorreo)}` : "el envío exacto te lo paso con tu código postal";
+  // 15/12 (Santiago): va por Vía Cargo y el envío lo paga el cliente al retirarlo: no se le dice ningún monto de envío.
+  void envioCorreo;
   if (provincia) {
     return [
       {
         tipo: "botones",
-        cuerpo: `A ${provincia} el Kit va por correo (pesa 12 kg): ${envio} y se paga antes de despachar.\n\nPara lejos conviene el Trío de 3 kg, que viaja mucho más barato. ¿Cuál preferís?`,
+        cuerpo: `A ${provincia} el Kit Regalo ($ 99.000) te lo mandamos por Vía Cargo: el Kit se paga antes de despachar y el envío lo abonás vos al retirarlo.\n\nSi preferís algo más liviano, el Trío de 3 kg viaja mucho más barato. ¿Cuál preferís?`,
         botones: [
-          { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por correo" },
+          { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por Vía Cargo" },
           { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
         ],
       },

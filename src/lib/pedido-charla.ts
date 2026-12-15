@@ -148,7 +148,7 @@ export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: s
 export function ultimoEnvioFuePorCorreo(historial: { de: "yo" | "acopio"; texto: string }[]): boolean {
   for (const h of [...historial].reverse().filter((x) => x.de === "acopio").slice(0, 8)) {
     const t = h.texto;
-    if (/por correo|el correo tarda|se paga antes de despacharlo/i.test(t)) return true;
+    if (/\bpor correo\b|\bel correo tarda\b|se paga antes de despacharlo|v[ií]a cargo/i.test(t)) return true;
     if (/env[ií]o|reparto|te lo llevamos|viaje (a|de) c[oó]rdoba/i.test(t)) return false;
   }
   return false;
