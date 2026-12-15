@@ -3,7 +3,7 @@
 import { createHmac } from "node:crypto";
 import { fechaLarga, itemsDeRenglones, type Comprobante } from "./presupuesto-imagen";
 import { traeFaltante } from "./galeria";
-import { avisoReparto } from "./salida-reparto";
+import { avisoReparto, entregaHoySiEntra } from "./salida-reparto";
 import { urlSitio } from "./sitio";
 import { REEMPLAZO_HOY } from "./stock-dia";
 import { lineasConPrecioChat } from "./precio-chat";
@@ -24,7 +24,7 @@ const AR_MS = 3 * 3_600_000;
 /** «Hoy, desde las 16 h» / «Mañana martes, desde las 16 h» / «El lunes, desde las 16 h». */
 export function entregaCorta(ms: number): string {
   const a = avisoReparto(ms);
-  if (a.dia === "hoy") return "Hoy, desde las 16 h";
+  if (a.dia === "hoy") return entregaHoySiEntra(ms);
   if (a.dia === "mañana") return `Mañana ${DIAS[(new Date(ms - AR_MS).getUTCDay() + 1) % 7]}, desde las 16 h`;
   return `${a.dia.charAt(0).toUpperCase()}${a.dia.slice(1)}, desde las 16 h`;
 }

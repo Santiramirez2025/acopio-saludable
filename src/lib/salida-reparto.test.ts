@@ -39,9 +39,11 @@ test("sábado después de las 15 sale el lunes; día hábil antes de las 15 sale
   assert.match(notaRepartoDeHoy(ar("2026-11-14T16:00:00")), /ya pasaron las 15\. Lo próximo sale el lunes desde las 16/);
   assert.equal(textoSalidaReparto(ar("2026-11-14T16:00:00")), "sale el lunes en el reparto de las 16");
   const habil = notaRepartoDeHoy(ar("2026-11-16T10:05:00"));
-  assert.match(habil, /hoy es lunes, son las 10:05\. Lo que se paga antes de las 15 sale hoy/);
+  assert.match(habil, /hoy es lunes, son las 10:05\. Lo que se cierra antes de las 15 lo intentamos llevar en el reparto de hoy de las 16; si no entra, sale mañana martes 17\/11/);
+  assert.match(habil, /intentamos que vaya en el reparto de hoy; si no, te lo llevo mañana martes 17\/11/);
   assert.doesNotMatch(habil, /No digas/);
-  assert.equal(textoSalidaReparto(ar("2026-11-16T10:05:00")), "si llega antes de las 15, sale hoy en el reparto de las 16");
+  // 15/12 (Santiago): «intentamos que vaya en el pedido de hoy, pero si no va a ir mañana».
+  assert.equal(textoSalidaReparto(ar("2026-11-16T10:05:00")), "intentamos que vaya en el reparto de hoy de las 16; si no, sale mañana martes 17/11");
   assert.match(notaRepartoDeHoy(ar("2026-11-17T18:00:00")), /mañana miércoles desde las 16/);
 });
 
@@ -90,4 +92,16 @@ test("hora pactada en las notas", () => {
   assert.equal(horaSalidaPactada("Horario: después de las 18 hs · Venta por WhatsApp"), 18);
   assert.equal(horaSalidaPactada("Horario: Lunes 16/11 desde las 16"), 16);
   assert.equal(horaSalidaPactada("Horario: Martes 17, tipo 15:30 hs (preferencia)"), 15.5);
+});
+
+test("15/12: cierre de hoy en la zona: intento hoy, agendado el siguiente reparto", async () => {
+  const { respaldoReparto, textoSalidaRepartoPedida, entregaCortaPedida } = await import("./salida-reparto");
+  const lunes = ar("2026-11-16T10:05:00");
+  assert.equal(respaldoReparto(lunes, null), "mañana martes 17/11");
+  assert.equal(respaldoReparto(lunes, 0), "mañana martes 17/11");
+  assert.equal(respaldoReparto(lunes, 3), null); // pidió el jueves
+  assert.equal(respaldoReparto(ar("2026-11-16T16:00:00"), null), null); // después de las 15 ya va mañana
+  assert.equal(respaldoReparto(ar("2026-11-14T10:00:00"), null), "el lunes 16/11"); // sábado: domingo no hay
+  assert.equal(textoSalidaRepartoPedida(lunes, 0), "intentamos que vaya en el reparto de hoy de las 16; si no, sale mañana martes 17/11");
+  assert.equal(entregaCortaPedida(lunes, 0), "Hoy si entra, si no mañana martes 17/11, desde las 16 h");
 });
