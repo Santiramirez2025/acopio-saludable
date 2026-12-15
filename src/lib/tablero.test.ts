@@ -25,6 +25,7 @@ test("cuánto le dijimos: el último mensaje nuestro con un monto (Silvio 15/12)
     { de: "bot", texto: "[Video] Mix clásico $11.500 el kilo", fecha: "2026-12-15T16:04:10Z" },
     { de: "bot", texto: "Con el envío a Córdoba Capital ($10.900) son $47.900. ¿Lo dejamos así?", fecha: "2026-12-15T16:04:30Z" },
     { de: "cliente", texto: "Sí, dejalo así", fecha: "2026-12-15T16:04:50Z" },
+    { de: "bot", texto: "Dale, va mañana. Si querés sumar 1 kg de avena por $4.600, va en el mismo envío.", fecha: "2026-12-15T16:04:55Z" },
     { de: "bot", texto: "Listo, Silvio.", fecha: "2026-12-15T16:07:00Z" },
   ];
   assert.deepEqual(ultimoMontoDicho(ms), { texto: "Con el envío a Córdoba Capital ($10.900) son $47.900. ¿Lo dejamos así?", hora: "15/12 13:04" });
