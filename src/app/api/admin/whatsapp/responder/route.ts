@@ -23,6 +23,7 @@ import { leerConfig } from "@/lib/config";
 import { argumentoCombo } from "@/lib/combos-tema";
 import { montoSinSigno } from "@/lib/monto-sin-signo";
 import { cambioCaroSinDiferencia, NOTA_CAMBIO_CARO } from "@/lib/atencion-reglas";
+import { agradecerConReferidos } from "@/lib/aviso-despacho";
 import { decidirLoPidio, detalleLoPidio, hashTelefono, LO_PIDIO_TOPE_24H, motivoLoPidio } from "@/lib/lo-pidio";
 
 // Solo a los agentes (curl con la clave): en el panel una persona escribe el texto tal cual.
@@ -129,6 +130,18 @@ export async function POST(req: Request) {
     await cambiarEstado(telefono, cuerpo.accion);
     if (cuerpo.accion === "persona") await marcarLeida(telefono);
     return NextResponse.json({ ok: true, estado: cuerpo.accion });
+  }
+
+  // 15/12 (Santiago: «Lo que ya entregamos hoy, mandáselo»): el gracias del súper, con su botón, a un pedido entregado
+  // y cobrado en las últimas 2 h (las mismas reglas que al marcarlo entregado). El teléfono tiene que ser el del pedido.
+  if (cuerpo.accion === "gracias") {
+    const id = Number(cuerpo.pedido);
+    const o = Number.isInteger(id) && id > 0 ? await prisma.order.findUnique({ where: { id } }) : null;
+    if (!o) return NextResponse.json({ error: "No existe ese pedido" }, { status: 404 });
+    if (o.telefono.replace(/\D/g, "").slice(-10) !== telefono.replace(/\D/g, "").slice(-10))
+      return NextResponse.json({ error: "El teléfono no es el del pedido" }, { status: 400 });
+    const salio = await agradecerConReferidos(o).catch(() => false);
+    return salio ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "No salió: el pedido no está entregado y cobrado en las últimas 2 h, o la charla ya no deja escribir." }, { status: 409 });
   }
 
   const texto = typeof cuerpo.texto === "string" ? cuerpo.texto.trim().slice(0, 4000) : "";
