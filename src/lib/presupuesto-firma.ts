@@ -125,3 +125,39 @@ export async function imagenPresupuestoCamino(camino: string, ahora = Date.now()
   const url = urlComprobanteSync({ t: "p", fecha: fechaLarga(ahora), items, total, entrega: entregaCorta(ahora) + " (Carlos Paz y zona)", pago: "Al recibir o por transferencia" });
   return url ? { tipo: "imagen", url, pie: `Tu presupuesto: ${total}` } : null;
 }
+
+type ItemEntregado = { producto: string; presentacion: string; cantidad: number; precioUnitario: unknown };
+
+/**
+ * 16/12 (Santiago, por Martina 285: «a partir de ahora le mandemos a todos el recibo cuando pongo entregado»):
+ * los datos del recibo de un pedido pagado y entregado. Si los renglones más el envío no dan el total
+ * (combos con precio propio, descuentos), los renglones van sin precio y manda el total.
+ */
+export function comprobanteEntregado(
+  p: { id: number; numero: string; nombre: string | null; total: unknown; envioCobrado: unknown; medioPago?: string | null },
+  items: ItemEntregado[],
+  ahora = Date.now(),
+): Comprobante | null {
+  if (!items.length) return null;
+  const envio = Number(p.envioCobrado) || 0;
+  const total = Number(p.total);
+  const suma = items.reduce((a, i) => a + Number(i.precioUnitario) * i.cantidad, 0);
+  const cierra = Math.abs(suma + envio - total) < 1;
+  const n = (p.nombre ?? "").trim().split(/\s+/)[0];
+  return {
+    t: "e",
+    nro: p.numero,
+    para: n && /^[\p{L}]{2,}$/u.test(n) && !/cliente/i.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : undefined,
+    fecha: fechaLarga(ahora),
+    items: items.slice(0, 12).map((i) => [`${i.cantidad > 1 ? `${i.cantidad} x ` : ""}${i.producto} ${i.presentacion}`.trim(), cierra ? pesos(Number(i.precioUnitario) * i.cantidad) : ""] as [string, string]),
+    envio: envio > 0 ? pesos(envio) : undefined,
+    total: pesos(total),
+    entrega: `Entregado el ${fechaLarga(ahora)}`,
+    pago: p.medioPago === "MERCADO_PAGO" ? "Pagado con Mercado Pago" : "Pagado",
+  };
+}
+
+export function imagenReciboEntregado(p: Parameters<typeof comprobanteEntregado>[0], items: ItemEntregado[], ahora = Date.now()): string | null {
+  const c = comprobanteEntregado(p, items, ahora);
+  return c ? urlComprobanteSync(c) : null;
+}

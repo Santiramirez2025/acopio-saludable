@@ -26,7 +26,8 @@ export async function GET(req: Request) {
 
   const [s400, s600, s700, i500, i700] = [fS400(), fS600(), fS700(), fI500(), fI700()];
 
-  const recibo = c.t === "r";
+  const entregado = c.t === "e";
+  const recibo = c.t === "r" || entregado;
   const caja = c.t === "n";
   const items = c.items.slice(0, 12);
   // Alto según renglones: un nombre largo ocupa dos líneas.
@@ -82,14 +83,14 @@ export async function GET(req: Request) {
               borderRadius: 999,
             }}
           >
-            {recibo ? "PEDIDO CONFIRMADO" : caja ? "CAJA NAVIDEÑA" : "PRESUPUESTO"}
+            {entregado ? "PAGADO Y ENTREGADO" : recibo ? "PEDIDO CONFIRMADO" : caja ? "CAJA NAVIDEÑA" : "PRESUPUESTO"}
           </div>
         </div>
 
         {/* Título */}
         <div style={{ display: "flex", flexDirection: "column", marginTop: 56 }}>
           <div style={{ display: "flex", fontFamily: "Serif", fontWeight: 600, fontSize: 62, lineHeight: 1.1 }}>
-            {recibo ? `Tu pedido${c.para ? `, ${c.para}` : ""}` : caja ? `Tu Caja Navideña${c.para ? `, ${c.para}` : ""}` : `Tu presupuesto${c.para ? `, ${c.para}` : ""}`}
+            {entregado ? `Tu recibo${c.para ? `, ${c.para}` : ""}` : recibo ? `Tu pedido${c.para ? `, ${c.para}` : ""}` : caja ? `Tu Caja Navideña${c.para ? `, ${c.para}` : ""}` : `Tu presupuesto${c.para ? `, ${c.para}` : ""}`}
           </div>
           <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 26, color: SUAVE, marginTop: 14 }}>
             {[c.nro, c.fecha.charAt(0).toUpperCase() + c.fecha.slice(1), recibo ? null : caja ? "Armada con lo que más te gustó · vale hasta el 23/12" : "Precios válidos por 48 h"].filter(Boolean).join("  ·  ")}
@@ -106,7 +107,7 @@ export async function GET(req: Request) {
           {caja && c.antes ? fila("Por separado", c.antes, { tenue: true }) : null}
           {caja && c.precioCaja ? fila("Precio de caja", c.precioCaja) : null}
           {c.envio ? fila("Envío", c.envio, { tenue: true }) : null}
-          {fila("Total", c.total, { fuerte: true })}
+          {fila(entregado ? "Total pagado" : "Total", c.total, { fuerte: true })}
         </div>
 
         {/* Entrega y pago */}
@@ -131,7 +132,7 @@ export async function GET(req: Request) {
 
         {/* Pie */}
         <div style={{ display: "flex", marginTop: "auto", justifyContent: "space-between", alignItems: "center", paddingTop: 28, borderTop: `1.5px solid ${LINEA}` }}>
-          <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 24, color: SUAVE }}>Fraccionado en el día · Te lo llevamos a tu casa</div>
+          <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 24, color: SUAVE }}>{entregado ? "Comprobante interno · No válido como factura" : "Fraccionado en el día · Te lo llevamos a tu casa"}</div>
           <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 700, fontSize: 24, color: SOL }}>acopiosaludable.com</div>
         </div>
       </div>

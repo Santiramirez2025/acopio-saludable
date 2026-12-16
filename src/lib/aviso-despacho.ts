@@ -11,6 +11,7 @@ import { BOTON_GONDOLAS, ID_BOTON_GONDOLAS, mensajeDespacho, mensajesGracias } f
 import { urlSitio } from "./sitio";
 import { telefonoWa } from "./telefono";
 import { prisma } from "./prisma";
+import { imagenReciboEntregado } from "./presupuesto-firma";
 import { graciasAunVale } from "./despacho-texto";
 
 function telefonoDe(p: Order): string | null {
@@ -56,8 +57,15 @@ export async function agradecerConReferidos(p: Order): Promise<boolean> {
   if (!tel || !(await ventanaAbierta(tel).catch(() => false))) return false;
   // 21/11 (Santiago: «le mandamos 200 mensajes encima justo cuando estoy llegando»): un solo mensaje de gracias, no dos.
   const [uno] = mensajesGracias(p, urlSitio());
-  if (!(await enviarSaliente(tel, { tipo: "botones", cuerpo: uno, botones: [{ id: ID_BOTON_GONDOLAS, titulo: BOTON_GONDOLAS }] }))) return false;
-  await registrarSalida(tel, "persona", uno).catch(() => undefined);
+  // 16/12 (Santiago, por Martina 285): el gracias lleva arriba el recibo de «pagado y entregado», en el mismo mensaje.
+  const items = await prisma.orderItem.findMany({ where: { orderId: p.id }, orderBy: { id: "asc" }, select: { producto: true, presentacion: true, cantidad: true, precioUnitario: true } }).catch(() => []);
+  const recibo = imagenReciboEntregado({ id: p.id, numero: numeroPedido(p.id), nombre: p.nombre, total: p.total, envioCobrado: p.envioCobrado, medioPago: p.medioPago }, items);
+  const botones = [{ id: ID_BOTON_GONDOLAS, titulo: BOTON_GONDOLAS }];
+  let salio = recibo ? await enviarSaliente(tel, { tipo: "botones", cuerpo: uno, botones, imagen: recibo }) : false;
+  // Si Meta no acepta la imagen, el gracias sale igual, sin recibo.
+  if (!salio) salio = await enviarSaliente(tel, { tipo: "botones", cuerpo: uno, botones });
+  if (!salio) return false;
+  await registrarSalida(tel, "persona", `${recibo ? `[Recibo ${numeroPedido(p.id)}] ` : ""}${uno}`).catch(() => undefined);
   // 15/12 (Olga 283): el pedido ya se entregó; la charla vuelve al bot para que el botón de las góndolas conteste.
   await cambiarEstado(tel, "bot").catch(() => undefined);
   return true;
