@@ -265,7 +265,8 @@ function cierreAlRecibirPorZona(
 }
 /** Lo último que escribió el cliente (para leer el día que pidió). Si la base falla, nada: queda el día de siempre. */
 async function textosDelCliente(clave: string): Promise<string[]> {
-  return (await historialDe(clave, 12).catch(() => [])).filter((h) => h.de === "yo").map((h) => h.texto);
+  // 16/12 (Clara, AS-00310): pidió «el viernes», siguió charlando y al cerrar ese mensaje ya era el 13°: salió «jueves».
+  return (await historialDe(clave, 18).catch(() => [])).filter((h) => h.de === "yo").map((h) => h.texto);
 }
 const esCapital = (lugar: string | null | undefined) => Boolean(lugar) && zonaDeLugar(String(lugar), null)?.tipo === "capital";
 
@@ -1103,7 +1104,10 @@ export async function atender(e: Entrada): Promise<void> {
   const confirmaAlRecibir =
     confirmaPedido(texto) || asienteAlCierre(texto, previoCierre) || (!texto.includes("?") && (tieneDireccion(texto) || /\b(los|te|lo|las?) esper[oa]\b/i.test(texto)));
   if (PAGO_AL_RECIBIR && canal === "whatsapp" && guardado?.startsWith("/carrito?p=") && confirmaAlRecibir) {
-    const hist = await historialDe(e.clave, 12);
+    // 16/12 (Clara, AS-00310): mandó la dirección y el bot siguió preguntando «¿a nombre de quién?» y «¿te lo dejo listo?»
+    // 3 veces más: entre el «lo pagás cuando te llega» y la dirección habían hablado del día, y con 12 mensajes ya no se
+    // veían ni la oferta de pago ni la zona. Santiago: «cuando el cliente pasa la dirección ya agendamos el pedido».
+    const hist = await historialDe(e.clave, 20);
     const previo = [...hist].reverse().find((h) => h.de === "acopio")?.texto ?? "";
     // 16/11 (seguridad): una dirección de Córdoba Capital o Malagueño confirma, pero ahí se paga antes: no se cierra al recibir.
     const lugarHist = lugarDelHistorial(hist);
@@ -1111,7 +1115,7 @@ export async function atender(e: Entrada): Promise<void> {
     // ofrecido antes; vale el último mensaje nuestro que habla de cómo se paga.
     // 15/12 (Silvio, Córdoba Capital): «lo pagás cuando te llega» no contaba como oferta de pago al recibir; tocó «Sí, dejalo listo»,
     // el bot dijo «Listo, Silvio» y el pedido no se creó.
-    const ofertaPago = [...hist].reverse().slice(0, 8).find((h) => h.de === "acopio" && hablaDeComoSePaga(h.texto))?.texto ?? previo;
+    const ofertaPago = [...hist].reverse().slice(0, 16).find((h) => h.de === "acopio" && hablaDeComoSePaga(h.texto))?.texto ?? previo;
     const zonaAR = cierreAlRecibirPorZona(hist, texto);
     if ((aceptamosAlRecibir(previo) || aceptamosAlRecibir(ofertaPago)) && (!ultimoEnvio || recibeEnZonaPropia(ultimoEnvio)) && (!lugarHist || recibeEnZonaPropia(lugarHist)) && zonaAR.permite) {
       const crudoAR = [...hist].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
