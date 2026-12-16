@@ -2293,6 +2293,7 @@ test("16/12 (Esther 299, José María 287): pedir suspender el pedido", async ()
   const { pideSuspender } = await import("./asistente");
   for (const si of ["No suspendelo", "Holaaa suspende el pedido me cansé de esperar gracias", "Anular el pedido. No voy a estar.", "cancelalo", "Cancelá el pedido por favor", "ya no lo quiero"]) assert.ok(pideSuspender(si), si);
   for (const no of ["Cancelo en efectivo", "¿Puedo cancelar con transferencia?", "no lo canceles", "No quiero cancelar", "Hola, quiero el Trío", "Sí, dejalo listo"]) assert.ok(!pideSuspender(no), no);
+});
 
 test("16/12 (Martina 285): recibo de pagado y entregado", async () => {
   const { comprobanteEntregado } = await import("./presupuesto-firma");
