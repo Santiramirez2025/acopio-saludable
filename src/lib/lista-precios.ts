@@ -79,6 +79,33 @@ export function planListaDePrecios(ahoraMs = Date.now()): Saliente[] {
   ];
 }
 
+/**
+ * 16/12 (Sebas R: «Solo frutos secos», «Almendra nuez avellana», «Castaña», «Nuez»… y a la quinta respuesta de
+ * «¿cuánto te sumo?» escribió «Asesor»). Santiago: «tenemos que mostrar el producto, con imágenes, más que diciendo
+ * lo sumo». Si pide una categoría, nombra dos o más productos, o sigue nombrando después de que ya le contestamos
+ * uno suelto, primero va la lista con fotos y precios. null = que siga como siempre.
+ */
+export function listaPorVarios(dicho: string, familias: number, sueltasRecientes: number): GrupoLista | null {
+  const t = sinAcento(dicho ?? "").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 120) return null;
+  if (/\b(trio|kit|combo|caja|alacena|despensa)\b/.test(t)) return null;
+  // Un pedido («quiero 2 kg de…», «sumame…», «dale») no es mirar precios: eso lo sigue el vendedor.
+  if (/\d|\b(quiero|quisiera|queria|sumame|sumar|suma|agrega\w*|llevo|mandame|anotame|dejalo|pedido|dale|listo|gracias|si|no)\b/.test(t)) return null;
+  const n = t.split(" ").length;
+  const categoria = /\b(frutos? secos?|frutas? secas?|frutas? desecadas?|frutas? deshidratadas?)\b/.test(t);
+  const catSemillas = /\b(semillas|cereales|granolas)\b/.test(t);
+  const porCategoria = (categoria || catSemillas) && n <= 7;
+  const porVarios = n <= 5 && (familias >= 2 || (sueltasRecientes >= 1 && familias >= 1));
+  if (!porCategoria && !porVarios) return null;
+  const nombraSemillas = /\b(semillas?|chia|lino|sesamo|quinoa|avena|granola|cereal(es)?)\b/.test(t);
+  return nombraSemillas && !categoria ? "semillas" : "frutos";
+}
+
+/** La lista con fotos de un grupo y, abajo, cómo seguir: tocar lo que nombró o mirar las góndolas. */
+export function planListaDeGrupo(g: GrupoLista, ahoraMs = Date.now()): Saliente {
+  return { tipo: "imagen", url: urlLista(g, ahoraMs), pie: `Lista de precios · ${GRUPOS_LISTA[g].titulo}` };
+}
+
 /** Para el vendedor: ya salió la lista, que no repita precios y conteste lo demás. */
 export const NOTA_LISTA_ENVIADA =
   "(LISTA DE PRECIOS YA ENVIADA: junto con tu respuesta le llegan dos imágenes con la lista de precios con foto (frutos secos y frutas; semillas, cereales y granolas) y el botón «Ver todo el catálogo». NO repitas precios ni listes productos. Contestá en una o dos líneas SOLO lo otro que preguntó (cómo se pide, envío, pago): se pide por acá diciendo qué quiere y cuánto, se lo llevamos a la casa y paga al recibir en Carlos Paz y Córdoba. Si no preguntó nada más, decí solo «Decime qué te gustó y te lo armo». No nombres combos, el Trío ni el Kit: la lista ya está en la imagen y mezclarlo confunde (Santiago, 14/12). Terminá preguntando de qué ciudad es con OPCIONES: Carlos Paz y zona | Córdoba Capital | Otra ciudad, salvo que ya lo sepas.)";

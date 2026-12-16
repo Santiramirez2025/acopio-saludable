@@ -32,6 +32,11 @@ const REGLAS: [Intencion, RegExp][] = [
  * en WhatsApp «te escribo por whatsapp», «sos vendedor?» o «mandame el contacto» no son pedir una persona,
  * y derivar ahí deja la venta tirada.
  */
+/** 16/12 (Sebas R): «Asesor», así, solo. No se le pregunta de nuevo qué necesita: pasa al equipo a la primera. */
+export function pideAsesorSeco(texto: string): boolean {
+  return /^(un |una |con (un |una )?|quiero (un |una )?|pasame con (un |una )?)?(asesor|asesora|vendedor|vendedora|operador|operadora|humano|persona|atencion)[\s.!¡]*$/.test(normalizar(texto ?? "").trim());
+}
+
 export function pidePersona(texto: string): boolean {
   return /\b(humano|una persona|persona real|persona de verdad|una maquina|un robot|no (quiero|me gusta) (hablar|que me conteste) con (un|una) (bot|robot|maquina)|no i ?a\b|un asesor|una asesora|hablar con|atencion personalizada|llamame|me llaman|me podes llamar|quiero que me llamen)\b/.test(normalizar(texto));
 }
