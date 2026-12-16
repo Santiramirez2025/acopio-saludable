@@ -6,8 +6,8 @@
 // fabricar un «recibo de Acopio» cambiando la URL.
 
 export type Comprobante = {
-  /** p = presupuesto, r = recibo, n = caja navideña personalizada */
-  t: "p" | "r" | "n";
+  /** p = presupuesto, r = recibo, n = caja navideña personalizada, e = recibo de pedido pagado y entregado (16/12) */
+  t: "p" | "r" | "n" | "e";
   /** Caja navideña: lo que sale por separado, tachado arriba del total. */
   antes?: string;
   /** Caja navideña: el precio de la caja (sin envío). */
@@ -96,7 +96,7 @@ export async function leerComprobante(d: string | null, s: string | null, secret
   if (!igualesTiempoConstante(await firma(d, secreto), s)) return null;
   try {
     const c = JSON.parse(new TextDecoder().decode(desdeB64url(d))) as Comprobante;
-    if ((c.t !== "p" && c.t !== "r" && c.t !== "n") || !Array.isArray(c.items) || !c.items.length || typeof c.total !== "string") return null;
+    if ((c.t !== "p" && c.t !== "r" && c.t !== "n" && c.t !== "e") || !Array.isArray(c.items) || !c.items.length || typeof c.total !== "string") return null;
     return c;
   } catch {
     return null;

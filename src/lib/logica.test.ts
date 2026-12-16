@@ -2293,4 +2293,26 @@ test("16/12 (Esther 299, José María 287): pedir suspender el pedido", async ()
   const { pideSuspender } = await import("./asistente");
   for (const si of ["No suspendelo", "Holaaa suspende el pedido me cansé de esperar gracias", "Anular el pedido. No voy a estar.", "cancelalo", "Cancelá el pedido por favor", "ya no lo quiero"]) assert.ok(pideSuspender(si), si);
   for (const no of ["Cancelo en efectivo", "¿Puedo cancelar con transferencia?", "no lo canceles", "No quiero cancelar", "Hola, quiero el Trío", "Sí, dejalo listo"]) assert.ok(!pideSuspender(no), no);
+
+test("16/12 (Martina 285): recibo de pagado y entregado", async () => {
+  const { comprobanteEntregado } = await import("./presupuesto-firma");
+  const items = [
+    { producto: "Granola proteica Sport", presentacion: "x 1 kg", cantidad: 1, precioUnitario: 14600 },
+    { producto: "Mix Clásico con cajú y girasol", presentacion: "x 1 kg", cantidad: 1, precioUnitario: 11500 },
+    { producto: "Castañas de cajú tostadas saladas", presentacion: "x 500 g", cantidad: 1, precioUnitario: 14000 },
+  ];
+  const c = comprobanteEntregado({ id: 285, numero: "AS-00285", nombre: "Martina", total: 51000, envioCobrado: 10900, medioPago: "AL_RECIBIR" }, items, Date.UTC(2026, 11, 16, 19, 30));
+  assert.equal(c?.t, "e");
+  assert.equal(c?.nro, "AS-00285");
+  assert.equal(c?.para, "Martina");
+  assert.match(c?.total ?? "", /51\.000/);
+  assert.match(c?.items[0][1] ?? "", /14\.600/);
+  assert.match(c?.entrega ?? "", /Entregado el miércoles 16 de diciembre/);
+  // Un Trío a precio de combo: los renglones no suman el total, van sin precio.
+  const trio = comprobanteEntregado({ id: 1, numero: "AS-00001", nombre: "Ana", total: 34900, envioCobrado: 10900 }, [
+    { producto: "Mix", presentacion: "x 1 kg", cantidad: 1, precioUnitario: 11500 },
+    { producto: "Dátiles", presentacion: "x 1 kg", cantidad: 1, precioUnitario: 14000 },
+  ]);
+  assert.equal(trio?.items[0][1], "");
+  assert.equal(comprobanteEntregado({ id: 2, numero: "AS-00002", nombre: null, total: 1, envioCobrado: 0 }, []), null);
 });

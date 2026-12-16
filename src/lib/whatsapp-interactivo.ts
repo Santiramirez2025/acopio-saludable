@@ -29,7 +29,7 @@ export type Saliente =
   | { tipo: "texto"; texto: string }
   | { tipo: "imagen"; url: string; pie?: string }
   | { tipo: "video"; url: string; pie?: string }
-  | { tipo: "botones"; cuerpo: string; botones: Boton[]; pie?: string }
+  | { tipo: "botones"; cuerpo: string; botones: Boton[]; pie?: string; /** Imagen arriba del mensaje (16/12: el recibo en el gracias). */ imagen?: string }
   | { tipo: "lista"; cuerpo: string; boton: string; secciones: { titulo: string; filas: Fila[] }[] }
   | { tipo: "cta"; cuerpo: string; texto: string; url: string; pie?: string }
   /** Pide la ubicación con el botón de WhatsApp «Enviar ubicación» (12/12, súper): un toque en vez de escribir la dirección. */
@@ -869,6 +869,7 @@ export function cuerpoGraph(s: Saliente, to: string): Record<string, unknown> {
         type: "interactive",
         interactive: {
           type: "button",
+          ...(s.imagen ? { header: { type: "image", image: { link: s.imagen } } } : {}),
           body: { text: s.cuerpo },
           ...(s.pie ? { footer: { text: corte(s.pie, TOPE.pie) } } : {}),
           action: { buttons: s.botones.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id, title: corte(b.titulo, TOPE.boton) } })) },
