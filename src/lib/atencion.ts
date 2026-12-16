@@ -15,7 +15,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, pideSuspender, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pideAsesorSeco, pidePersona, pideSuspender, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -31,8 +31,8 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
-import { NOTA_LISTA_ENVIADA, pideListaDePrecios, planListaDePrecios } from "./lista-precios";
+import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planSeguirPorGondolas, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
+import { NOTA_LISTA_ENVIADA, listaPorVarios, pideListaDePrecios, planListaDeGrupo, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
@@ -396,6 +396,23 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   // sumarlo, sin modelo. Si se parecen varios, una lista corta para tocar. Si no hay ninguno claro, sigue el vendedor.
   if (!t && !pideSuper && !nuevoSinAnuncio && !e.toque && (!guardado || guardado.startsWith("/carrito?p="))) {
     const dicho = dichoPorElCliente(texto);
+    // 16/12 (Sebas R): pide una categoría, nombra varios o sigue nombrando → primero la lista con fotos y precios.
+    if (palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
+      const hist = await historialDe(e.clave, 8).catch(() => []);
+      if (!hist.some((h) => h.de === "acopio" && h.texto.includes("Lista de precios ·"))) {
+        const junto = textoDeRafaga(hist, dicho).replace(/\n/g, " ");
+        const filasL = await productosTienda({ take: 800 }).catch(() => []);
+        const nombradosL = productosNombrados(junto, filasL, vendibleEnSuper);
+        const familias = new Set(nombradosL.map((x) => x.producto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/)[0])).size;
+        const sueltas = hist.filter((h) => h.de === "acopio" && /¿Cuál preferís\?|cuánto te sumo|Tocá «Ver opciones»|Cuál de estos/.test(h.texto)).length;
+        const grupo = listaPorVarios(dicho, familias, sueltas);
+        if (grupo) {
+          console.log("súper: lista con fotos por varios productos", cola(e.clave), grupo, familias);
+          await responderWhatsapp(e.clave, [planListaDeGrupo(grupo), ...(nombradosL.length ? planCualDeEstos(nombradosL, true) : planSeguirPorGondolas())]);
+          return true;
+        }
+      }
+    }
     if (palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
       const filas = await productosTienda({ take: 800 }).catch(() => []);
       const nombrados = productosNombrados(dicho, filas, vendibleEnSuper);
@@ -1695,7 +1712,7 @@ export async function pensar(c: {
   const anterioresCliente = c.historial.filter((h) => h.de === "yo").map((h) => h.texto);
   const insistePersona = pidePersona(c.texto) && anterioresCliente.slice(-6).some((t) => pidePersona(t) || pideHumano(t));
   // 15/12: «quiero hablar con alguien porque no te entiendo» no se deriva la primera vez: se repara (no-entiende.ts).
-  const derivar = !noEntiendeAhora && (Boolean(respuesta.derivar) || insistePersona || (pidePersona(c.texto) && c.canal !== "whatsapp"));
+  const derivar = !noEntiendeAhora && (Boolean(respuesta.derivar) || insistePersona || pideAsesorSeco(c.texto) || (pidePersona(c.texto) && c.canal !== "whatsapp"));
   if (noEntiendeAhora) {
     respuesta = { ...respuesta, fotos: undefined, fichas: undefined, opciones: respuesta.opciones?.length ? respuesta.opciones.slice(0, 3) : OPCIONES_NO_ENTIENDE };
   }

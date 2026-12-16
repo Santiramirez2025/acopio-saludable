@@ -2293,6 +2293,7 @@ test("16/12 (Esther 299, José María 287): pedir suspender el pedido", async ()
   const { pideSuspender } = await import("./asistente");
   for (const si of ["No suspendelo", "Holaaa suspende el pedido me cansé de esperar gracias", "Anular el pedido. No voy a estar.", "cancelalo", "Cancelá el pedido por favor", "ya no lo quiero"]) assert.ok(pideSuspender(si), si);
   for (const no of ["Cancelo en efectivo", "¿Puedo cancelar con transferencia?", "no lo canceles", "No quiero cancelar", "Hola, quiero el Trío", "Sí, dejalo listo"]) assert.ok(!pideSuspender(no), no);
+});
 
 test("16/12 (Martina 285): recibo de pagado y entregado", async () => {
   const { comprobanteEntregado } = await import("./presupuesto-firma");
@@ -2316,3 +2317,22 @@ test("16/12 (Martina 285): recibo de pagado y entregado", async () => {
   assert.equal(trio?.items[0][1], "");
   assert.equal(comprobanteEntregado({ id: 2, numero: "AS-00002", nombre: null, total: 1, envioCobrado: 0 }, []), null);
 });
+
+test("16/12 (Sebas R): varios productos o una categoría → la lista con fotos; «Asesor» solo pasa al equipo", async () => {
+  const { listaPorVarios } = await import("./lista-precios");
+  const { pideAsesorSeco } = await import("./asistente");
+  assert.equal(listaPorVarios("Solo frutos secos", 0, 0), "frutos");
+  assert.equal(listaPorVarios("Alemndra nuez avellana", 2, 0), "frutos");
+  assert.equal(listaPorVarios("Castaña", 1, 1), "frutos");
+  assert.equal(listaPorVarios("tienen semillas?", 0, 0), "semillas");
+  assert.equal(listaPorVarios("chia y lino", 2, 0), "semillas");
+  // Un solo producto, sin nada antes: sigue la foto con sus botones.
+  assert.equal(listaPorVarios("Nuez", 1, 0), null);
+  // Pedidos y combos no se pisan.
+  assert.equal(listaPorVarios("quiero 2 kg de nuez y 1 de almendras", 2, 0), null);
+  assert.equal(listaPorVarios("el trío de frutos secos", 0, 0), null);
+  assert.equal(listaPorVarios("Sí, dejalo listo", 0, 2), null);
+  for (const si of ["Asesor", "asesor.", "Un asesor", "humano", "quiero un vendedor"]) assert.ok(pideAsesorSeco(si), si);
+  for (const no of ["Hola, quiero el trío", "es para una persona sola", "el asesor me dijo otra cosa ayer"]) assert.ok(!pideAsesorSeco(no), no);
+});
+

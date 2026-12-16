@@ -174,7 +174,9 @@ export function planGondola(g: Gondola, productos: Producto[]): Saliente[] {
 export function planPresentaciones(p: Producto, opciones: Producto[]): Saliente[] {
   const botones = opciones.slice(0, 3).map((o) => ({ id: `${ID_SUPER}p|${o.codigo}`, titulo: corte(`${o.presentacion.replace(/^x\s*/i, "")} · ${pesos(o.precio)}`, 20) }));
   const foto: Saliente[] = p.fotoUrl ? [{ tipo: "imagen", url: fotoAbsoluta(p.fotoUrl), pie: p.producto }] : [];
-  return [...foto, { tipo: "botones", cuerpo: `${p.producto}: ¿cuánto te sumo?`, botones }];
+  // 16/12 (Santiago: «mostrar el producto… más que diciendo lo sumo»): el precio a la vista y la pregunta sin apuro.
+  const desde = opciones.length ? Math.min(...opciones.map((o) => o.precio)) : p.precio;
+  return [...foto, { tipo: "botones", cuerpo: `${p.producto}, fraccionado en el día. ${opciones.length > 1 ? `Desde ${pesos(desde)}` : pesos(desde)}. ¿Cuál preferís?`, botones }];
 }
 
 /** Meta solo baja fotos con URL pública completa: las de la tienda a veces vienen como «/img/…» (y no salían). */
@@ -190,9 +192,14 @@ export function tituloCorto(nombre: string): string {
 }
 
 /** Nombró algo y hay más de uno que se le parece (nuez mariposa, nuez con cáscara): una lista corta para que toque. */
-export function planCualDeEstos(productos: Producto[]): Saliente[] {
+export function planCualDeEstos(productos: Producto[], conLista = false): Saliente[] {
   const filas: Fila[] = productos.slice(0, 10).map((p) => ({ id: `${ID_SUPER}e|${p.codigo}`, titulo: tituloCorto(p.producto), descripcion: corte(`${p.presentacion.replace(/^x\s*/i, "")} — ${pesos(p.precio)}`, 72) }));
-  return [{ tipo: "lista", cuerpo: "¿Cuál de estos? Tocá y te lo sumo.", boton: "Ver opciones", secciones: [{ titulo: "Opciones", filas }] }];
+  return [{ tipo: "lista", cuerpo: conLista ? "Esos son los precios de hoy 👆 Si querés que te arme el pedido, tocá «Ver opciones» y elegí. Y si tenés una duda, preguntame." : "Tengo estos, con su precio. Tocá «Ver opciones» y elegí el que quieras.", boton: "Ver opciones", secciones: [{ titulo: "Opciones", filas }] }];
+}
+
+/** Después de la lista con fotos, sin producto claro: las góndolas a un toque. */
+export function planSeguirPorGondolas(): Saliente[] {
+  return [{ tipo: "botones", cuerpo: "Esos son los precios de hoy 👆 Decime qué querés o mirá todo por góndola, como en un súper.", botones: [{ id: `${ID_SUPER}menu`, titulo: "Ver góndolas" }] }];
 }
 
 /** Después de sumar: qué entró, el pedido entero con su total y los dos caminos. */
