@@ -80,3 +80,10 @@ test("4b. Pregunta el precio sin signo de pregunta (Norma J.): no es «lo veo de
   assert.equal(postergaCompra("decime el precio y te paso la direccion"), false);
   assert.equal(postergaCompra("lo veo tranquila y te escribo"), true);
 });
+
+test("un martes, «el martes» es hoy y no dentro de una semana (Noemí 278 y Liliana 288: les dijimos «martes 22/12»)", () => {
+  const MARTES_MEDIODIA = Date.parse("2026-12-15T15:00:00Z"); // martes 15/12, 12:00 en Córdoba
+  assert.equal(diaPedidoPorCliente(["lo quiero para el martes"], MARTES_MEDIODIA), 0);
+  assert.equal(diaPedidoPorCliente(["el martes de la semana que viene"], MARTES_MEDIODIA), 7);
+  assert.equal(diaPedidoPorCliente(["el jueves"], MARTES_MEDIODIA), 2);
+});
