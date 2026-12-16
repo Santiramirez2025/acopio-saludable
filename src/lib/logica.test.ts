@@ -2336,3 +2336,29 @@ test("16/12 (Sebas R): varios productos o una categoría → la lista con fotos;
   for (const no of ["Hola, quiero el trío", "es para una persona sola", "el asesor me dijo otra cosa ayer"]) assert.ok(!pideAsesorSeco(no), no);
 });
 
+test("16/12 (Clara, AS-00310): «Hay te paso la dirección el barrió es…» deja solo el domicilio", async () => {
+  const { soloDireccion, tieneDireccion } = await import("./whatsapp-interactivo");
+  const t = "Hay te paso la dirección el barrió es cabildo clase media calle picun leufu 1899 manzana 1 LT 7 entre altos del chipion";
+  assert.ok(tieneDireccion(t));
+  assert.equal(soloDireccion(t), "B° cabildo clase media calle picun leufu 1899 manzana 1 LT 7 entre altos del chipion");
+  assert.equal(soloDireccion("Te paso mi dirección: Belgrano 120"), "Belgrano 120");
+  assert.equal(soloDireccion("Saavedra 165, avisame y bajo"), "Saavedra 165, avisame y bajo");
+});
+
+test("16/12 (Clara, AS-00310): pidió el viernes porque «mañana no hay nadie», y Córdoba sigue siendo Córdoba", async () => {
+  const { diaPedidoPorCliente } = await import("./salida-reparto");
+  const { cotizamosViajeCordoba } = await import("./pedido-charla");
+  const mie = Date.UTC(2026, 11, 16, 23, 37);
+  assert.equal(diaPedidoPorCliente(["Te mando un la ubicación??", "Puede ser para el viernes por la mañana?", "Porque mañana no hay nadie en casa", "Ok", "Efectivo"], mie), 2);
+  assert.equal(diaPedidoPorCliente(["Mañana me viene bien"], mie), 1);
+  const h = (de: "yo" | "acopio", texto: string) => ({ de, texto });
+  const charla = [
+    h("acopio", "Dale, en efectivo está bien: lo pagás cuando te lo llevamos, $34.900 en total."),
+    h("yo", "Puede ser para el viernes por la mañana?"),
+    h("acopio", "Dale, el viernes 18/12 te lo llevamos. El reparto sale desde las 16, así que te llega a la tarde y el cadete te escribe antes de llegar."),
+    h("acopio", "Entendido, entonces el viernes. El reparto sale desde las 16 y el cadete te escribe antes de llegar."),
+  ];
+  assert.ok(cotizamosViajeCordoba(charla));
+  assert.ok(!cotizamosViajeCordoba([h("acopio", "Son $34.900 con envío a Córdoba."), h("acopio", "En Carlos Paz el Trío sale $24.000 más $5.000 de envío, $29.000 en total.")]));
+});
+

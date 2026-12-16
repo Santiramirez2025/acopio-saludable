@@ -652,6 +652,11 @@ export function soloDireccion(texto: string): string {
   let t = texto.replace(/\s+/g, " ").trim();
   const m = t.match(/\b(?:mi direcci[oó]n es|la direcci[oó]n es|direcci[oó]n\s*:|vivo en|domicilio\s*:?|calle\s*:)\s*(.+)$/i);
   if (m) t = m[1];
+  // 16/12 (Clara, AS-00310): «Hay te paso la dirección el barrió es cabildo clase media calle picun leufu 1899…» quedó
+  // entero como domicilio. Se saca el «ahí te paso la dirección» y «el barrio es» pasa a «B°».
+  t = t
+    .replace(/^(?:ah[ií]|hay|ac[aá]|bueno|dale)?[\s,]*(?:te|le|les)?\s*(?:paso|mando|dejo|env[ií]o)\s+(?:la|mi)\s+direcci[oó]n\b[\s:,.-]*/i, "")
+    .replace(/^(?:el\s+)?barri[oó]\s+es\s+/i, "B° ");
   t = t
     // 11/12 (Maria Gueci, AS-00268): «Buen día Nico !! Sucre 251 piso 3 dpto. B» quedaba «día Nico !! Sucre…»: «Buen día»
     // (sin s) no se sacaba, ni el nombre del vendedor con los signos. Se saca el saludo y, detrás, «Nico»/«Martina» o una

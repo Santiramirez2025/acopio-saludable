@@ -134,7 +134,10 @@ export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: s
   for (const h of [...historial].reverse().filter((x) => x.de === "acopio")) {
     const t = h.texto;
     if (COTIZA_CBA.test(t)) return true;
-    if (/env[ií]o|reparto|te lo llevamos/i.test(t)) return false;
+    // 16/12 (Clara, AS-00310; antes Juana 286, Aurora 296 y Raúl 300, cargados como Carlos Paz con $5.000): después de
+    // cotizarle Córdoba hablaron del día («el viernes te lo llevamos, el reparto sale desde las 16») y eso cortaba la
+    // búsqueda. Solo corta un mensaje que cotiza OTRO envío (un monto de envío, Carlos Paz, correo, Vía Cargo).
+    if (/\$ ?[\d.]+ de env[ií]o|env[ií]o (a|de|es|sale|son|sin)\b|carlos paz|\bcorreo\b|v[ií]a cargo/i.test(t)) return false;
   }
   return false;
 }

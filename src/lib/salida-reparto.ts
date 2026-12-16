@@ -142,6 +142,9 @@ export function diaPedidoPorCliente(textosCliente: string[], ahoraMs: number): n
   const hoy = new Date(ahoraMs - AR_MS).getUTCDay();
   for (let i = suyos.length - 1; i >= 0; i--) {
     const t = suyos[i];
+    // 16/12 (Clara, AS-00310): «¿Puede ser para el viernes?» y después «Porque mañana no hay nadie en casa»: ese
+    // «mañana» es el día que NO puede. Se saltea y vale el viernes (el pedido había salido para el jueves).
+    if (/\bmanana (no|nadie|tampoco)\b|\bno (estoy|estamos|hay nadie|puedo|voy a estar) manana\b/.test(t)) continue;
     if (/pasado manana/.test(t)) return 2;
     const m = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(t);
     if (m) {
