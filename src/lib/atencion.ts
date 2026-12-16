@@ -15,7 +15,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, pideSuspender, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -984,6 +984,24 @@ export async function atender(e: Entrada): Promise<void> {
       if (numero) {
         console.log("chat: dirección cargada en el pedido", numero, cola(e.clave));
         await responder(e.clave, textoDireccionCargada({ nombre: primerNombre(e.nombre), numero }));
+        return;
+      }
+    }
+  }
+
+  // 16/12 (Esther 299, José María 287 · Santiago: «si te dicen suspenderlo, lo suspendemos, no le damos vuelta»):
+  // el pedido abierto y sin pagar se cancela en el momento y se le confirma en una línea. Si ya está pago, sigue al equipo.
+  if (canal === "whatsapp" && !e.toque && pideSuspender(texto)) {
+    const abierto = await prisma.order
+      .findFirst({ where: { telefono: e.clave, pagadoAt: null, estado: { notIn: ["ENTREGADO", "CANCELADO"] } }, orderBy: { id: "desc" }, select: { id: true, nombre: true } })
+      .catch(() => null);
+    if (abierto) {
+      const { aplicarEstadoPedido } = await import("./pedido-estado");
+      const hecho = await aplicarEstadoPedido(abierto.id, "CANCELADO", { nota: `El cliente pidió suspenderlo por WhatsApp: «${texto.slice(0, 120)}»`, silencioso: true }).then(() => true).catch(() => false);
+      if (hecho) {
+        console.log("chat: pedido suspendido a pedido del cliente", cola(e.clave), abierto.id);
+        const n = (abierto.nombre ?? "").trim().split(/\s+/)[0];
+        await responder(e.clave, `Listo${n ? `, ${n}` : ""}, tu pedido ${numeroPedido(abierto.id)} quedó suspendido. Gracias por avisar 🙏`);
         return;
       }
     }

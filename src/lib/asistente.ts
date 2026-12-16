@@ -41,6 +41,20 @@ export function pidePersona(texto: string): boolean {
  * «te pregunté si sos humano o no»). No es pedir una persona: se le contesta la verdad en una línea (15/12, Leoncito:
  * lo preguntó dos veces y el bot le dijo «le paso tu mensaje al equipo»).
  */
+/**
+ * 16/12 (Esther 299: «No suspendelo» → el bot le contestó «¿Te sirve ese día?»; José María 287: «suspende el pedido»).
+ * Santiago: «si te dicen suspenderlo, lo suspendemos, no le damos vuelta». Ojo: «cancelo en efectivo» es pagar,
+ * por eso «cancelar» solo cuenta con el pedido como objeto.
+ */
+export function pideSuspender(texto: string): boolean {
+  const t = normalizar(texto ?? "");
+  if (!t || t.length > 200) return false;
+  if (/\bno (lo |la |me lo )?(suspendas|canceles|anules|suspendan|cancelen|anulen)\b|\bno quiero (suspender|cancelar|anular)/.test(t)) return false;
+  if (/\bsuspend\w+/.test(t)) return true;
+  if (/\b(cancel|anul)(alo|ala|enlo|enla|arlo|arla|a el pedido|ar el pedido|o el pedido|en el pedido|a mi pedido|ar mi pedido|o mi pedido|a la compra|ar la compra|o la compra)\b/.test(t)) return true;
+  return /\b(ya no lo quiero|no lo quiero mas|dejalo sin efecto|dalo de baja)\b/.test(t);
+}
+
 export function preguntaSiEsHumano(texto: string): boolean {
   const t = normalizar(texto ?? "");
   if (!t || t.length > 140) return false;
