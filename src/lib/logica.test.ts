@@ -2288,3 +2288,9 @@ test("«¿sos humano?» es una pregunta, no pedir una persona (15/12, Leoncito)"
   assert.ok(!preguntaSiEsHumano("es para una persona sola, ¿cuánto dura?"));
   assert.ok(!preguntaSiEsHumano("Hola, quiero el trío"));
 });
+
+test("16/12 (Esther 299, José María 287): pedir suspender el pedido", async () => {
+  const { pideSuspender } = await import("./asistente");
+  for (const si of ["No suspendelo", "Holaaa suspende el pedido me cansé de esperar gracias", "Anular el pedido. No voy a estar.", "cancelalo", "Cancelá el pedido por favor", "ya no lo quiero"]) assert.ok(pideSuspender(si), si);
+  for (const no of ["Cancelo en efectivo", "¿Puedo cancelar con transferencia?", "no lo canceles", "No quiero cancelar", "Hola, quiero el Trío", "Sí, dejalo listo"]) assert.ok(!pideSuspender(no), no);
+});
