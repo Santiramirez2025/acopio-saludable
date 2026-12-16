@@ -120,7 +120,7 @@ export function instruccionCostoEnvio(envio: EnvioCotizado): string {
   return `${envio.detalle} Decíselo en una frase y, si ya eligió algo, decile que abajo le quedan los botones para pagar. No vuelvas a agregar el pedido: ya está guardado.${plazo}`;
 }
 
-const CORREO_O_CAPITAL = /\bcorreo\b|\bpor correo\b/;
+const CORREO_O_CAPITAL = /\bcorreo\b|\bpor correo\b|\bvia cargo\b/;
 /** El texto habla de un envío fuera de la zona propia (Córdoba Capital o correo). Puro. */
 export function hablaDeFueraDeZona(texto: string): boolean {
   const t = sinTildes(texto);

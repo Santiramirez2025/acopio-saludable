@@ -45,6 +45,8 @@ export function preguntaSiEsHumano(texto: string): boolean {
   const t = normalizar(texto ?? "");
   if (!t || t.length > 140) return false;
   if (/\b(quiero|prefiero|necesito|pasame|comunicame) (hablar )?(con )?(una persona|un humano|alguien|un asesor)/.test(t)) return false;
+  // 16/12 (Lidia, AS-00298): «¿Es un robot el que me escribe?» se derivaba al equipo (y dos veces).
+  if (/\b(es|son|era)\b.{0,12}\b(robot|bot|maquina|humano|humana|persona|ia)\b.{0,25}\b(me|nos) (escribe|contesta|responde|atiende|habla)/.test(t)) return true;
   return /\b(sos|eres|hablo con|estoy hablando con|hablaba con|me atiende|me contesta|me responde)\b.{0,40}\b(humano|humana|robot|bot|maquina|persona|ia|inteligencia artificial)\b/.test(t);
 }
 export const RESPUESTA_NO_SOY_HUMANO = "Soy un asistente automático de Acopio 🤖, no una persona. Si preferís que te escriba alguien del equipo, decime y te escriben por acá.";

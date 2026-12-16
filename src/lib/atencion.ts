@@ -288,9 +288,13 @@ async function cerrarVenta(
   }
   if (await cambiadoPorEspera(clave, camino)) return;
   const lineas = leerPedido(camino.replace(/^\/carrito\?p=/, ""));
+  // 16/12 (Lidia, Posadas, AS-00298): dijo la ciudad escribiendo, el bot le explicó Vía Cargo y al cerrar el pedido
+  // salió «A confirmar», con «$5.000 de envío si es en Carlos Paz» y «reparto de hoy de las 16». Si en la charla ya
+  // se habló de Vía Cargo, el pedido es de fuera de zona y se dice eso.
+  const viaCargo = !envio && (await historialDe(clave, 20).catch(() => [])).some((h) => h.de !== "yo" && /v[ií]a cargo/i.test(h.texto));
   let pedido;
   try {
-    pedido = await crearPedidoWhatsapp({ lineas, medioPago: medio, nombre: nombre ?? "", telefono: clave, envio: envio ?? { lugar: "A confirmar", costo: null } });
+    pedido = await crearPedidoWhatsapp({ lineas, medioPago: medio, nombre: nombre ?? "", telefono: clave, envio: envio ?? { lugar: viaCargo ? "Otra localidad (Vía Cargo)" : "A confirmar", costo: null } });
   } catch (e) {
     console.error("chat: no se pudo crear el pedido", cola(clave), e);
     await responder(clave, "¡Genial! Ya le paso tu pedido al equipo y te escribimos enseguida para coordinar.");
@@ -301,7 +305,7 @@ async function cerrarVenta(
   const total = pesos(Number(pedido.total));
   // 26/11 (María Ilda, Nancy, Sandra…): «$27.000 con envío sin cargo» con los $3.000 adentro. Manda lo que cobró el pedido.
   const envioPedido = Number(pedido.envioCobrado);
-  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : "más $5.000 de envío si es en Carlos Paz (si es en otra localidad, te confirmo el costo)";
+  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : viaCargo ? "más el envío por Vía Cargo, que abonás vos al retirarlo" : "más $5.000 de envío si es en Carlos Paz (si es en otra localidad, te confirmo el costo)";
   // 18/11: a Cris (Av. Cárcano, Carlos Paz) le llegó «$22.000 más el envío, que te confirmo» después de que el bot le dijo «sin cargo».
   // 17/11 (Santiago): dos precios según CUÁNDO paga. Al recibir, el de lista; pagando antes por transferencia, con descuento.
   // 21/11 (Santiago): «no cobramos más 22mil de ninguna manera». El Trío no tiene precio por transferencia: solo lleva descuento el resto.
@@ -320,7 +324,7 @@ async function cerrarVenta(
   const viajeCba = medio === "AL_RECIBIR" && envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : null;
   const ahorroCba = "";
   // Ya pasó la dirección: no se le vuelve a pedir nada. Se confirma y listo.
-  const diaParaElCadete = viajeCba ?? textoSalidaRepartoPedida(Date.now(), pidio);
+  const diaParaElCadete = viajeCba ?? (viaCargo ? "sale por Vía Cargo cuando se acredita el pago" : textoSalidaRepartoPedida(Date.now(), pidio));
   // 15/12 (Santiago: «por hoy, ya agendalo para mañana… vemos si podemos en el reparto de hoy, pero si no, sería para
   // mañana»): lo que cierra para hoy queda agendado para el día siguiente, con el de hoy como intento.
   const respaldo = viajeCba ? respaldoViajeCordoba(new Date(), pidio) : respaldoReparto(Date.now(), pidio);
