@@ -4,7 +4,7 @@
 
 import type { Order } from "@prisma/client";
 import { enviarSaliente, enviarTexto } from "./whatsapp-cloud";
-import { registrarSalida, ventanaAbierta } from "./whatsapp-memoria";
+import { cambiarEstado, registrarSalida, ventanaAbierta } from "./whatsapp-memoria";
 import { avisarReparto } from "./aviso-reparto";
 import { numeroPedido } from "./pedido-calculos";
 import { BOTON_GONDOLAS, ID_BOTON_GONDOLAS, mensajeDespacho, mensajesGracias } from "./despacho-texto";
@@ -58,5 +58,7 @@ export async function agradecerConReferidos(p: Order): Promise<boolean> {
   const [uno] = mensajesGracias(p, urlSitio());
   if (!(await enviarSaliente(tel, { tipo: "botones", cuerpo: uno, botones: [{ id: ID_BOTON_GONDOLAS, titulo: BOTON_GONDOLAS }] }))) return false;
   await registrarSalida(tel, "persona", uno).catch(() => undefined);
+  // 15/12 (Olga 283): el pedido ya se entregó; la charla vuelve al bot para que el botón de las góndolas conteste.
+  await cambiarEstado(tel, "bot").catch(() => undefined);
   return true;
 }

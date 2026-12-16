@@ -145,9 +145,12 @@ export function diaPedidoPorCliente(textosCliente: string[], ahoraMs: number): n
     if (/pasado manana/.test(t)) return 2;
     const m = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(t);
     if (m) {
-      let salto = (NOMBRES.indexOf(m[1]) - hoy + 7) % 7 || 7;
+      // 15/12 (Noemí 278, Liliana 288): un martes, «el martes» es hoy, no dentro de una semana (les dijimos «martes
+      // 22/12» con el pedido para hoy). Solo salta 7 días si dijo «la semana que viene».
+      let salto = (NOMBRES.indexOf(m[1]) - hoy + 7) % 7;
+      if (salto === 0 && semanaQueViene) salto = 7;
       const hastaLunes = (1 - hoy + 7) % 7 || 7;
-      if (semanaQueViene && salto < hastaLunes) salto += 7;
+      if (semanaQueViene && salto > 0 && salto < hastaLunes) salto += 7;
       return salto;
     }
     if (/\bmanana\b/.test(t) && !/\bde manana\b|\bpor la manana\b|\bla manana\b/.test(t)) return 1;

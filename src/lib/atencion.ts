@@ -15,7 +15,7 @@ import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
 import { conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
-import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, yaDijoAvisoSalud } from "./asistente";
+import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pidePersona, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
 import { buscarEnCatalogo, comboDelAnuncio, comboDelAnuncioAgotado, type Accion, type EnvioCotizado, type Respuesta } from "./asistente-catalogo";
 import { cotizarEnvioChat, envioZonaPropia } from "./envio-chat";
@@ -740,8 +740,16 @@ export async function atender(e: Entrada): Promise<void> {
 
   // Una persona tomó la charla: el bot no se mete. El mensaje queda guardado y suma no leídos.
   if ((await estadoDe(e.clave)) === "persona") {
-    console.log("chat: en manos de una persona, el bot se calla", cola(e.clave));
-    return;
+    // 15/12 (Olga 283): tocó «Ver las góndolas» del gracias y no le salió nada, porque la charla había quedado en
+    // manos de una persona (el cadete le había escrito antes). Un botón del súper lo contesta siempre el súper:
+    // es un toque, no una charla, y la charla vuelve al bot.
+    if (canal === "whatsapp" && leerToqueSuper(e.toque)) {
+      console.log("chat: tocó el súper con la charla en manos de una persona, vuelve al bot", cola(e.clave));
+      await cambiarEstado(e.clave, "bot");
+    } else {
+      console.log("chat: en manos de una persona, el bot se calla", cola(e.clave));
+      return;
+    }
   }
 
   // Un dueño de empresa que viene por el equipo de agentes (anuncio o /agentes): lo atiende Marcos,
@@ -979,6 +987,13 @@ export async function atender(e: Entrada): Promise<void> {
         return;
       }
     }
+  }
+
+  // 15/12 (Leoncito): «¿sos humano o no?» se contesta con la verdad, en una línea y sin modelo. No se deriva.
+  if (canal === "whatsapp" && !e.toque && preguntaSiEsHumano(texto)) {
+    console.log("chat: preguntó si es humano", cola(e.clave));
+    await responder(e.clave, RESPUESTA_NO_SOY_HUMANO);
+    return;
   }
 
   // Botones que no necesitan al modelo: cobrar es un paso fijo, no una charla.

@@ -116,3 +116,9 @@ test("súper: al recomendado que solo saluda o pide info lo recibe el súper; si
   for (const t of ["Hola", "Buenas tardes!", "Hola, me pasaron tu número", "Hola quiero info", "Buen día, quería saber los precios", "hola que venden?", "Hola, me recomendó una amiga"]) assert.equal(saludoDeNuevo(t), true, t);
   for (const t of ["Hola, quiero el trío", "hola tenés nueces?", "Hola, ¿hacen envíos a Tanti?", "quiero info", "Hola soy Marta y te hice un pedido ayer", ""]) assert.equal(saludoDeNuevo(t), false, t);
 });
+
+test("el botón del gracias («Ver las góndolas») es un toque del súper: lo contesta el súper aunque la charla esté en manos de una persona", async () => {
+  const { ID_BOTON_GONDOLAS } = await import("./despacho-texto");
+  assert.deepEqual(leerToqueSuper(ID_BOTON_GONDOLAS), { paso: "menu" });
+  assert.equal(leerToqueSuper("op|otra"), null);
+});

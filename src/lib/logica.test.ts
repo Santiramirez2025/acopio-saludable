@@ -2277,3 +2277,14 @@ test("24/11: «Buenoooo» y «Todo bien 👍🏻👍🏻» son acuses (a Ricardo
   assert.ok(soloAcuse("Todo bien 👍🏻👍🏻👍🏻"));
   assert.ok(soloAcuse("👍🏻👍🏻👍🏻 dale"));
 });
+
+test("«¿sos humano?» es una pregunta, no pedir una persona (15/12, Leoncito)", async () => {
+  const { preguntaSiEsHumano } = await import("./asistente");
+  assert.ok(preguntaSiEsHumano("Dale perfecto. Pero no sos un asistente humano verdad?"));
+  assert.ok(preguntaSiEsHumano("Dale. Igual no te pedí eso. Te pregunté si sos humano o no."));
+  assert.ok(preguntaSiEsHumano("¿Sos un robot?"));
+  assert.ok(preguntaSiEsHumano("estoy hablando con una persona o con una máquina?"));
+  assert.ok(!preguntaSiEsHumano("quiero hablar con una persona"));
+  assert.ok(!preguntaSiEsHumano("es para una persona sola, ¿cuánto dura?"));
+  assert.ok(!preguntaSiEsHumano("Hola, quiero el trío"));
+});
