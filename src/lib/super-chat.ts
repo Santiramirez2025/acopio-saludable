@@ -39,21 +39,19 @@ export type ZonaSuper = "cba" | "vcp";
 export const LUGAR_SUPER: Record<ZonaSuper, string> = { cba: "Córdoba Capital", vcp: "Villa Carlos Paz" };
 
 /**
- * El regalo (Santiago, 12/12: gancho B, «el regalo decidilo vos»): maní con chocolate, que es lo que piden. En dos
- * escalones para que el regalo no se coma la ganancia de un pedido chico y empuje a sumar: 250 g cuesta ~$3.400 y
- * 500 g ~$6.800. El monto es de productos, sin el envío.
+ * Regalos del súper: APAGADOS (Santiago, 17/12). El «desde $30.000 te regalamos maní con chocolate» hizo que una clienta
+ * que ya había recibido su pedido lo reclamara. No se promete ningún regalo: la lista queda vacía y nada lo nombra.
+ * Para volver a prenderlo hay que cargar escalones acá y decidir a quién le corre.
  */
-export const REGALOS = [
-  { desde: 45000, regalo: "500 g de maní con chocolate" },
-  { desde: 30000, regalo: "250 g de maní con chocolate" },
-] as const;
+export const REGALOS: readonly { desde: number; regalo: string }[] = [];
 export const regaloDe = (subtotal: number) => REGALOS.find((r) => subtotal >= r.desde) ?? null;
-/** La línea del regalo en el pedido: lo que ya ganó y cuánto le falta para el siguiente. */
+/** La línea del regalo en el pedido. Sin escalones cargados no dice nada. */
 export function lineaRegalo(subtotal: number): string {
+  if (!REGALOS.length) return "";
   const tiene = regaloDe(subtotal);
   const sigue = [...REGALOS].reverse().find((r) => subtotal < r.desde);
   const falta = sigue ? `Sumá ${pesos(sigue.desde - subtotal)} más y te llevás de regalo ${sigue.regalo}.` : "";
-  return tiene ? `🎁 Te llevás de regalo ${tiene.regalo}.${falta ? ` ${falta}` : ""}` : `🎁 ${falta}`;
+  return tiene ? `🎁 Te llevás de regalo ${tiene.regalo}.${falta ? ` ${falta}` : ""}` : falta ? `🎁 ${falta}` : "";
 }
 
 /** Lo que queda guardado mientras se espera la dirección: `sup:cba|10900|/carrito?p=…`. */
@@ -154,11 +152,11 @@ export function presentacionesDe<T extends Producto>(p: Producto, filas: T[]): T
 
 export type Carrito = { renglones: string[]; total: string; falta?: string | null; subtotal?: number } | null;
 
-const resumen = (c: Carrito) => (c && c.renglones.length ? ["🛒 Tu pedido:", ...c.renglones.map((r) => `• ${r}`), `Total: ${c.total}`, ...(c.falta ? [`Te faltan ${c.falta} para la compra mínima.`] : []), ...(typeof c.subtotal === "number" ? [lineaRegalo(c.subtotal)] : [])].join("\n") : "");
+const resumen = (c: Carrito) => (c && c.renglones.length ? ["🛒 Tu pedido:", ...c.renglones.map((r) => `• ${r}`), `Total: ${c.total}`, ...(c.falta ? [`Te faltan ${c.falta} para la compra mínima.`] : []), ...(typeof c.subtotal === "number" ? [lineaRegalo(c.subtotal)] : [])].filter(Boolean).join("\n") : "");
 
 /** La entrada: las góndolas en una lista. Con algo en el pedido, se lo recuerda arriba. */
 export function planMenuSuper(nombre: string | null, carrito: Carrito = null): Saliente[] {
-  const saludo = carrito?.renglones.length ? `${resumen(carrito)}\n\n¿Qué más te sumo? ${MARCA_SUPER} 👇` : `${nombre ? `¡Hola, ${nombre}! ` : "¡Hola! "}Bienvenido al súper de Acopio 🥜\n${MARCA_SUPER}, tocá lo que quieras y te lo llevamos a tu casa. Lo pagás cuando te llega.\n🎁 Desde ${pesos(30000)} te regalamos maní con chocolate.`;
+  const saludo = carrito?.renglones.length ? `${resumen(carrito)}\n\n¿Qué más te sumo? ${MARCA_SUPER} 👇` : `${nombre ? `¡Hola, ${nombre}! ` : "¡Hola! "}Bienvenido al súper de Acopio 🥜\n${MARCA_SUPER}, tocá lo que quieras y te lo llevamos a tu casa. Lo pagás cuando te llega.`;
   const filas: Fila[] = GONDOLAS.map((g) => ({ id: `${ID_SUPER}g|${g.slug}`, titulo: corte(g.titulo, 24), descripcion: corte(g.descripcion, 72) }));
   return [{ tipo: "lista", cuerpo: corte(saludo, 1024), boton: "Ver góndolas", secciones: [{ titulo: "Góndolas", filas }] }];
 }

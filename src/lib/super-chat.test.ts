@@ -82,13 +82,15 @@ test("súper: sumar dos veces el mismo sube la cantidad, no duplica el renglón"
   assert.equal(sumarAlCamino(uno, "77").length, 2);
 });
 
-test("súper: el regalo va en dos escalones y dice cuánto falta para el siguiente", () => {
-  assert.equal(regaloDe(29999), null);
-  assert.equal(regaloDe(30000)?.regalo, "250 g de maní con chocolate");
-  assert.equal(regaloDe(45000)?.regalo, "500 g de maní con chocolate");
-  assert.match(lineaRegalo(22000), /Sumá \$\s?8\.000 más y te llevás de regalo 250 g/);
-  assert.match(lineaRegalo(34000), /Te llevás de regalo 250 g.*Sumá \$\s?11\.000 más.*500 g/);
-  assert.doesNotMatch(lineaRegalo(50000), /Sumá/);
+test("súper: no se promete ningún regalo (17/12: una clienta lo reclamó después de recibir su pedido)", () => {
+  assert.equal(regaloDe(30000), null);
+  assert.equal(regaloDe(90000), null);
+  assert.equal(lineaRegalo(22000), "");
+  assert.equal(lineaRegalo(50000), "");
+  const menu = planMenuSuper("Estela");
+  assert.doesNotMatch(JSON.stringify(menu), /regal|🎁/i);
+  const conPedido = planMenuSuper("Estela", { renglones: ["1 kg de mix"], total: "$ 34.000", subtotal: 34000 });
+  assert.doesNotMatch(JSON.stringify(conPedido), /regal|🎁/i);
 });
 
 test("súper: el estado mientras se espera la dirección va y vuelve, y no se confunde con un carrito ni con el kit", () => {
@@ -103,7 +105,7 @@ test("súper: el estado mientras se espera la dirección va y vuelve, y no se co
 test("súper: el último paso pide solo la dirección; al que ya compró se la ofrece con un botón", () => {
   const nuevo = planPideDireccion({ detalle: "Envío a Córdoba Capital $10.900. Te lo llevamos el lunes 14/12 y lo pagás cuando te llega.", total: "$ 45.800", subtotal: 34900 });
   assert.deepEqual(nuevo.map((x) => x.tipo), ["texto", "ubicacion"]);
-  assert.match(nuevo[0].tipo === "texto" ? nuevo[0].texto : "", /Total con envío: \$ 45\.800[\s\S]*regalo: 250 g[\s\S]*dirección/);
+  assert.match(nuevo[0].tipo === "texto" ? nuevo[0].texto : "", /Total con envío: \$ 45\.800[\s\S]*dirección/);
   const viejo = planPideDireccion({ detalle: "Envío…", total: "$ 30.000", subtotal: 20000, anterior: "Maciel 210" })[0];
   if (viejo.tipo !== "botones") return assert.fail("van botones");
   assert.match(viejo.cuerpo, /¿Te lo llevamos a Maciel 210\?/);
