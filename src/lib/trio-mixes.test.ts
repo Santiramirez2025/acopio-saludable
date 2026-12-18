@@ -13,7 +13,7 @@ test("Trío de Mixes · cliente de Córdoba: $39.900 con el envío, lo que trae 
   const t = textoTrioMixes({ estado: HAY, zona: "capital", envio: 10900, nombre: "Ana" });
   assert.match(t, /\$39\.900 con el envío a tu casa en Córdoba Capital/);
   assert.match(t, /1 kg de Mix tropical, 1 kg de Mix energizante y 1 kg de Mix cervecero/);
-  assert.match(t, /lo pagás cuando te llega, en efectivo o por transferencia/);
+  assert.doesNotMatch(t, /al recibir|cuando te llega/); // 18/12: el Trío de Mixes no ofrece pagar al recibir
   assert.match(t, /sumar algo más/);
   assert.doesNotMatch(t, /d[aá]tiles con carozo|\$24\.000|\$34\.900/);
   assert.match(instruccionTrioMixes({ estado: HAY, cordoba351: true }), /\$39\.900 con envío a tu casa en Córdoba/);

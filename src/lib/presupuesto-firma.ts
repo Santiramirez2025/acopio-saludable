@@ -1,5 +1,6 @@
 // Firma sincrónica (Node) de la URL del comprobante: el mismo HMAC que verifica /api/presupuesto-imagen con Web Crypto.
 // Separado de comprobante.ts para que la ruta edge no cargue node:crypto.
+import { cobraAntes } from "./trio-mixes";
 import { createHmac } from "node:crypto";
 import { fechaLarga, itemsDeRenglones, type Comprobante } from "./presupuesto-imagen";
 import { traeFaltante } from "./galeria";
@@ -103,7 +104,8 @@ export function imagenPresupuesto(p: { camino: string; renglones: string[]; tota
     envio: p.envio.costo === 0 ? "Sin cargo" : pesos(p.envio.costo),
     total,
     entrega: p.envio.alRecibir || p.envio.zonaPropia ? (cordoba ? "Martes o viernes, en el viaje a Córdoba" : entregaCorta(ahora)) : "Por correo, al acreditarse el pago",
-    pago: p.envio.alRecibir ? "Al recibir, efectivo o transferencia" : "Transferencia o Mercado Pago",
+    // 18/12: el Trío de Mixes no ofrece pagar al recibir.
+    pago: p.envio.alRecibir && !cobraAntes(p.camino) ? "Al recibir, efectivo o transferencia" : "Transferencia o Mercado Pago",
   });
   return url ? { tipo: "imagen", url, pie: `Tu presupuesto: ${total}` } : null;
 }

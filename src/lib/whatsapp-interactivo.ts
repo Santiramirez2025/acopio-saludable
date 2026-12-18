@@ -9,7 +9,7 @@
 // venta (lo quiero, la zona del envío, cómo paga). Una pregunta para conocer al cliente («¿para tu casa o
 // para un negocio?») va en texto, sin botones: con botones en cada mensaje la charla parecía un menú.
 
-import { anuncioDeMixes, pideTrioDeMixes } from "./trio-mixes";
+import { anuncioDeMixes, cobraAntes, pideTrioDeMixes } from "./trio-mixes";
 import { imagenPresupuesto, renglonDeHoy } from "./presupuesto-firma";
 import { traeFaltante } from "./galeria";
 import { faltaHoy } from "./stock-dia";
@@ -228,6 +228,11 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     // 18/12 (revisión): Córdoba Capital y alrededores (entrega propia con cargo) también se paga al recibir. Antes les
     // salía «Te lo dejo armado en la web: elegís Mercado Pago o transferencia (8% menos)» debajo de «lo pagás cuando te llega».
     const zonaAlRecibir = Boolean(pedido.envio.alRecibir) || Boolean(pedido.envio.propia && (pedido.envio.costo ?? 0) > 0);
+    // 18/12 (Santiago): con el Trío de Mixes no se ofrece pagar al recibir: al confirmar van los datos para pagar.
+    if (cobraAntes(pedido.camino)) {
+      lineas.push("", "Pasame calle y número y te lo dejo listo: para confirmarlo te paso los datos para pagar por transferencia o Mercado Pago.");
+      return conFoto([{ tipo: "texto", texto: corte(lineas.join("\n"), 4000) }]);
+    }
     if (zonaAlRecibir) {
       lineas.push("", "Lo pagás cuando te lo llevamos, en efectivo o transferencia. Pasame calle y número y te lo dejo listo para el reparto.");
       return conFoto([
