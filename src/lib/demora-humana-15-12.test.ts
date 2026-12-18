@@ -5,17 +5,17 @@ import { readFileSync } from "node:fs";
 import { demoraHumanaMs, faltaEsperarMs, DEMORA_MAX_MS, DEMORA_MIN_MS } from "./demora-humana";
 
 test("respuesta corta ~2 s, larga ~6 s, en el medio crece con el largo", () => {
-  assert.equal(demoraHumanaMs(10), 2000);
-  assert.equal(demoraHumanaMs(40), 2000);
+  assert.equal(demoraHumanaMs(10), 3000);
+  assert.equal(demoraHumanaMs(40), 3000);
   assert.equal(demoraHumanaMs(400), 6000);
   assert.equal(demoraHumanaMs(3000), 6000);
-  assert.ok(demoraHumanaMs(120) > 2000 && demoraHumanaMs(120) < demoraHumanaMs(300));
+  assert.ok(demoraHumanaMs(120) > 3000 && demoraHumanaMs(120) < demoraHumanaMs(300));
   for (const n of [0, 1, 55, 220, 999]) assert.ok(demoraHumanaMs(n) >= DEMORA_MIN_MS && demoraHumanaMs(n) <= DEMORA_MAX_MS);
 });
 
 test("se descuenta lo que ya tardó en pensar; nunca espera de más", () => {
-  assert.equal(faltaEsperarMs(1000, 1000, 10), 2000, "recién empieza");
-  assert.equal(faltaEsperarMs(1000, 2500, 10), 500, "ya pasó 1,5 s");
+  assert.equal(faltaEsperarMs(1000, 1000, 10), 3000, "recién empieza");
+  assert.equal(faltaEsperarMs(1000, 2500, 10), 1500, "ya pasó 1,5 s");
   assert.equal(faltaEsperarMs(1000, 9000, 400), 0, "la IA tardó 8 s: sale ya");
   assert.equal(faltaEsperarMs(5000, 1000, 400), DEMORA_MAX_MS, "reloj raro: igual tope 6 s");
 });
@@ -33,5 +33,6 @@ test("atencion.ts: el «escribiendo…» va después de la espera de ráfaga y l
   assert.ok(rafaga > 0 && escribe > rafaga, "agrupa la ráfaga antes (no se duplica la respuesta)");
   assert.match(src, /escribiendoDesde\.delete\(clave\);/);
   assert.match(src, /async function responder\(clave: string, texto0: string\): Promise<boolean> \{\n  const texto = sinPerfecto\(texto0\);\n  await demoraHumana\(clave, texto\.length\);/);
-  assert.match(src, /await demoraHumana\(clave, salientes\.map\(textoParaPanel\)\.join\("\\n"\)\.length\);/);
+  // 18/12: en una tanda, la demora es la del primer mensaje; los demás salen con pausas de 2 a 4 s (envio-pausado.ts).
+  assert.match(src, /await demoraHumana\(clave, textoParaPanel\(salientes\[0\]/);
 });
