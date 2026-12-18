@@ -68,7 +68,7 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { niegaProducto } from "./negacion";
+import { nombraLoNegado, niegaProducto, notaDeCambios } from "./negacion";
 import { pedidoIncompleto, totalDicho } from "./total-coherente";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
@@ -326,6 +326,12 @@ async function cerrarVenta(
     await avisarSantiago("Venta por WhatsApp sin pedido", `No se pudo crear el pedido de ${nombre ?? clave} (${clave}). Revisá la charla en el panel.`);
     await cambiarEstado(clave, "persona");
     return;
+  }
+  // 18/12 (revisión): lo que pidió sacar («sin dátiles») queda escrito en el pedido, para armar la bolsa bien.
+  {
+    const histC = await historialDe(clave, 20).catch(() => []);
+    const nota = notaDeCambios(histC.filter((h) => h.de === "yo").map((h) => h.texto));
+    if (nota) await prisma.order.update({ where: { id: pedido.id }, data: { notas: [nota, pedido.notas].filter(Boolean).join(" · ") } }).catch(() => null);
   }
   const total = pesos(Number(pedido.total));
   // 26/11 (María Ilda, Nancy, Sandra…): «$27.000 con envío sin cargo» con los $3.000 adentro. Manda lo que cobró el pedido.
@@ -1948,6 +1954,16 @@ export async function pensar(c: {
   if (tieneCalle) {
     salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: quitarPregunta(s.texto, /\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi).trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
   }
+  // 18/12 (revisión): venga de donde venga la imagen (vendedor u oportunas), no se muestra lo que dijo que no quiere
+  // («trío sin dátiles» → foto del Trío con dátiles), ni un combo fraccionado a quien pregunta por sin TACC.
+  const preguntaSinTacc = /tacc|cel[ií]ac|gluten/i.test(c.texto);
+  salientes = salientes.filter((s) => {
+    const t = textoParaPanel(s);
+    if (!/^\[(Foto|Video)\]/.test(t)) return true;
+    if (nombraLoNegado(t, c.texto)) return false;
+    if (preguntaSinTacc && /tr[ií]o|mix|d[aá]til|pasas|despensa|alacena|kit regalo|el m[aá]s pedido/i.test(t)) return false;
+    return true;
+  });
   // 18/12 (Lorena, Santa María de Punilla): tocó «Sí, el Trío» y le llegó SOLO el video de los dátiles. El texto (que
   // repetía el «¿Te lo armamos?» anterior) se filtró como repetido y quedó la imagen sola. Nunca sale una imagen sin texto.
   if (salientes.length && salientes.every((s) => /^\[(Foto|Video)\]/.test(textoParaPanel(s)))) {
