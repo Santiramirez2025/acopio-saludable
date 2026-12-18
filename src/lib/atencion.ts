@@ -41,6 +41,7 @@ import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWha
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
+import { ordenarYPartir, pausasDeTanda } from "./envio-pausado";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
 import { fotosOportunas, fotoComboSinIA } from "./galeria";
@@ -115,6 +116,8 @@ const limpiarSaliente = (m: Saliente): Saliente =>
 // 15/12: desde cuándo ve «escribiendo…» cada charla (en esta misma ejecución). La primera respuesta espera lo que
 // tardaría una persona en escribirla (2 a 6 s, demora-humana.ts) y después se borra: lo que sigue sale seguido.
 const escribiendoDesde = new Map<string, number>();
+// 18/12: el último mensaje del cliente, para volver a mostrar «escribiendo…» entre un mensaje y el siguiente.
+const ultimoEntrante = new Map<string, string>();
 async function demoraHumana(clave: string, largo: number): Promise<void> {
   const desde = escribiendoDesde.get(clave);
   if (desde === undefined) return;
@@ -147,9 +150,15 @@ export const responderTexto = responder;
 
 /** Manda una tanda de mensajes de WhatsApp en orden y deja cada uno en el panel. */
 export async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
-  const salientes = salientes0.map(limpiarSaliente);
-  await demoraHumana(clave, salientes.map(textoParaPanel).join("\n").length);
-  for (const m of salientes) {
+  const salientes = ordenarYPartir(salientes0.map(limpiarSaliente));
+  const pausas = pausasDeTanda(salientes);
+  await demoraHumana(clave, textoParaPanel(salientes[0] ?? { tipo: "texto", texto: "" }).length);
+  for (const [i, m] of salientes.entries()) {
+    if (pausas[i] > 0) {
+      const id = ultimoEntrante.get(clave);
+      if (id && canalDe(clave) === "whatsapp") await mostrarEscribiendo(id).catch(() => false);
+      await new Promise((r) => setTimeout(r, pausas[i]));
+    }
     const enviado = await enviarSaliente(clave, m);
     console.log("chat: envío", { canal: "whatsapp", tipo: m.tipo, de: cola(clave), enviado });
     if (enviado) await registrarSalida(clave, "bot", textoParaPanel(m));
@@ -1024,6 +1033,7 @@ export async function atender(e: Entrada): Promise<void> {
 
   // 15/12 (Santiago): ya es el último mensaje de la ráfaga y le vamos a contestar: ve «escribiendo…» mientras se
   // piensa, y la respuesta sale como de una persona (2 a 6 s desde acá, según el largo).
+  if (canal === "whatsapp") ultimoEntrante.set(e.clave, e.idMensaje);
   if (canal === "whatsapp" && (await mostrarEscribiendo(e.idMensaje).catch(() => false))) escribiendoDesde.set(e.clave, Date.now());
 
   // 15/12 (Santiago, por Cristina): el pedido ya está tomado sin dirección (también si una persona tomó la charla, se

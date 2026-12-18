@@ -2,9 +2,10 @@
 // de la respuesta, como una persona. Cuenta desde que apareció el «escribiendo…»: si pensar ya tardó eso, no espera
 // nada más. Tope fijo de 6 s, así nunca se acerca al límite de la función. Puro.
 
-export const DEMORA_MIN_MS = 2000;
+// 18/12: nunca menos de 3 s, ni a un «hola».
+export const DEMORA_MIN_MS = 3000;
 export const DEMORA_MAX_MS = 6000;
-const CORTO = 40; // hasta acá, 2 s
+const CORTO = 40; // hasta acá, 3 s
 const LARGO = 400; // desde acá, 6 s
 
 /** Cuánto tardaría una persona en escribir una respuesta de ese largo. */
