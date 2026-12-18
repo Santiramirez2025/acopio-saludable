@@ -4,6 +4,7 @@
 //
 // Puro (sin base): se prueba sin gastar nada.
 
+import { nombraLoNegado } from "./negacion";
 import { hablaDeFueraDeZona } from "./envio-zona";
 import { avisoReparto } from "./salida-reparto";
 import { SIN_STOCK_HOY } from "./stock-dia";
@@ -396,6 +397,8 @@ export function fotosOportunas(a: { entrante: string; respuesta: string; combos?
     // Kit no van las fotos ni el video de cómo llega un pedido común (bolsa kraft): el kit va en caja o bolsas rojas.
     .filter((f) => !(charlaDelKit(a.historial, a.entrante) && /bolsa kraft/i.test(f.pie)))
     .filter((f) => !yaSalio(f) && !(yaVideo && /\.mp4$/i.test(f.url)) && !muestraFaltante(f, a.faltantes))
+    // 17/12 (Maru: «el mix pero sin pasas» → foto de las pasas): lo que dijo que no quiere no se le muestra.
+    .filter((f) => !nombraLoNegado(f.pie, a.entrante))
     // 25/11 (Santiago, por María Ilda: «más imágenes, no tanto texto»): si pide ver qué más hay, van hasta 3 kits juntos.
     .slice(0, PIDE_OPCIONES.test(a.entrante) ? Math.min(3, TOPE_CHARLA - nuestras.length) : 1);
 }
