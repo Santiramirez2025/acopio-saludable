@@ -3,7 +3,8 @@
 // 29/11 noche (Fernando, La Rioja; Silvia, Paraná; Carlos, AS-00198): el texto ya decía $24.000 pero el resumen del
 // carrito que va debajo seguía con «Trío … — $ 30.000 · Total: $ 30.000». Fernando preguntó «¿cuál es el precio real?»
 // y lo dejó para mañana. El resumen usa el mismo precio que el resto del chat (y que el pedido: pedidos.ts respeta $24.000).
-export const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000 };
+// 18/12: el Trío de Mixes (prueba, trio-mixes.ts) a $29.000 en la web y en el chat.
+export const PRECIO_CHAT: Record<string, number> = { "trio-de-frutos-secos": 24000, "trio-de-mixes-3-kg": 29000 };
 
 export const precioEnChat = (slug: string, precio: number) => PRECIO_CHAT[slug] ?? Math.round(precio);
 

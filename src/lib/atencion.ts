@@ -70,6 +70,7 @@ import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
 import { niegaProducto } from "./negacion";
 import { pedidoIncompleto, totalDicho } from "./total-coherente";
+import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
@@ -155,6 +156,14 @@ export async function responderWhatsapp(clave: string, salientes0: Saliente[]): 
 }
 
 /** El pedido armado, cotizado por el servidor: los precios nunca salen del modelo. Con el envío si ya se sabe la zona. */
+/** El Trío de Mixes en el panel: si está activo, si se puede armar hoy y qué le falta (trio-mixes.ts). */
+async function estadoTrioMixes(): Promise<{ combo: Awaited<ReturnType<typeof combosTienda>>[number]; estado: EstadoTrioMixes } | null> {
+  const fila = await prisma.combo.findUnique({ where: { slug: TRIO_MIXES_SLUG }, select: { activo: true } });
+  const [combo] = await combosTienda({ slug: TRIO_MIXES_SLUG });
+  if (!fila || !combo) return null;
+  return { combo, estado: { activo: fila.activo, disponible: combo.disponible, faltan: combo.faltan ?? [] } };
+}
+
 async function pedidoDe(lineas: { tipo: "producto" | "combo"; id: string; cantidad: number }[], envio?: EnvioCotizado | null, yaRevisado = false): Promise<PedidoArmado | null> {
   if (!lineas.length) return null;
   // Lo que no aseguramos (almendra) no se cotiza con botones de pago: sale y entra lo seguro (recompra-reglas).
@@ -414,7 +423,7 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   if (!t && !pideSuper && !nuevoSinAnuncio && !e.toque && (!guardado || guardado.startsWith("/carrito?p="))) {
     const dicho = dichoPorElCliente(texto);
     // 16/12 (Sebas R): pide una categoría, nombra varios o sigue nombrando → primero la lista con fotos y precios.
-    if (!niegaProducto(dicho) && palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
+    if (!niegaProducto(dicho) && !pideTrioDeMixes(dicho) && palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
       const hist = await historialDe(e.clave, 8).catch(() => []);
       if (!hist.some((h) => h.de === "acopio" && h.texto.includes("Lista de precios ·"))) {
         const junto = textoDeRafaga(hist, dicho).replace(/\n/g, " ");
@@ -432,7 +441,7 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
     }
     // 17/12 (Maru: «el mix de frutos secos pero sin pasas» → le salió la foto de las pasas): si dice que NO quiere algo,
     // no va la ficha de ese producto; lo atiende el vendedor, que entiende la negación y ofrece otra cosa.
-    if (!niegaProducto(dicho) && palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
+    if (!niegaProducto(dicho) && !pideTrioDeMixes(dicho) && palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
       const filas = await productosTienda({ take: 800 }).catch(() => []);
       const nombrados = productosNombrados(dicho, filas, vendibleEnSuper);
       if (nombrados.length === 1) {
@@ -1500,15 +1509,26 @@ export async function pensar(c: {
   // Lo que prometió el anuncio, quién es y qué tocó van pegados al mensaje y no a las
   // instrucciones, para no romper el caché del prompt.
   const textoAnuncio = c.anuncio ? [c.anuncio.titulo, c.anuncio.texto].filter(Boolean).join(" — ").slice(0, 300) : "";
-  const combo = textoAnuncio ? await comboDelAnuncio(textoAnuncio) : null;
-  const agotado = textoAnuncio && !combo ? await comboDelAnuncioAgotado(textoAnuncio).catch(() => null) : null;
+  // 18/12: el Trío de Mixes (prueba, trio-mixes.ts). Si el anuncio o el cliente lo piden y se vende (activo y con los
+  // tres mixes), es ESE combo; si no, se dice que vuelve en unos días y se ofrece el Trío de dátiles.
+  const pideMixes = anuncioDeMixes(textoAnuncio) || pideTrioDeMixes(c.texto) || c.historial.slice(-6).some((h) => pideTrioDeMixes(h.texto));
+  const mixes = pideMixes ? await estadoTrioMixes().catch(() => null) : null;
+  const mixesSeVende = mixes ? trioMixesSeVende(mixes.estado) : false;
+  const combo = mixes && mixesSeVende ? mixes.combo : textoAnuncio && !anuncioDeMixes(textoAnuncio) ? await comboDelAnuncio(textoAnuncio) : null;
+  const agotado = textoAnuncio && !combo && !pideMixes ? await comboDelAnuncioAgotado(textoAnuncio).catch(() => null) : null;
   // 6/12 (calidad: GASPAR «En cordoba» recibió el Kit; Graciela «De dónde son» recibió «Así llega tu pedido»): los
   // anuncios «3 kilos por $24.000» no nombran el combo, comboDelAnuncio no lo encontraba y ni el vendedor ni la foto
   // sabían que era el Trío. Ahora ese anuncio es el Trío para las instrucciones y para la foto de la primera respuesta.
-  const trioDelAnuncio = !combo && !agotado && textoAnuncio && anuncioDelTrio(textoAnuncio)
+  const trioDelAnuncio = !combo && !agotado && ((textoAnuncio && anuncioDelTrio(textoAnuncio)) || (pideMixes && !mixesSeVende))
     ? ((await combosTienda({ slug: TRIO_SLUG, tipo: "COMBO" }).catch(() => [])).find((d) => d.disponible) ?? null)
     : null;
-  const anuncio = textoAnuncio
+  const cordoba351 = !!c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo") && !zonaDeLugar(c.texto, null);
+  const mixesTxt = mixes ? instruccionTrioMixes({ estado: mixes.estado, cordoba351, precioTrio: trioDelAnuncio ? precioEnChat(trioDelAnuncio.slug, trioDelAnuncio.precio) : undefined }) : "";
+  const anuncio = mixes && !textoAnuncio
+    ? `<trio_de_mixes>${mixesTxt.trim()}</trio_de_mixes>\n\n`
+    : mixes
+    ? `<anuncio>Tocó un anuncio que decía: ${textoAnuncio}.${mixesTxt} Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio.</anuncio>\n\n`
+    : textoAnuncio
     ? `<anuncio>Tocó un anuncio que decía: ${textoAnuncio}.${
         combo
           ? ` Es el combo slug ${combo.slug} «${combo.nombre}», hoy a ${pesos(Math.round(combo.precio))} (lista ${pesos(Math.round(combo.precioLista))}), trae: ${combo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}.`
@@ -1662,6 +1682,22 @@ export async function pensar(c: {
       const elegido = combo ?? (await combosTienda({ slug: "trio-de-frutos-secos" })).find((d) => d.disponible) ?? null;
       const texto = elegido ? textoQueTraeSinIA({ combo: elegido, nombre: primerNombre(c.nombre) || null, pesos }) : null;
       if (texto && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto === texto)) {
+        return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+      }
+    }
+    // 18/12: el Trío de Mixes con precio por zona (o «vuelve en unos días» y el Trío), sin esperar a nadie.
+    if (!c.negocio && mixes) {
+      const dijo = [c.texto, ...c.historial.filter((h) => h.de === "yo").slice(-6).map((h) => h.texto)].join(" \n ");
+      const z = zonaDeLugar(dijo, null);
+      const cfgM = z?.tipo === "propia" ? await leerConfig() : null;
+      const texto = textoTrioMixes({
+        estado: mixes.estado,
+        zona: z?.tipo === "capital" ? "capital" : z?.tipo === "propia" ? "propia" : z ? "otra" : null,
+        envio: z?.tipo === "capital" ? 10900 : cfgM ? envioPropioPara(cfgM, 29000) : null,
+        nombre: primerNombre(c.nombre) || null,
+        precioTrio: trioDelAnuncio ? precioEnChat(trioDelAnuncio.slug, trioDelAnuncio.precio) : undefined,
+      });
+      if (!c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto === texto)) {
         return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
       }
     }
