@@ -53,7 +53,8 @@ export function textoTrioMixes(a: { estado: EstadoTrioMixes; zona: ZonaMixes; en
   const hola = a.nombre ? `¡Hola, ${a.nombre}! ` : "";
   if (!trioMixesSeVende(a.estado)) {
     const trio = a.precioTrio ? ` a ${pesos(a.precioTrio)}` : "";
-    return `${hola}El Trío de Mixes hoy no lo tenemos: nos falta ${loQueFalta(a.estado)} y vuelve en unos días. Si querés, te ofrezco el Trío de frutos secos (1 kg de mix con cajú y girasol, 1 kg de dátiles y 1 kg de pasas)${trio}. ¿Te lo dejo listo?`;
+    const falta = a.estado.activo && a.estado.faltan.length ? `: nos falta ${loQueFalta(a.estado)}` : "";
+    return `${hola}El Trío de Mixes hoy no lo tenemos${falta} y vuelve en unos días. Si querés, te ofrezco el Trío de frutos secos (1 kg de mix con cajú y girasol, 1 kg de dátiles y 1 kg de pasas)${trio}. ¿Te lo dejo listo?`;
   }
   const base = `${hola}El Trío de Mixes trae ${TRAE_TRIO_MIXES}: ${USO_TRIO_MIXES}.`;
   const sumar = "Si querés sumar algo más (nuez, almendras, dátiles), va en el mismo envío.";

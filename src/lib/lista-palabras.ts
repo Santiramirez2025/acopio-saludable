@@ -26,3 +26,6 @@ const PROSA = new Set([
 export function palabrasDeRespaldo(renglon: string): string[] {
   return [...new Set(claves(renglon).filter((w) => !PROSA.has(w)))];
 }
+
+/** ¿Se busca por palabra suelta? Solo si el renglón tiene prosa alrededor (3 palabras de producto o más). */
+export const conRespaldo = (renglon: string): boolean => palabrasDeRespaldo(renglon).length >= 3;

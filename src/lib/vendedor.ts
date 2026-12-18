@@ -17,7 +17,8 @@ import { PRECIO_CHAT, precioEnChat } from "./precio-chat";
 export { PRECIO_CHAT, precioEnChat };
 import { sinFrasesDeCobroProhibidas } from "./frases-cobro";
 import { sinPedidoDadoPorHecho, hayPedidoEnCharla } from "./frases-pedido";
-import { claves, palabrasDeRespaldo } from "./lista-palabras";
+import { claves, conRespaldo, palabrasDeRespaldo } from "./lista-palabras";
+import { nombreFaltaHoy } from "./faltante-web";
 import { bloqueLeccionesVendedor } from "./organico";
 import { bloqueTemporada } from "./temporada";
 import { leerConfig } from "./config";
@@ -857,13 +858,17 @@ export async function listaConPrecios(lista: string[]): Promise<{ texto: string;
       };
       let candidatos = (await hallarProductos(pedido, false)).filter(sirve);
       // Renglón con prosa alrededor («Yo compro todos los años ….nueces»): se busca por cada palabra que puede ser producto.
-      for (const w of candidatos.length ? [] : palabrasDeRespaldo(pedido)) {
+      // 18/12 (revisión): «fruta mixta» → «Bombón de fruta», «harina de maní» → «Harina de arroz». El respaldo por palabra
+      // suelta es para renglones con prosa alrededor; en un pedido corto, si no está lo que pidió, es «no lo tenemos».
+      for (const w of candidatos.length || !conRespaldo(pedido) ? [] : palabrasDeRespaldo(pedido)) {
         candidatos = (await hallarProductos(w, false)).filter((x) => claves(`${x.producto} ${x.presentacion}`).includes(w));
         if (candidatos.length) break;
       }
       const p = candidatos.find((x) => /\b1\s?kg\b|1000\s?g/i.test(x.presentacion)) ?? candidatos[0];
       const nombre = pedido.charAt(0).toUpperCase() + pedido.slice(1);
       if (!p) return `• ${nombre} — no lo tenemos`;
+      // 18/12 (revisión): lo que hoy falta (stock-dia.ts: pasas rubias, fruta mixta) no se cotiza.
+      if (nombreFaltaHoy(p.producto)) return `• ${nombre} — hoy no lo tenemos`;
       total += p.precio;
       encontrados += 1;
       return `• ${p.producto} ${p.presentacion} — ${pesos(p.precio)}`.replace(/\s+/g, " ");

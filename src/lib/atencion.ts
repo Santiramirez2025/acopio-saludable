@@ -156,6 +156,9 @@ export async function responderWhatsapp(clave: string, salientes0: Saliente[]): 
 }
 
 /** El pedido armado, cotizado por el servidor: los precios nunca salen del modelo. Con el envío si ya se sabe la zona. */
+/** 18/12 (revisión): «¿qué tienen sin TACC?» pedía productos para celíacos y le salían los combos del mes. */
+const BUSCA_UN_TIPO = /tacc|cel[ií]ac|gluten|diab[eé]t|vegan|sin az[uú]car|sin sal|keto|org[aá]nic/i;
+
 /** El Trío de Mixes en el panel: si está activo, si se puede armar hoy y qué le falta (trio-mixes.ts). */
 async function estadoTrioMixes(): Promise<{ combo: Awaited<ReturnType<typeof combosTienda>>[number]; estado: EstadoTrioMixes } | null> {
   const fila = await prisma.combo.findUnique({ where: { slug: TRIO_MIXES_SLUG }, select: { activo: true } });
@@ -1484,7 +1487,7 @@ export async function pensar(c: {
     return { salientes, respuesta: { texto: textoParaPanel(salientes[0]) }, derivar: false, conIA: false };
   }
   // «Ver los productos»: se muestran, sin preguntar ni gastar el modelo. Primero los que vendemos, después por precio.
-  if (quiereVer(c.texto)) {
+  if (quiereVer(c.texto) && !BUSCA_UN_TIPO.test(c.texto)) {
     const cfgArg = await leerConfig();
     const combos = ordenarParaVer((await combosTienda({ activo: true, tipo: "COMBO" })).filter((x) => x.disponible))
       .map((x) => ({ slug: x.slug, nombre: x.nombre, precio: pesos(precioEnChat(x.slug, x.precio)), argumento: argumentoCombo(x, cfgArg.descuentoTransferenciaPct, pesos).corto }));
@@ -1646,6 +1649,12 @@ export async function pensar(c: {
     : "";
   // 14/12: la respuesta del vendedor, del largo de lo que escribió la persona (espejo.ts). No a negocios ni a una lista pedida.
   const espejar = c.canal === "whatsapp" && !c.negocio && !listaDeProductos(c.texto).length && !pidePreciosPorKilo(c.texto);
+  // 18/12 (revisión): del anuncio de mixes con el combo que hoy no se vende, el modelo ofrecía el Trío sin decir que el
+  // de mixes vuelve en unos días. La primera vez va la respuesta fija; después sigue el vendedor con la instrucción.
+  if (mixes && !mixesSeVende && !c.negocio && !c.historial.some((h) => h.de === "acopio" && /tr[ií]o de mixes/i.test(h.texto))) {
+    const texto = textoTrioMixes({ estado: mixes.estado, zona: null, nombre: primerNombre(c.nombre) || null, precioTrio: trioDelAnuncio ? precioEnChat(trioDelAnuncio.slug, trioDelAnuncio.precio) : undefined });
+    return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
+  }
   const crudo = web ?? (primeraLista ? { texto: primeraLista, opciones: OPCIONES_ZONA_PRIMERA_LISTA } : null) ?? (vendedorActivo() ? await responderComoVendedor(`${c.negocio}${cliente}${notaSaldoPendiente(c.telefono)}${anuncio}${stockTxt}${cobroTxt}${cerrado}${promoTxt}${eligio}${c.nota ? `${c.nota}\n` : ""}${noEntiendeAhora ? `${NOTA_NO_ENTIENDE}\n` : ""}${c.texto}`, c.historial, null, "whatsapp", { ordenId, subtotalPedido }).then((x) => (x && espejar ? { ...x, texto: espejarLargo(x.texto, dichoPorElCliente(c.texto)) } : x)) : null);
   // Con calle y número ya dados (o un «Envío a X:» ya cotizado) no se repregunta la ciudad (Carlos Taborda, Martha Penfold, 12/11).
   const r = crudo ? sinRepreguntarCiudad(crudo, c.historial, c.texto) : null;

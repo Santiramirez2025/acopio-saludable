@@ -229,7 +229,7 @@ const PRODUCTOS_TEXTO: [RegExp, string, string][] = [
   [/quinoa/i, "producto-quinoa-pop", "Quinoa pop"],
   [/\bnuez|\bnueces/i, "producto-nuez", "Nuez mariposa · {precio:TG-NUEZ} el kilo"],
   [/almendra/i, "producto-almendras", "Almendras · {precio:TG-ALMGUARA} el kilo"],
-  [/caj[uú]/i, "producto-caju", "Castañas de cajú · {precio:TG-CAJU} el kilo"],
+  [/(?<!con )caj[uú]/i, "producto-caju", "Castañas de cajú · {precio:TG-CAJU} el kilo"],
   [/d[aá]til/i, "producto-datiles", "Dátiles con carozo · {precio:LG-DATIL} el kilo"],
   // «¿me pasas los precios?» es el verbo, no las pasas de uva.
   [/\bpasas? de uva\b|\bpasas\b(?!\s+(el|la|los|las|un|una|tu|precios?|lista|info|alias|cbu|direcci))/i, "producto-pasas", "Pasas de uva · {precio:TG-PASAS} el kilo"],
@@ -382,7 +382,7 @@ export function fotosOportunas(a: { entrante: string; respuesta: string; combos?
   const primeraRespuesta = !a.historial.some((t) => t.de === "acopio");
   if (primeraRespuesta && a.comboAnuncio && COMBOS[a.comboAnuncio.slug] && !NO_QUIERE.test(a.entrante)) {
     const f = { url: url(COMBOS[a.comboAnuncio.slug]), pie: `${a.comboAnuncio.nombre} · {combo:${a.comboAnuncio.slug}}` };
-    if (!muestraFaltante(f, a.faltantes)) return [f];
+    if (!muestraFaltante(f, a.faltantes) && !nombraLoNegado(f.pie, a.entrante)) return [f];
   }
   // 21/11 (Santiago): «Enviar fotos es clave. La foto es lo que más vende, no puede faltar», pero sin saturar:
   // Norberto recibió la MISMA foto del Trío dos veces y un video en 3 minutos; Leila, foto + video + texto.

@@ -14,7 +14,8 @@ test("negación: «no quiero dátiles» y «sin pasas» son rechazos; «sin sal�
 test("negación: no se muestra la foto de lo que dijo que no quiere", () => {
   assert.equal(nombraLoNegado("Pasas de uva · $5.900 el kilo", "El mix de frutos secos pero sin pasas"), true);
   assert.equal(nombraLoNegado("Así son los dátiles del Trío: carnosos y con carozo", "no quiero datiles"), true);
-  assert.equal(nombraLoNegado("Mix clásico con cajú y girasol", "El mix de frutos secos pero sin pasas"), false);
+  assert.equal(nombraLoNegado("Mix clásico con cajú y girasol", "El mix de frutos secos pero sin pasas"), true); // trae pasas
+  assert.equal(nombraLoNegado("Nuez mariposa", "El mix de frutos secos pero sin pasas"), false);
   assert.equal(nombraLoNegado("Pasas de uva · $5.900 el kilo", "quiero pasas"), false);
 });
 
@@ -30,4 +31,11 @@ test("ráfaga: se espera más en lo que casi siempre sigue (dirección, corto si
   assert.equal(esperaRafagaMs("Tengo una duda"), 16000);
   assert.equal(esperaRafagaMs("Hola"), 18000);
   assert.equal(esperaRafagaMs("¿Cuánto sale el envío a Bialet Massé?"), 9000);
+});
+
+test("revisión 18/12: «sin maní» no muestra el mix clásico (trae maní) y «trío sin dátiles» no muestra el Trío", () => {
+  assert.equal(nombraLoNegado("Mix clásico con cajú · $14.000 el kilo", "Tenés mix de frutos secos sin maní?"), true);
+  assert.equal(nombraLoNegado("Así armamos tu mix de frutos secos, a mano · Mix clásico con cajú y girasol", "un mix sin pasas"), true);
+  assert.equal(nombraLoNegado("Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)", "quiero el trío pero sin dátiles"), true);
+  assert.equal(nombraLoNegado("Nuez mariposa · $24.500 el kilo", "mix sin maní"), false);
 });
