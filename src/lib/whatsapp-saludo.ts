@@ -24,24 +24,28 @@ export function conMensaje(href: string, mensaje: string): string {
   return `${base}?text=${encodeURIComponent(mensaje)}`;
 }
 
-/** La primera respuesta de la charla avisa, en media frase, que atiende una IA y que puede preguntar lo que quiera. */
-// 17/11 (Santiago: «sin molestar con tanto texto»): media línea, no una frase entera.
-export const PRESENTACION_IA = "Te habla el asistente de Acopio 🤖.";
+// 18/12 (Santiago): el bot ya no se presenta como asistente ni nombra bot o IA: contesta directo, como cualquier
+// mensaje de Acopio, y lo que va firmado se firma «Nico». Si el cliente pregunta derecho si es un bot o una persona,
+// nunca dice que es humano: «Te responde el sistema de Acopio…» y la charla pasa a una persona (asistente.ts).
+// El saludo de la primera respuesta varía entre charlas para que no sea siempre la misma frase.
+export const SALUDOS = ["¡Hola!", "¡Hola, qué tal!", "¡Buenas!", "¡Hola! ¿Cómo estás?", "¡Hola! Gracias por escribirnos."] as const;
+export const FIRMA = "Nico";
 
-export function conPresentacion(texto: string): string {
-  const t = texto.trim();
-  if (!t || t.includes("asistente con IA") || t.includes("asistente de Acopio")) return t;
-  // El saludo es solo «Hola» y el nombre: corta en «!», «,» o un punto que no sea parte de un precio.
-  // Antes cortaba en el primer punto y partía «$28.500» en «$28. Soy el asistente… 500».
-  // 5/12 (Nelly, Liliana): «¡Hola, Nelly! Son…» cortaba en la coma y quedaba «…🤖. Nelly! Son…»; la coma
-  // seguida de un nombre y «!» es parte del saludo.
-  const saludo =
-    t.match(/^¡?hola,\s*[A-Za-zÁÉÍÓÚÑáéíóúñü][^!?,.\n\d$]{0,30}!\s*/i)?.[0] ??
-    t.match(/^¡?hola\b[^!?,.\n\d$]{0,40}(?:[!,]|\.(?!\d))?\s*/i)?.[0];
-  if (saludo) {
-    const resto = t.slice(saludo.length).trim();
-    const cabeza = saludo.trim().replace(/,$/, "!").replace(/^(¡?hola),\s*/i, "$1 ");
-    return `${cabeza} ${PRESENTACION_IA} ${resto.charAt(0).toUpperCase()}${resto.slice(1)}`.trim();
-  }
-  return `¡Hola! ${PRESENTACION_IA} ${t}`;
+/** Un saludo por charla, siempre el mismo para el mismo cliente (así no cambia a mitad de charla). Puro. */
+export function saludoPara(semilla: string | null | undefined): string {
+  const s = semilla ?? "";
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return SALUDOS[h % SALUDOS.length];
 }
+
+/** La primera respuesta: si el texto no saluda, se le pone el saludo de esta charla. Sin presentarse como asistente. */
+export function conPresentacion(texto: string, semilla?: string | null): string {
+  const t = texto.trim().replace(/\s*Te habla el asistente de Acopio 🤖\.?\s*/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return t;
+  if (/^¡?(hola|buenas|buen d[ií]a|buenas (tardes|noches))\b/i.test(t)) return t;
+  return `${saludoPara(semilla)} ${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+}
+
+/** Firma de los cierres (pedido confirmado). */
+export const conFirma = (texto: string): string => (/\bNico\s*$/.test(texto.trim()) ? texto : `${texto.trim()}\n${FIRMA}`);

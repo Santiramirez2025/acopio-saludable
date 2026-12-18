@@ -1380,18 +1380,14 @@ test("canales: el precio de Mercado Libre y PedidosYa deja al menos lo mismo que
   assert.ok(despensa > 48000 && despensa < 56000, String(despensa));
 });
 
-test("la primera respuesta se presenta como asistente, en media línea y una sola vez", async () => {
+test("la primera respuesta saluda sin presentarse como asistente (18/12)", async () => {
   const { conPresentacion } = await import("./whatsapp-saludo");
-  const a = conPresentacion("¡Hola Quique! El mix sale $15.400 el kilo. ¿Para tu casa o un negocio?");
-  assert.ok(a.startsWith("¡Hola Quique! Te habla el asistente de Acopio"), a);
-  assert.ok(a.endsWith("¿Para tu casa o un negocio?"));
-  assert.ok(conPresentacion("El mix sale $15.400. ¿Te lo separo?").startsWith("¡Hola! Te habla el asistente de Acopio"));
-  assert.equal(conPresentacion(a), a);
-  // Un precio con punto de miles no se parte (caso real, Graciela 13/11: «sale $28. Soy el asistente… 500»).
-  const b = conPresentacion("Hola Graciela, la Despensa de 4 kilos sale $28.500, o $26.200 por transferencia.");
-  assert.ok(b.includes("$28.500"), b);
-  assert.ok(b.startsWith("Hola Graciela! Te habla el asistente de Acopio"), b);
-  assert.ok(b.endsWith("La Despensa de 4 kilos sale $28.500, o $26.200 por transferencia."), b);
+  const a = conPresentacion("¡Hola Quique! El mix sale $15.400 el kilo. ¿Para tu casa o un negocio?", "549351");
+  assert.equal(a, "¡Hola Quique! El mix sale $15.400 el kilo. ¿Para tu casa o un negocio?");
+  const b = conPresentacion("El mix sale $15.400. ¿Te lo separo?", "549351");
+  assert.match(b, /^¡(Hola|Buenas)[^]*El mix sale \$15\.400\. ¿Te lo separo\?$/);
+  assert.equal(conPresentacion(b, "549351"), b);
+  assert.ok(conPresentacion("Hola Graciela, la Despensa sale $28.500.", "x").includes("$28.500"));
 });
 
 test("Mercado Libre: la respuesta no lleva contacto ni links y nunca «perfecto»", async () => {

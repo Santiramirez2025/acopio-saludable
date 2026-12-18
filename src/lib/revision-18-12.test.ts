@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { conRespaldo } from "./lista-palabras";
 import { planWhatsapp } from "./whatsapp-interactivo";
-import { PRESENTACION_IA } from "./whatsapp-saludo";
+import { conPresentacion } from "./whatsapp-saludo";
 import { fotosOportunas } from "./galeria";
 import { textoTrioMixes } from "./trio-mixes";
 import { readFileSync } from "node:fs";
@@ -27,9 +27,6 @@ test("revisión 18/12: Córdoba Capital paga al recibir — sin «armado en la w
   assert.match(s, /Lo pagás cuando te lo llevamos/);
 });
 
-test("revisión 18/12: el bot se presenta como el asistente, nunca como Nico (regla de honestidad del cerrador)", () => {
-  assert.equal(PRESENTACION_IA, "Te habla el asistente de Acopio 🤖.");
-});
 
 test("revisión 18/12: pedir «mix con cajú y girasol» no manda la foto de las castañas de cajú", () => {
   const f = fotosOportunas({ entrante: "quiero 5 kg de mix con cajú y girasol", respuesta: "Mix 5 kg $57.500", historial: [{ de: "acopio", texto: "hola" }] });

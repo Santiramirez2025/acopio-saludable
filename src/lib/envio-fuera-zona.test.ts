@@ -435,12 +435,10 @@ test("contestó la promo semanal del kit: se le presenta el kit; un «ahora no»
 
 // 5/12 (Nelly, Liliana): «¡Hola, Nelly! Son…» salía como «¡Hola! Te habla el asistente de Acopio 🤖. Nelly! Son…».
 import { conPresentacion } from "./whatsapp-saludo";
-test("la presentación del bot no parte «¡Hola, Nombre!» en dos", () => {
-  const a = conPresentacion("¡Hola, Nelly! Son 3 kilos por $24.000.");
-  assert.ok(a.startsWith("¡Hola Nelly! Te habla el asistente de Acopio 🤖. Son 3 kilos"), a);
-  assert.doesNotMatch(a, /🤖\. Nelly!/);
-  assert.ok(conPresentacion("Hola, el mix sale $15.400.").startsWith("Hola! Te habla el asistente"));
-  assert.ok(conPresentacion("¡Hola Quique! Mirá").startsWith("¡Hola Quique! Te habla el asistente"));
+test("la primera respuesta no se presenta como asistente y no parte «¡Hola, Nombre!» (18/12)", () => {
+  const a = conPresentacion("¡Hola, Nelly! Son 3 kilos por $24.000.", "549351");
+  assert.equal(a, "¡Hola, Nelly! Son 3 kilos por $24.000.");
+  assert.doesNotMatch(conPresentacion("Hola, el mix sale $15.400.", "x"), /asistente|🤖|bot|IA\b/);
 });
 
 // 5/12 (Hilda AS-00217, Cristina AS-00219): la confirmación repetía el texto del cliente como dirección.

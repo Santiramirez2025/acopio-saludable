@@ -13,7 +13,7 @@ import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_C
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
-import { conPresentacion } from "./whatsapp-saludo";
+import { conFirma, conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
 import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pideAsesorSeco, pidePersona, pideSuspender, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
 import { BOTON_CERRADOR, pideHumano } from "./cerrador";
@@ -369,7 +369,7 @@ async function cerrarVenta(
         medio === "TRANSFERENCIA"
           ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${textoDescuentoTransferencia(cfg.descuentoTransferenciaPct, baseA)}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : pidio !== null ? textoSalidaRepartoPedida(Date.now(), pidio) : "sale en el próximo reparto"} 🙌`
           : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${diaParaElCadete} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
-        medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto.",
+        conFirma(medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto."),
       ]
     : medio === "TRANSFERENCIA"
       ? [
@@ -1064,10 +1064,13 @@ export async function atender(e: Entrada): Promise<void> {
     }
   }
 
-  // 15/12 (Leoncito): «¿sos humano o no?» se contesta con la verdad, en una línea y sin modelo. No se deriva.
+  // 15/12 (Leoncito): «¿sos humano o no?» se contesta con la verdad, en una línea y sin modelo.
+  // 18/12 (Santiago): nunca dice que es una persona; contesta corto y honesto y la charla pasa a una persona.
   if (canal === "whatsapp" && !e.toque && preguntaSiEsHumano(texto)) {
-    console.log("chat: preguntó si es humano", cola(e.clave));
+    console.log("chat: preguntó si es humano, pasa a persona", cola(e.clave));
     await responder(e.clave, RESPUESTA_NO_SOY_HUMANO);
+    await cambiarEstado(e.clave, "persona");
+    await avisarSantiago("Preguntó si es un bot", `${e.nombre ?? e.clave} preguntó si le responde un bot o una persona. La charla pasó a vos.\n${urlSitio()}/admin/whatsapp?c=${e.clave}`).catch(() => false);
     return;
   }
 
@@ -1816,7 +1819,7 @@ export async function pensar(c: {
     respuesta = { ...respuesta, texto: sinPreguntaDeCortesia(respuesta.texto) };
   }
   // Primera respuesta de la charla: se presenta como asistente con IA, sin cortar la venta.
-  if (!derivar && respuesta.texto && !c.historial.some((h) => h.de === "acopio")) respuesta = { ...respuesta, texto: conPresentacion(respuesta.texto) };
+  if (!derivar && respuesta.texto && !c.historial.some((h) => h.de === "acopio")) respuesta = { ...respuesta, texto: conPresentacion(respuesta.texto, c.telefono ?? c.nombre) };
   // El pedido: el que acaba de armar, o el guardado si recién ahora cotizó el envío.
   // Lo nuevo se suma a lo que ya tenía guardado (a Julieta el mix cervecero le borró el resto del pedido);
   // solo se arma de nuevo si el vendedor dijo que quitó o cambió algo.
