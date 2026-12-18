@@ -68,7 +68,8 @@ import { NOMBRE_MEDIO, respuestaMedio } from "./whatsapp-media";
 import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
-import { esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
+import { niegaProducto } from "./negacion";
+import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
@@ -398,7 +399,7 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   if (!t && !pideSuper && !nuevoSinAnuncio && !e.toque && (!guardado || guardado.startsWith("/carrito?p="))) {
     const dicho = dichoPorElCliente(texto);
     // 16/12 (Sebas R): pide una categoría, nombra varios o sigue nombrando → primero la lista con fotos y precios.
-    if (palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
+    if (!niegaProducto(dicho) && palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
       const hist = await historialDe(e.clave, 8).catch(() => []);
       if (!hist.some((h) => h.de === "acopio" && h.texto.includes("Lista de precios ·"))) {
         const junto = textoDeRafaga(hist, dicho).replace(/\n/g, " ");
@@ -414,7 +415,9 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
         }
       }
     }
-    if (palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
+    // 17/12 (Maru: «el mix de frutos secos pero sin pasas» → le salió la foto de las pasas): si dice que NO quiere algo,
+    // no va la ficha de ese producto; lo atiende el vendedor, que entiende la negación y ofrece otra cosa.
+    if (!niegaProducto(dicho) && palabras(dicho).length && vaDirectoAlProducto(dicho) && !listaDeProductos(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho)) {
       const filas = await productosTienda({ take: 800 }).catch(() => []);
       const nombrados = productosNombrados(dicho, filas, vendibleEnSuper);
       if (nombrados.length === 1) {
@@ -977,7 +980,7 @@ export async function atender(e: Entrada): Promise<void> {
   if (!e.toque) {
     await new Promise((r) => setTimeout(r, esperaRafagaMs(texto)));
     const ultimo = await ultimoDelCliente(e.clave);
-    if (ultimo && ultimo !== e.idMensaje) {
+    if (!contestaEste(e.idMensaje, ultimo)) {
       console.log("chat: llegó otro después, contesta ese", cola(e.clave));
       return;
     }
