@@ -39,3 +39,9 @@ test("revisión 18/12: «sin maní» no muestra el mix clásico (trae maní) y �
   assert.equal(nombraLoNegado("Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)", "quiero el trío pero sin dátiles"), true);
   assert.equal(nombraLoNegado("Nuez mariposa · $24.500 el kilo", "mix sin maní"), false);
 });
+
+import { notaDeCambios } from "./negacion";
+test("revisión 18/12: «el trío pero sin dátiles» queda anotado en el pedido; «sin sal» no", () => {
+  assert.match(notaDeCambios(["Hola quiero el trío pero sin dátiles", "Córdoba Capital", "Más mix"]) ?? "", /SIN DATIL/);
+  assert.equal(notaDeCambios(["quiero maní sin sal", "Córdoba"]), null);
+});

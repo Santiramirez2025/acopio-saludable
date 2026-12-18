@@ -39,3 +39,13 @@ const TRAE: [RegExp, string[]][] = [
   [/mix clasico|mix de frutos secos|armamos tu mix/, ["mani", "pasa", "girasol"]],
   [/trio de frutos/, ["datil", "pasa", "mani"]],
 ];
+
+/**
+ * 18/12 (revisión): «quiero el trío pero sin dátiles» → el vendedor le cambió los dátiles por más mix al mismo precio,
+ * pero el pedido quedó como el Trío de siempre y se iba a armar con dátiles. Lo que pidió sacar en la charla va
+ * anotado en el pedido, arriba, para armar la bolsa bien. Mira los últimos mensajes del cliente.
+ */
+export function notaDeCambios(mensajesCliente: string[]): string | null {
+  const fuera = [...new Set(mensajesCliente.slice(-10).flatMap((t) => productosNegados(t)))];
+  return fuera.length ? `⚠️ CAMBIO PEDIDO POR EL CLIENTE: SIN ${fuera.join(", ").toUpperCase()}. Mirá la charla para ver con qué se reemplazó.` : null;
+}
