@@ -70,6 +70,7 @@ import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
 import { nombraLoNegado, niegaProducto, notaDeCambios } from "./negacion";
 import { pedidoIncompleto, totalDicho } from "./total-coherente";
+import { medioDeCierre, textoDescuentoTransferencia } from "./cobro";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
@@ -302,6 +303,8 @@ async function cerrarVenta(
     return;
   }
   if (await cambiadoPorEspera(clave, camino)) return;
+  // 18/12 (Santiago): el Trío de Mixes se cobra antes (transferencia o Mercado Pago), salvo que el cliente pida al recibir.
+  medio = medioDeCierre(medio, camino, await textosDelCliente(clave).catch(() => []));
   const lineas = leerPedido(camino.replace(/^\/carrito\?p=/, ""));
   // 17/12 (Sara 318, Alejandra 320): el carrito trae mucho menos de lo que se habló → no se confirma solo.
   {
@@ -364,14 +367,14 @@ async function cerrarVenta(
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"
-          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : ""}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : pidio !== null ? textoSalidaRepartoPedida(Date.now(), pidio) : "sale en el próximo reparto"} 🙌`
+          ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${textoDescuentoTransferencia(cfg.descuentoTransferenciaPct, baseA)}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : pidio !== null ? textoSalidaRepartoPedida(Date.now(), pidio) : "sale en el próximo reparto"} 🙌`
           : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${diaParaElCadete} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
         medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto.",
       ]
     : medio === "TRANSFERENCIA"
       ? [
           // 15/12 (Cristina): sin dirección el pedido no se da por confirmado; la ubicación se pide abajo, con su botón.
-          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: cfg.descuentoTransferenciaPct > 0 ? `, ya con el ${cfg.descuentoTransferenciaPct}% de descuento por transferencia` : "" }),
+          textoPedidoSinDireccion({ nombre: primerNombre(nombre), numero: numeroPedido(pedido.id), total, envioTxt, resto: textoDescuentoTransferencia(cfg.descuentoTransferenciaPct, baseA) }),
           cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nCuando transfieras, mandame el comprobante por acá 🙌` : "",
         ]
       : [

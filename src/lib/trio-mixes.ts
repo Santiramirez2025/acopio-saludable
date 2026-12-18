@@ -60,11 +60,11 @@ export function textoTrioMixes(a: { estado: EstadoTrioMixes; zona: ZonaMixes; en
   const sumar = "Si querés sumar algo más (nuez, almendras, dátiles), va en el mismo envío.";
   if (a.zona === "capital") {
     const envio = a.envio ?? 10900;
-    return `${base} Son ${pesos(PRECIO_TRIO_MIXES + envio)} con el envío a tu casa en ${a.lugar || "Córdoba Capital"}, y lo pagás cuando te llega, en efectivo o por transferencia. ${sumar}`;
+    return `${base} Son ${pesos(PRECIO_TRIO_MIXES + envio)} con el envío a tu casa en ${a.lugar || "Córdoba Capital"}. ${sumar}`;
   }
   if (a.zona === "propia" && a.envio != null) {
     const envioTxt = a.envio > 0 ? ` más ${pesos(a.envio)} de envío: ${pesos(PRECIO_TRIO_MIXES + a.envio)} en total` : ", con el envío sin cargo";
-    return `${base} Son ${pesos(PRECIO_TRIO_MIXES)}${envioTxt} a ${a.lugar || "tu casa"}, y lo pagás cuando te llega, en efectivo o por transferencia. ${sumar}`;
+    return `${base} Son ${pesos(PRECIO_TRIO_MIXES)}${envioTxt} a ${a.lugar || "tu casa"}. ${sumar}`;
   }
   return `${base} Sale ${pesos(PRECIO_TRIO_MIXES)} más el envío. ¿De qué ciudad sos, así te digo cuánto te queda?`;
 }
@@ -82,7 +82,26 @@ export function instruccionTrioMixes(a: { estado: EstadoTrioMixes; cordoba351?: 
     `Trae EXACTAMENTE ${TRAE_TRIO_MIXES} (no agregues ingredientes, gramos ni otros contenidos; no digas el costo). Para qué es: ${USO_TRIO_MIXES}. ` +
     `Sin promesas de salud (nada de «saludable para el corazón», «baja el colesterol», «da energía» como beneficio médico). ` +
     `Envío: en Córdoba Capital son ${pesos(PRECIO_TRIO_MIXES + 10900)} con el envío incluido ($10.900); en cualquier otro lugar sumá SIEMPRE el envío de esa zona (cotizar_envio) y decí el total. ` +
-    `Se paga al recibir, en efectivo o por transferencia. Después de darle el precio, en la misma respuesta o la siguiente, ofrecé sumar algo más en el mismo envío (nuez, almendras, dátiles u otro producto que pida).` +
+    `COBRO (18/12): NO ofrezcas pagar al recibir ni lo nombres (ni en la presentación, ni con el precio, ni en el resumen). Al confirmar el pedido, pasá los datos para pagar por transferencia o Mercado Pago como parte natural del cierre, sin apurar ni presionar. Si el cliente pregunta o pide pagar al recibir, decí que sí sin insistir y seguí con la venta. Sin descuentos por transferencia: el precio es el mismo. Después de darle el precio, en la misma respuesta o la siguiente, ofrecé sumar algo más en el mismo envío (nuez, almendras, dátiles u otro producto que pida).` +
     (a.cordoba351 ? ` Su número es de Córdoba (351) y todavía no dijo de dónde es: decí «${pesos(PRECIO_TRIO_MIXES + 10900)} con envío a tu casa en Córdoba» y preguntá si es para Córdoba Capital.` : "")
   );
+}
+
+// ---------- Cobro (18/12, Santiago) ----------
+// El Trío de Mixes no ofrece «pagás al recibir»: al cerrar se pasan los datos para transferir o Mercado Pago. Si el
+// cliente lo pide, se acepta sin insistir. El anuncio tampoco habla del pago.
+
+/** ¿El carrito trae el Trío de Mixes? Entonces el cobro va antes (salvo que el cliente pida al recibir). */
+export const cobraAntes = (camino: string | null | undefined): boolean => !!camino && camino.includes(`c-${TRIO_MIXES_SLUG}*`);
+
+/** El cliente pidió o preguntó por pagar al recibir. */
+export function pidioPagarAlRecibir(textosCliente: string[]): boolean {
+  const t = plano(textosCliente.join(" \n "));
+  return /\b(al recibir|contra ?entrega|cuando (me )?(llegue|llega|lo reciba|lo recibo|lo traigan|lo traes|me lo traigan|venga)|pag(o|ar|arlo|ue) (en|a) la (puerta|entrega)|en efectivo|efectivo|pag(o|ar|arlo) ahi|pago al cadete|cuando lo entreguen)\b/.test(t);
+}
+
+/** Con qué medio se cierra: el Trío de Mixes va por transferencia o Mercado Pago, salvo que el cliente pida al recibir. */
+export function medioDeCierre(medio: "TRANSFERENCIA" | "AL_RECIBIR", camino: string | null | undefined, textosCliente: string[]): "TRANSFERENCIA" | "AL_RECIBIR" {
+  if (medio === "AL_RECIBIR" && cobraAntes(camino) && !pidioPagarAlRecibir(textosCliente)) return "TRANSFERENCIA";
+  return medio;
 }
