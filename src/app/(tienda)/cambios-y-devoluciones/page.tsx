@@ -5,6 +5,7 @@ import { pesos } from "@/lib/precios";
 import { Prosa } from "@/components/Prosa";
 import { DatosContacto } from "@/components/Contacto";
 import { Titulo } from "@/components/Tienda";
+import { FormArrepentimiento } from "@/components/FormArrepentimiento";
 
 export const metadata: Metadata = { title: "Cambios y devoluciones", description: "Cómo arrepentirte de una compra, qué hacer si un producto llegó dañado o equivocado y cómo se hace el reintegro.", alternates: { canonical: "/cambios-y-devoluciones" } };
 
@@ -16,7 +17,9 @@ export default async function Pagina() {
       <Titulo sobre="Cambios y devoluciones" bajada="Si algo no llegó como esperabas, lo resolvemos.">Cambios y devoluciones</Titulo>
       <Prosa>
         <h2 id="arrepentimiento">Botón de arrepentimiento</h2>
-        <p>Podés arrepentirte de tu compra dentro de los 10 días corridos desde que recibiste el pedido, sin dar explicaciones. Para hacerlo, escribinos por cualquiera de estos medios con tu número de pedido:</p>
+        <p>Podés arrepentirte de tu compra dentro de los 10 días corridos desde que recibiste el pedido, sin dar explicaciones ni registrarte. Completá esto y te damos en el acto el código de tu solicitud:</p>
+        <FormArrepentimiento />
+        <p>También podés hacerlo por cualquiera de estos medios, con tu número de pedido:</p>
         <DatosContacto />
         <p>El producto tiene que estar cerrado, sin uso y en su envase original. Coordinamos el retiro o la devolución y te reintegramos el importe por el mismo medio de pago.</p>
         <h2 id="envio-devolucion">La devolución no te cuesta nada</h2>

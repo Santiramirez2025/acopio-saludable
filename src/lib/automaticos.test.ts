@@ -40,3 +40,9 @@ test("freno 12 h: si el cliente contestó después del mensaje de Santiago, se l
   assert.equal(freno12hSigue(marca, null), true);
   assert.equal(freno12hSigue(null, null), false);
 });
+
+test("18/12: quien pidió la baja de promos no recibe ningún automático que vende", () => {
+  assert.match(motivoBloqueo({ ...base, pidioBaja: true }) ?? "", /baja|promos/);
+  assert.match(motivoBloqueo({ ...base, pidioBaja: true, santiagoEscribio: false }) ?? "", /promos/);
+  assert.equal(motivoBloqueo({ ...base, pidioBaja: false }), null);
+});

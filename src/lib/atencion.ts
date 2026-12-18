@@ -813,6 +813,9 @@ export async function atender(e: Entrada): Promise<void> {
       console.log("chat: tocó el súper con la charla en manos de una persona, vuelve al bot", cola(e.clave));
       await cambiarEstado(e.clave, "bot");
     } else {
+      // 18/12: aunque la charla la tenga una persona, un «BAJA» o «no me manden promos» queda anotado (sin contestar:
+      // contesta la persona), así ningún automático le vuelve a escribir.
+      if (e.texto !== null && pideNoPromos(texto)) await bajaDePromos(e.clave).catch((x) => console.error("baja de promos falló", x));
       console.log("chat: en manos de una persona, el bot se calla", cola(e.clave));
       return;
     }
