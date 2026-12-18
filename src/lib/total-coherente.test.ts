@@ -12,7 +12,7 @@ test("Sara (AS-00318): se habló de $129.400 y el carrito tenía $11.900 → no 
 
 test("Alejandra (AS-00320): $79.550 hablados y $10.800 en el carrito → no se confirma solo", () => {
   const dicho = totalDicho(["Con el kilo mezclado de nuez y almendras, cajú, pasas, coco y pasta, el total es $79.550. ¿Lo cargo así?", "Tu kilo mezclado sale $31.750 y ya supera el mínimo."]);
-  assert.equal(dicho, 79550);
+  assert.equal(dicho, 31750); // lo último que le dijimos; igual el carrito ($10.800) no llega a la mitad
   assert.equal(pedidoIncompleto(dicho, 10800), true);
 });
 
@@ -25,4 +25,10 @@ test("no frena una venta normal: el Trío, o quien pidió precio de dos y lleva 
 
 test("Jacqueline (AS-00304): Villa Allende y los alrededores van en el viaje a Córdoba, con su envío", () => {
   for (const l of ["Villa Allende", "villa allende, chacabuco 134", "Río Ceballos", "Mendiolaza", "Unquillo", "Saldán", "La Calera"]) assert.deepEqual(zonaDeLugar(l), { tipo: "capital" }, l);
+});
+
+test("revisión 18/12: vio el Kit ($109.900) y después eligió el Trío ($34.900) → no se frena", () => {
+  const dicho = totalDicho(["Kit Regalo: $ 99.000 · Envío a Córdoba: $ 10.900 · Total: $ 109.900", "Dale, el Trío te queda $34.900 con el envío a tu casa. ¿Te lo dejo listo?"]);
+  assert.equal(dicho, 34900);
+  assert.equal(pedidoIncompleto(dicho, 34900), false);
 });

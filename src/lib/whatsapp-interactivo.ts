@@ -225,7 +225,9 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     // 25/11 (política «confianza primero», 21/11: en la zona no se le pide a nadie que pague antes). A Ricardo
     // (Carlos Paz) le llegó «Pagando antes por transferencia: $48.500» y «(8% menos)»; contestó «Contado» y el bot
     // le insistió con transferir ya. En la zona del reparto el resumen ofrece pagar al recibir y nada de pagar antes.
-    const zonaAlRecibir = Boolean(pedido.envio.alRecibir);
+    // 18/12 (revisión): Córdoba Capital y alrededores (entrega propia con cargo) también se paga al recibir. Antes les
+    // salía «Te lo dejo armado en la web: elegís Mercado Pago o transferencia (8% menos)» debajo de «lo pagás cuando te llega».
+    const zonaAlRecibir = Boolean(pedido.envio.alRecibir) || Boolean(pedido.envio.propia && (pedido.envio.costo ?? 0) > 0);
     if (zonaAlRecibir) {
       lineas.push("", "Lo pagás cuando te lo llevamos, en efectivo o transferencia. Pasame calle y número y te lo dejo listo para el reparto.");
       return conFoto([

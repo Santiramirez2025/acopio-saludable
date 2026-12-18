@@ -29,5 +29,13 @@ export const niegaProducto = (texto: string): boolean => productosNegados(texto)
 /** ¿Este texto (el pie de una foto, el nombre de un producto) nombra algo que el cliente dijo que no quiere? */
 export function nombraLoNegado(pie: string, entrante: string): boolean {
   const p = plano(pie);
-  return productosNegados(entrante).some((w) => p.includes(w));
+  // 18/12 (revisión): «sin maní» → salía la foto del Mix clásico, que trae maní. Lo que trae cada foto, aunque no lo nombre.
+  const trae = TRAE.filter(([re]) => re.test(p)).flatMap(([, xs]) => xs);
+  return productosNegados(entrante).some((w) => p.includes(w) || trae.includes(w));
 }
+
+/** Lo que trae lo que muestra una foto aunque el pie no lo diga. */
+const TRAE: [RegExp, string[]][] = [
+  [/mix clasico|mix de frutos secos|armamos tu mix/, ["mani", "pasa", "girasol"]],
+  [/trio de frutos/, ["datil", "pasa", "mani"]],
+];

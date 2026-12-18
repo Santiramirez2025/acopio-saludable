@@ -717,12 +717,13 @@ test("whatsapp: productos van en lista para tocar, pedido con botón a la web, s
   assert.match((sinZona[0] as { cuerpo: string }).cuerpo, /barrio o ciudad/);
   const pedido = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-despensa*1", renglones: ["Despensa — $ 35.268"], total: "$ 35.268", conTransferencia: "$ 32.447", falta: null, envio: { lugar: "Córdoba Capital", costo: 15000, detalle: "x", propia: true, totalConEnvio: "$ 50.268", transferenciaConEnvio: "$ 47.447" } });
   // 9/11: la venta se cierra en la web. Con el envío cotizado va un solo botón que abre el carrito armado.
+  // 18/12: Córdoba Capital (entrega propia con cargo) paga al recibir: sin «pagando antes» ni «elegís Mercado Pago».
   assert.equal(pedido[0].tipo, "cta");
   const cta = pedido[0] as Extract<(typeof pedido)[number], { tipo: "cta" }>;
   assert.equal(cta.texto, "Terminar mi pedido");
   assert.match(cta.url, /\/carrito\?p=c-despensa\*1$/);
-  assert.match(cta.cuerpo, /Envío: \$\s15\.000\nTotal con envío: \$ 50\.268\nPagando antes por transferencia: \$ 47\.447/);
-  assert.match(cta.cuerpo, /Mercado Pago o transferencia/);
+  assert.match(cta.cuerpo, /Envío: \$\s15\.000\nTotal con envío: \$ 50\.268/);
+  assert.doesNotMatch(cta.cuerpo, /Pagando antes por transferencia|Mercado Pago o transferencia/);
   const cp = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-despensa*1", renglones: ["Despensa — $ 35.268"], total: "$ 35.268", conTransferencia: "$ 32.447", falta: null, envio: { lugar: "Carlos Paz", costo: 0, detalle: "x", propia: true, alRecibir: true, totalConEnvio: "$ 35.268", transferenciaConEnvio: "$ 32.447" } });
   // Tampoco en Carlos Paz hay pago al recibir ni botones de pago en el chat: mismo botón a la web.
   assert.equal(cp[0].tipo, "cta");
