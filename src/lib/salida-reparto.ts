@@ -268,9 +268,15 @@ export function notaPedidoEnCamino(
   codigo: string,
   ahoraMs: number = Date.now(),
   notas?: string | null,
+  actualizadoMs?: number | null,
 ): string {
   if (estado !== "ENVIADO") return "";
   const local = new Date(ahoraMs - AR_MS);
+  // 18/12: Móni (AS-00178, Bialet Massé) quedó ENVIADO desde el 25/11 sin entregarse, y el bot le dijo el 15/12 y el
+  // 17/12 «tu pedido está en el reparto de hoy». ENVIADO vale solo el día en que se pasó a ese estado.
+  if (actualizadoMs != null && new Date(actualizadoMs - AR_MS).toISOString().slice(0, 10) !== local.toISOString().slice(0, 10)) {
+    return `(PEDIDO PENDIENTE SIN DÍA: el pedido ${codigo} de este cliente todavía no se entregó y no tiene día confirmado. NO le digas que está en el reparto de hoy ni que va en camino, y no le prometas día ni horario. Pedile disculpas si reclama, decile que lo confirmás con el equipo y le avisás por acá.)`;
+  }
   const ahoraH = local.getUTCHours() + local.getUTCMinutes() / 60;
   const salida = horaSalidaPactada(notas);
   const comun = `Esto manda sobre la nota del reparto: no le digas que sale mañana ni otro día, no le cambies el día y no le preguntes si le llegó.`;
