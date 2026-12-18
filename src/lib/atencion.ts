@@ -1960,7 +1960,8 @@ export async function pensar(c: {
   salientes = salientes.filter((s) => {
     const t = textoParaPanel(s);
     if (!/^\[(Foto|Video)\]/.test(t)) return true;
-    if (nombraLoNegado(t, c.texto)) return false;
+    // Lo negado en los últimos mensajes del cliente («sin dátiles» y después «Córdoba Capital»).
+    if ([c.texto, ...c.historial.filter((h) => h.de === "yo").slice(-4).map((h) => h.texto)].some((x) => nombraLoNegado(t, x))) return false;
     if (preguntaSinTacc && /tr[ií]o|mix|d[aá]til|pasas|despensa|alacena|kit regalo|el m[aá]s pedido/i.test(t)) return false;
     return true;
   });

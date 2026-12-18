@@ -54,3 +54,8 @@ test("18/12 (Santiago): el video de los dátiles no dice «carnosos» (se lee en
   const src = readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
   assert.match(src, /Nunca sale una imagen sin texto/);
 });
+
+test("revisión 18/12: lo negado vale para toda la charla, no solo para el último mensaje", () => {
+  const src = readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
+  assert.match(src, /c\.historial\.filter\(\(h\) => h\.de === "yo"\)\.slice\(-4\)\.map\(\(h\) => h\.texto\)\]\.some\(\(x\) => nombraLoNegado\(t, x\)\)/);
+});
