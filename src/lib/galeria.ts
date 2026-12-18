@@ -5,6 +5,7 @@
 // Puro (sin base): se prueba sin gastar nada.
 
 import { nombraLoNegado } from "./negacion";
+import { pideTrioDeMixes, TRIO_MIXES_SLUG } from "./trio-mixes";
 import { hablaDeFueraDeZona } from "./envio-zona";
 import { avisoReparto } from "./salida-reparto";
 import { SIN_STOCK_HOY } from "./stock-dia";
@@ -399,6 +400,8 @@ export function fotosOportunas(a: { entrante: string; respuesta: string; combos?
     .filter((f) => !yaSalio(f) && !(yaVideo && /\.mp4$/i.test(f.url)) && !muestraFaltante(f, a.faltantes))
     // 17/12 (Maru: «el mix pero sin pasas» → foto de las pasas): lo que dijo que no quiere no se le muestra.
     .filter((f) => !nombraLoNegado(f.pie, a.entrante))
+    // 18/12: en la charla del Trío de Mixes no va la foto del Trío de dátiles, el video de los dátiles ni la del mix clásico.
+    .filter((f) => !(charlaDeMixes(a) && /tr[ií]o de frutos|d[aá]til|mix cl[aá]sico/i.test(f.pie)))
     // 25/11 (Santiago, por María Ilda: «más imágenes, no tanto texto»): si pide ver qué más hay, van hasta 3 kits juntos.
     .slice(0, PIDE_OPCIONES.test(a.entrante) ? Math.min(3, TOPE_CHARLA - nuestras.length) : 1);
 }
@@ -444,4 +447,9 @@ function fotosOportunasSinTope(a: { entrante: string; respuesta: string; combos?
     if (re.test(a.entrante) || (conPrecio && re.test(a.respuesta))) return fotos.length ? [fotos[0], { url: archivo, pie: pieFinal }] : [{ url: archivo, pie: pieFinal }];
   }
   return fotos;
+}
+
+/** La charla es del Trío de Mixes: el anuncio, lo que dijo el cliente o lo que le contestamos. */
+function charlaDeMixes(a: { entrante: string; respuesta: string; historial: Turno[]; comboAnuncio?: { slug: string } | null }): boolean {
+  return a.comboAnuncio?.slug === TRIO_MIXES_SLUG || pideTrioDeMixes(a.entrante) || pideTrioDeMixes(a.respuesta) || a.historial.slice(-6).some((t) => pideTrioDeMixes(t.texto));
 }

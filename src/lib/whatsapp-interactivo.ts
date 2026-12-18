@@ -9,6 +9,7 @@
 // venta (lo quiero, la zona del envío, cómo paga). Una pregunta para conocer al cliente («¿para tu casa o
 // para un negocio?») va en texto, sin botones: con botones en cada mensaje la charla parecía un menú.
 
+import { anuncioDeMixes, pideTrioDeMixes } from "./trio-mixes";
 import { imagenPresupuesto, renglonDeHoy } from "./presupuesto-firma";
 import { traeFaltante } from "./galeria";
 import { faltaHoy } from "./stock-dia";
@@ -1025,6 +1026,8 @@ export function listaDeVerdad(encontrados: number, pedidos: number): boolean {
  */
 export function nombraElTrio(texto: string): boolean {
   const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  // 18/12: el Trío de Mixes es otro combo (trio-mixes.ts): «trío de mixes» no es el Trío de dátiles.
+  if (pideTrioDeMixes(t)) return false;
   if (/\btrio\b/.test(t)) return true;
   // «el acopio x 3», «el de 3», «los 3 kilos» (Marta 18/11, anuncio «3 kilos, 3 recetas»: el bot le dijo «no lo tenemos»).
   // No cuenta si nombra un producto: «3 kilos de nuez», «x 3 kg de pasas».
@@ -1041,6 +1044,7 @@ export function nombraElTrio(texto: string): boolean {
 export function anuncioDelTrio(texto: string): boolean {
   const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (!t.trim() || /\bkit\b|despensa|10 ?kg|4 kilos/.test(t)) return false;
+  if (anuncioDeMixes(t)) return false; // 18/12: el anuncio del Trío de Mixes también dice «3 kilos»
   if (/\btrio\b/.test(t)) return true;
   // 9/12 (Martín): los anuncios nuevos de Santiago «3 kilos para todo el mes, en la puerta de tu casa» y «3 kilos a tu
   // casa: $34.900» (Córdoba, con envío) no dicen $24.000: sin IA, 10 clientes recibieron «En un rato te escribimos»
