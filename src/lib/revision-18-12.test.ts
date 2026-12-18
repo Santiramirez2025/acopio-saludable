@@ -47,3 +47,10 @@ test("revisión 18/12: Trío de Mixes inactivo sin faltantes → «hoy no lo ten
   assert.match(t, /^El Trío de Mixes hoy no lo tenemos y vuelve en unos días\./);
   assert.match(t, /Trío de frutos secos .*\$24\.000/);
 });
+
+test("18/12 (Santiago): el video de los dátiles no dice «carnosos» (se lee en doble sentido)", async () => {
+  const { VIDEO_DATILES_TRIO } = await import("./galeria");
+  assert.doesNotMatch(VIDEO_DATILES_TRIO.pie, /carnos/i);
+  const src = readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
+  assert.match(src, /Nunca sale una imagen sin texto/);
+});

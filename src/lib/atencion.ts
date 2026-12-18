@@ -1948,6 +1948,12 @@ export async function pensar(c: {
   if (tieneCalle) {
     salientes = salientes.map((s) => (s.tipo === "texto" && /calle y n[uú]mero/i.test(s.texto) ? { ...s, texto: quitarPregunta(s.texto, /\s*¿[^?]*calle y n[uú]mero[^?]*\?/gi).trim() } : s)).filter((s) => s.tipo !== "texto" || s.texto.length > 0);
   }
+  // 18/12 (Lorena, Santa María de Punilla): tocó «Sí, el Trío» y le llegó SOLO el video de los dátiles. El texto (que
+  // repetía el «¿Te lo armamos?» anterior) se filtró como repetido y quedó la imagen sola. Nunca sale una imagen sin texto.
+  if (salientes.length && salientes.every((s) => /^\[(Foto|Video)\]/.test(textoParaPanel(s)))) {
+    const texto = respuesta.texto.trim() || "¡Dale! ¿Te lo dejo agendado? Pasame calle, número y barrio, y te confirmo el total con el envío.";
+    salientes = [...salientes, { tipo: "texto" as const, texto }];
+  }
   // 15/12 (Cristina): pedido tomado y sin dirección → en la misma respuesta se le pide la ubicación, con el botón.
   salientes = conPedidoDeUbicacion(salientes, {
     hayPedido: Boolean(orden),

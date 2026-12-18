@@ -63,7 +63,7 @@ const PROPIOS: [RegExp, Texto][] = [
     uso: "En la avena, el yogur, budines y panes, o en lo salado: arroz, empanadas y ensaladas.",
   }],
   [/^(datil|datiles)\b/, {
-    producto: "Dátil entero, carnoso y muy dulce. Es fruta desecada tal cual, sin azúcar agregada.",
+    producto: "Dátil entero con carozo, muy dulce. Es fruta desecada tal cual, sin azúcar agregada.",
     aporta: "Aporta dulzor natural junto con su fibra, además de potasio y magnesio.",
     uso: "Solo, como algo dulce después de comer; relleno con una nuez o pasta de maní; o procesado para endulzar licuados, budines y bolitas sin horno.",
   }],
