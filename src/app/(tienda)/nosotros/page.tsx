@@ -20,7 +20,7 @@ export default async function Nosotros() {
       <Titulo sobre="Quiénes somos" bajada="Una distribuidora de alimentos saludables de Villa Carlos Paz, Córdoba, para hogares y negocios.">Acopio Saludable</Titulo>
       <Prosa>
         <p>
-          Acopio Saludable vende frutos secos, granolas, semillas, cereales, productos sin TACC y combos para la compra del mes. Compramos por volumen a productores y marcas que elegimos, fraccionamos y rotulamos cada pedido con fecha, y lo enviamos a domicilio.
+          Acopio Saludable vende frutos secos, granolas, semillas, cereales, productos sin TACC y combos para la compra del mes. Compramos a distribuidores y marcas que elegimos, armamos cada pedido el día que sale y lo enviamos a domicilio.
         </p>
         <h2>Cómo trabajamos</h2>
         <ul>

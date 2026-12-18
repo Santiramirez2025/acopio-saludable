@@ -128,7 +128,7 @@ const PROPIOS: [RegExp, Texto][] = [
     uso: "Una cucharada por día sobre el yogur, la ensalada o la avena. Lo que no muelas, masticalo bien.",
   }],
   [/^mix\b/, {
-    producto: "Mezcla de frutos secos y fruta desecada que armamos y fraccionamos nosotros, con la proporción a la vista.",
+    producto: "Mezcla de frutos secos y fruta desecada, con la proporción a la vista.",
     aporta: "Aporta proteína vegetal, grasas insaturadas y fibra, con el dulzor natural de la fruta.",
     uso: "Un puñado a media mañana, antes de entrenar o en la mochila. Picado, sirve arriba del yogur o la ensalada.",
   }],

@@ -76,7 +76,7 @@ export default async function RecetaPagina({ params }: Props) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-stone-500">● Lo tenemos en Acopio, fraccionado en el día. Si algo se nos terminó, te lo conseguimos y te lo llevamos al día siguiente.</p>
+          <p className="mt-3 text-xs text-stone-500">● Lo tenemos en Acopio. Si algo se nos terminó, te lo conseguimos y te lo llevamos al día siguiente.</p>
           <a href={`/img/recetas/${r.slug}.jpg`} download className="btn mt-4 w-full justify-center">Guardar la receta en el celu</a>
         </aside>
       </div>
@@ -103,7 +103,7 @@ export default async function RecetaPagina({ params }: Props) {
 
       {productos.length > 0 && (
         <section>
-          <TituloSeccion>Lo que necesitás, fraccionado en el día</TituloSeccion>
+          <TituloSeccion>Lo que necesitás, en Acopio</TituloSeccion>
           <RielProductos productos={productos} />
           <EnlaceWhatsapp mensaje={`Hola! Quiero hacer «${r.titulo}». ¿Me arman lo que necesito?`} className="btn-comprar mt-4 inline-flex">
             Pedirme todo por WhatsApp

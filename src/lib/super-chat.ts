@@ -174,7 +174,7 @@ export function planPresentaciones(p: Producto, opciones: Producto[]): Saliente[
   const foto: Saliente[] = p.fotoUrl ? [{ tipo: "imagen", url: fotoAbsoluta(p.fotoUrl), pie: p.producto }] : [];
   // 16/12 (Santiago: «mostrar el producto… más que diciendo lo sumo»): el precio a la vista y la pregunta sin apuro.
   const desde = opciones.length ? Math.min(...opciones.map((o) => o.precio)) : p.precio;
-  return [...foto, { tipo: "botones", cuerpo: `${p.producto}, fraccionado en el día. ${opciones.length > 1 ? `Desde ${pesos(desde)}` : pesos(desde)}. ¿Cuál preferís?`, botones }];
+  return [...foto, { tipo: "botones", cuerpo: `${p.producto}. ${opciones.length > 1 ? `Desde ${pesos(desde)}` : pesos(desde)}. ¿Cuál preferís?`, botones }];
 }
 
 /** Meta solo baja fotos con URL pública completa: las de la tienda a veces vienen como «/img/…» (y no salían). */

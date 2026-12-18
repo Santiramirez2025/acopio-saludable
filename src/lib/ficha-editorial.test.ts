@@ -9,7 +9,7 @@ test("ficha editorial: lo que más se vende tiene texto propio", () => {
   assert.match(f("Castañas de cajú W4").producto, /cremoso/);
   assert.match(f("Nuez mariposa").aporta ?? "", /omega-3/);
   assert.match(f("Dátiles con carozo").uso, /nuez/);
-  assert.match(f("Mix clásico").producto, /armamos/);
+  assert.match(f("Mix clásico").producto, /proporción a la vista/); // 18/12: ya no dice que lo fraccionamos
   assert.match(f("Mix de semillas").aporta ?? "", /omega-3/);
 });
 

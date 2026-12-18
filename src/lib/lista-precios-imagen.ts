@@ -68,7 +68,7 @@ export async function placaLista(a: { titulo: string; fecha: string; items: Item
     ]),
     h("div", { flexDirection: "column", marginTop: 40 }, [
       h("div", { fontFamily: "Serif", fontWeight: 600, fontSize: 60, lineHeight: 1.08 }, a.titulo),
-      h("div", { fontFamily: "Sans", fontWeight: 500, fontSize: 25, color: SUAVE, marginTop: 10 }, `Precios de hoy, ${a.fecha} · Fraccionado en el día`),
+      h("div", { fontFamily: "Sans", fontWeight: 500, fontSize: 25, color: SUAVE, marginTop: 10 }, `Precios de hoy, ${a.fecha}`),
     ]),
     h(
       "div",

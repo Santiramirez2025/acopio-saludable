@@ -236,7 +236,7 @@ export default async function Producto({ params }: Props) {
         {!sinStock && (
           <div className="mt-6 flex flex-col gap-2 border-t border-tierra-200 pt-5 sm:flex-row sm:items-center">
             <BotonAgregar id={p.codigo} etiqueta={`Agregar · ${pesos(p.precio)}`} className="sm:w-auto sm:min-w-[16rem]" />
-            <p className="text-xs text-stone-600">{p.encargo ? "Por encargo: llega en 24 a 48 hs." : "Lo fraccionamos al armar tu pedido."}</p>
+            <p className="text-xs text-stone-600">{p.encargo ? "Por encargo: llega en 24 a 48 hs." : "Lo sumamos a tu pedido el día que sale."}</p>
           </div>
         )}
       </section>

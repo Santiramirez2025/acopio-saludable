@@ -54,7 +54,7 @@ const PATRON_SIN_TACC = /sin\s*gluten|sin\s*t\.?a\.?c\.?c|s\/\s*tacc|libre de gl
 const PATRON_SIN_TACC_G = /\s*(sin\s*gluten|sin\s*t\.?a\.?c\.?c\.?|s\/\s*tacc|libre de gluten)\s*/gi;
 const MARCA_NO_VALIDA = /sin marca|fraccionad|granel/i;
 
-export const AVISO_SIN_TACC = "Productos envasados con marca y rotulados sin TACC o sin gluten por su fabricante. Verificá siempre el logo oficial en el envase. Lo que fraccionamos no se marca sin TACC.";
+export const AVISO_SIN_TACC = "Productos envasados con marca y rotulados sin TACC o sin gluten por su fabricante. Verificá siempre el logo oficial en el envase. Lo que no trae ese rótulo en su envase original no se marca sin TACC.";
 
 type ConRotulo = { producto: string; presentacion: string; marca?: string | null };
 

@@ -35,7 +35,7 @@ export default async function SinTaccCarlosPaz() {
   const preguntas: [string, string][] = [
     ["¿Dónde compro productos sin TACC en Villa Carlos Paz?", "Acá mismo: somos una dietética online de Villa Carlos Paz, Córdoba, Argentina. Elegís por la web o por WhatsApp y te llevamos el pedido a tu casa. No tenemos local a la calle."],
     ["¿Cómo sé que un producto es sin TACC?", `Marcamos como sin TACC solo lo que el fabricante rotula sin TACC o sin gluten. ${AVISO_SIN_TACC}`],
-    ["¿Los frutos secos, la miel y los mixes sueltos son sin TACC?", "No los marcamos así. Las nueces, las almendras, las legumbres o la miel no tienen gluten como ingrediente, pero lo que se fracciona (por nosotros o por el mayorista) no está certificado y puede tener contaminación cruzada: no es apto para celíacos. Si sos celíaco, elegí solo los productos envasados con marca y el logo sin TACC, y verificalos en el Listado Integrado de Alimentos Libres de Gluten de ANMAT."],
+    ["¿Los frutos secos, la miel y los mixes sueltos son sin TACC?", "No los marcamos así. Las nueces, las almendras, las legumbres o la miel no tienen gluten como ingrediente, pero lo que viene a granel o sin el rótulo del fabricante no está certificado y puede tener contaminación cruzada: no es apto para celíacos. Si sos celíaco, elegí solo los productos envasados con marca y el logo sin TACC, y verificalos en el Listado Integrado de Alimentos Libres de Gluten de ANMAT."],
     ["¿Cobran el envío en Carlos Paz?", `${textoEntregaZona(cfg)} Te lo llevamos en ${cfg.plazoEntregaPropia}. ${textoCapitalYPais(cfg, zonaPagaDe(cfg.tabla))}`],
     ["¿Hay compra mínima?", sinMinimo ? `No. ${textoZonaSinMinimo(cfg)} Sumás productos sin TACC con cualquier otro producto de la tienda.` : `Sí, ${minimo} por pedido en la zona de entrega, sumando productos sin TACC con cualquier otro producto de la tienda.`],
     ["¿Cómo pago?", textoComoPagar()],
@@ -68,7 +68,7 @@ export default async function SinTaccCarlosPaz() {
       <section className="grid gap-3 sm:grid-cols-3">
         {[
           ["Entrega en la zona", `${textoEntregaZona(cfg)} Te lo llevamos en ${cfg.plazoEntregaPropia}.`],
-          ["Solo rotulados", "En esta sección van únicamente productos envasados con marca y rótulo sin TACC o sin gluten del fabricante. Nada fraccionado."],
+          ["Solo rotulados", "En esta sección van únicamente productos envasados con marca y rótulo sin TACC o sin gluten del fabricante. Nada a granel ni sin marca."],
           ["Combinás con todo", sinMinimo ? `Sin compra mínima en la zona (envío $5.000, pagás al recibir), sumando sin TACC con frutos secos, semillas y el resto de la tienda.` : `Compra mínima de ${minimo}, sumando sin TACC con frutos secos, semillas y el resto de la tienda.`],
         ].map(([t, d]) => (
           <div key={t} className="rounded-2xl bg-white p-4 shadow-ficha">

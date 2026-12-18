@@ -105,7 +105,7 @@ export default async function Home() {
             {/* 14/11 (Santiago: «para la primera impresión son muchos botones, te puede marear»): una frase, una
                 propuesta (el Kit semanal) y una sola salida al catálogo. Rubros, sin TACC y herramientas van más abajo. */}
             <p className="mt-3 max-w-md text-[15px] text-white/80 sm:text-[17px]">
-              Frutos secos, semillas y dietética fraccionados en el día.{" "}
+              Frutos secos, semillas y dietética, con mercadería nueva cada semana.{" "}
               {zonaSinMinimo(cfg) ? <>En Carlos Paz te lo llevamos por {pesos(cfg.envioBajoMinimo)} y lo pagás al recibir.</> : cfg.entregaPropiaActiva ? <>En Carlos Paz te lo llevamos en {cfg.plazoEntregaPropia}.</> : <>Envíos a todo el país.</>}
             </p>
             {destacado?.tipo === "producto" && <DestacadoInicio p={destacado.p} etiqueta={destacado.esLaCasa ? "El mix de la casa" : "El más vendido"} />}
@@ -191,7 +191,7 @@ export default async function Home() {
       {vidriera.length > 0 && (
         <section>
           <TituloSeccion href="/catalogo" enlace="Ver todo el catálogo">Los que más se llevan</TituloSeccion>
-          <p className="-mt-1 mb-3 max-w-2xl text-sm text-stone-700">Frutos secos, mixes y granolas, fraccionados en el día.{cfg.entregaPropiaActiva ? ` En Carlos Paz y alrededores te lo llevamos en ${cfg.plazoEntregaPropia}.` : ""}</p>
+          <p className="-mt-1 mb-3 max-w-2xl text-sm text-stone-700">Frutos secos, mixes y granolas, con mercadería nueva cada semana.{cfg.entregaPropiaActiva ? ` En Carlos Paz y alrededores te lo llevamos en ${cfg.plazoEntregaPropia}.` : ""}</p>
           <RielProductos productos={vidriera} />
         </section>
       )}

@@ -53,7 +53,7 @@ export const VIDEO_ARMAMOS = { url: "/video/asi-armamos-tu-pedido.mp4", pie: "As
 /** Fotos reales de la mercadería en la mesa de fraccionado (public/img/reales), por producto. */
 const REALES_PRODUCTO: [RegExp, string, string][] = [
   [/semilla/i, "real-semillas", "Mix de semillas 1 kg (lino, chía y sésamo)"],
-  [/mix.*500|500.*mix/i, "real-mix-500", "Mix clásico 500 g, recién fraccionado"],
+  [/mix.*500|500.*mix/i, "real-mix-500", "Mix clásico 500 g"],
   [/\bmix\b/i, "real-mix", "Mix clásico 1 kg, armado en el día"],
   [/almendra.*500|500.*almendra/i, "real-almendras-500", "Almendras Non Pareil 500 g"],
   [/almendra/i, "real-almendras", "Almendras Non Pareil 1 kg"],
@@ -128,9 +128,9 @@ export function videoProducto(codigo: string): string | null {
 
 /** Fotos reales: cómo armamos y cómo llega el pedido. Para la desconfianza y el «¿cómo llega?». */
 export const REALES = [
-  { archivo: "real-asi-llega", pie: "Así llega tu pedido: en bolsa kraft, fraccionado y con una nota para vos" },
+  { archivo: "real-asi-llega", pie: "Así llega tu pedido: en bolsa kraft y con una nota para vos" },
   { archivo: "real-armamos-tu-pedido", pie: "Así armamos tu despensa, el mismo día que sale" },
-  { archivo: "real-datiles-v2", pie: "Dátiles con carozo recién fraccionados" },
+  { archivo: "real-datiles-v2", pie: "Dátiles con carozo" },
 ];
 
 const url = (archivo: string) => `${BASE}/${archivo}.jpg`;
@@ -255,7 +255,7 @@ const KITS_PARA_MOSTRAR: [string, string][] = [
 /** «Trío de frutos secos · mix…» y «Trío de frutos secos: mix…» son la misma foto: se compara el nombre (hasta «·» o «:»). */
 const nombreDePie = (pie: string) => pie.split(/ · |: /)[0].trim().slice(0, 40).toLowerCase();
 /** El video real de los dátiles (el de la ficha de la web), sin sonido, para quien pidió el Trío. */
-export const VIDEO_DATILES_TRIO = { url: "/video/productos/lg-datil-mudo.mp4", pie: "Así son los dátiles del Trío, con carozo · recién fraccionados" };
+export const VIDEO_DATILES_TRIO = { url: "/video/productos/lg-datil-mudo.mp4", pie: "Así son los dátiles del Trío, con carozo" };
 // 26/11 (Laura, por el Cerrador): el video de los dátiles salía en cualquier respuesta después de la foto del Trío
 // (Ester: «le voy a mandar la dirección a mi hija»; Teresita: «pasame dirección, lo paso a retirar»; Erica, Adriana,
 // Sara, Ale). Va solo si habla del Trío o de los dátiles, o si contesta corto la ciudad/barrio (la charla del anuncio);
@@ -363,7 +363,7 @@ function fotosBase(a: { entrante: string; respuesta: string; combos?: string[]; 
 /** Videos de venta (Santiago, 12/11: «vendemos con precio y video, y logo para que nos reconozcan»).
  *  El pie lleva {precio:CODIGO} y atencion.ts lo reemplaza por el precio del día. Uno por tema y por charla. */
 const VIDEOS: [RegExp, string, string][] = [
-  [/semilla|tr[ií]o del desayuno/i, "/video/reels/reel-2026-11-12-semillas-no-frutos-secos.mp4", "Mix de semillas (lino, chía y sésamo) vs. mix de frutos secos: los dos fraccionados en el día"],
+  [/semilla|tr[ií]o del desayuno/i, "/video/reels/reel-2026-11-12-semillas-no-frutos-secos.mp4", "Mix de semillas (lino, chía y sésamo) vs. mix de frutos secos"],
   // 5/12 (calidad: Rosa): «fruta mixta» pegaba con «mix» y salía el video del mix con su precio por kilo. \bmix\b.
   [/\bmix\b|frutos secos|despensa|alacena|nuez|caj[uú]|almendra|man[ií]\b/i, "/video/reels/reel-2026-11-12-asi-armamos-tu-mix.mp4", "Así armamos tu mix de frutos secos, a mano y el mismo día · Mix clásico con cajú y girasol {precio:TG-MIXCG} el kilo"],
   // 21/11: fuera «Repartimos todos los días a las 16: si pagás antes de las 15, hoy lo tenés». Empuja a pagar antes
