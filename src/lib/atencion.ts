@@ -69,6 +69,7 @@ import { describirFotoConMotivo } from "./ver-foto";
 import { transcribirAudio } from "./oir-audio";
 import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "./comprobante";
 import { niegaProducto } from "./negacion";
+import { pedidoIncompleto, totalDicho } from "./total-coherente";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
@@ -290,6 +291,20 @@ async function cerrarVenta(
   }
   if (await cambiadoPorEspera(clave, camino)) return;
   const lineas = leerPedido(camino.replace(/^\/carrito\?p=/, ""));
+  // 17/12 (Sara 318, Alejandra 320): el carrito trae mucho menos de lo que se habló → no se confirma solo.
+  {
+    const hist = await historialDe(clave, 14).catch(() => []);
+    const dicho = totalDicho(hist.filter((h) => h.de === "acopio").map((h) => h.texto));
+    const previo = await pedidoDe(lineas).catch(() => null);
+    const aCobrar = previo ? Number(previo.total.replace(/[^\d,]/g, "").replace(",", ".")) + (envio?.costo ?? 0) : null;
+    if (pedidoIncompleto(dicho, aCobrar)) {
+      console.log("chat: el carrito no coincide con el total hablado, pasa a persona", cola(clave), dicho, aCobrar);
+      await responder(clave, "Dame un momento que reviso tu pedido completo y te confirmo el total por acá 🙌");
+      await avisarSantiago("Pedido para revisar a mano", `${nombre ?? clave}: se habló de ${pesos(dicho ?? 0)} y en el carrito hay ${pesos(aCobrar ?? 0)}. No se creó el pedido: armalo a mano.\n${urlSitio()}/admin/whatsapp?c=${clave}`);
+      await cambiarEstado(clave, "persona");
+      return;
+    }
+  }
   let pedido;
   try {
     pedido = await crearPedidoWhatsapp({ lineas, medioPago: medio, nombre: nombre ?? "", telefono: clave, envio: envio ?? { lugar: "A confirmar", costo: null } });
