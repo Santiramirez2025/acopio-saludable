@@ -135,7 +135,7 @@ export const REGLAS_PUNTO: [string, string][] = [
   ["Reposición desde 10 kg", "Así el envío y el armado rinden para los dos."],
   ["El envío lo paga el Punto", "Carlos Paz y Córdoba los martes y viernes: lo llevamos nosotros. Resto del país: por correo, a cargo del Punto."],
   ["Zona", "No abrimos Puntos en Villa Carlos Paz y la zona donde repartimos nosotros: ahí ya vendemos directo."],
-  ["Cambios", "Por falla o error nuestro, dentro de las 48 h de recibido y con foto. La mercadería fraccionada no se devuelve."],
+  ["Cambios", "Por falla o error nuestro, dentro de las 48 h de recibido y con foto. La mercadería abierta no se devuelve."],
 ];
 
 // Lo que hace que den ganas de sacarle foto (sin subir el precio).

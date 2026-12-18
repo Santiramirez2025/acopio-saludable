@@ -29,7 +29,7 @@ export default async function Pagina() {
         <h2>Lo que no tiene cambio</h2>
         <ul>
           <li>Alimentos abiertos o con el envase roto por el uso.</li>
-          <li>Productos fraccionados a pedido una vez abiertos.</li>
+          <li>Alimentos que ya se abrieron.</li>
           <li>Congelados, salvo que hayan llegado en mal estado.</li>
         </ul>
         <h2>Falta de un producto</h2>

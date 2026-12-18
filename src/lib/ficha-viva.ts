@@ -226,7 +226,7 @@ const POR_GONDOLA: Record<string, FichaViva> = {
 
 /** Lo general, para lo que no cae en ninguna familia: nunca queda la ficha vacía. */
 const GENERAL: FichaViva = {
-  dato: "Lo fraccionamos y armamos a pedido: llega fresco, con fecha y en la cantidad que usás.",
+  dato: "Lo armamos a pedido, en la cantidad que usás.",
   tips: ["Pasalo a un frasco con tapa apenas llega: dura más y lo tenés a la vista.", "Anotá la fecha de apertura en el frasco.", "Si es la primera vez que lo probás, escribinos y te contamos cómo lo usamos nosotros."],
   idea: { titulo: "Empezá simple", como: "Sumalo a algo que ya hacés todos los días (el desayuno, la ensalada, la vianda) antes de buscar una receta nueva." },
 };

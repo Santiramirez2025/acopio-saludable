@@ -21,7 +21,7 @@ export const PLANTILLAS: Record<"desayuno" | "kit" | "gastronomia" | "gimnasio" 
     contexto:
       "le escribimos nosotros ofreciendo abastecer el desayuno (granola, frutos secos, dátiles, semillas) y le preguntamos quién hace esas compras. " +
       "PRIMERO preguntá (o anotá, si ya lo dijo) qué producto compra hoy, a cuánto el kilo y cuántos kilos por semana: ese precio se registra siempre, escribilo textual en tu respuesta para que Leo lo vea. " +
-      "Después compará con el precio real de buscar_productos: si el nuestro es menor, decilo con el número; si no, no bajes nada de tu cuenta y ofrecé lo que sí tenemos (fraccionado fresco, entrega sin costo en la zona) y que Leo, de ventas mayoristas, le confirma el precio por volumen por este chat. " +
+      "Después compará con el precio real de buscar_productos: si el nuestro es menor, decilo con el número; si no, no bajes nada de tu cuenta y ofrecé lo que sí tenemos (mercadería nueva cada semana, entrega sin costo en la zona) y que Leo, de ventas mayoristas, le confirma el precio por volumen por este chat. " +
       "No ofrezcas ni prometas nada «sin TACC». Se paga antes de entregar, por transferencia o Mercado Pago. Atendelo como cliente de negocio: usá pedido_para_negocio con «hotel».",
   },
   kit: {
@@ -45,7 +45,7 @@ export const PLANTILLAS: Record<"desayuno" | "kit" | "gastronomia" | "gimnasio" 
     contexto:
       "le escribimos nosotros ofreciendo abastecer su cocina (frutos secos, granola, semillas, dátiles, cacao) y le preguntamos quién hace esas compras. " +
       "PRIMERO preguntá (o anotá, si ya lo dijo) qué producto compra hoy, a cuánto el kilo y cuántos kilos por semana: ese precio se registra siempre, escribilo textual en tu respuesta para que Leo lo vea. " +
-      "Después compará con el precio real de buscar_productos: si el nuestro es menor, decilo con el número; si no, no bajes nada de tu cuenta y ofrecé lo que sí tenemos (fraccionado fresco, entrega sin costo en la zona) y que Leo, de ventas mayoristas, le confirma el precio por volumen por este chat. " +
+      "Después compará con el precio real de buscar_productos: si el nuestro es menor, decilo con el número; si no, no bajes nada de tu cuenta y ofrecé lo que sí tenemos (mercadería nueva cada semana, entrega sin costo en la zona) y que Leo, de ventas mayoristas, le confirma el precio por volumen por este chat. " +
       "Se paga antes de entregar, por transferencia o Mercado Pago. Atendelo como cliente de negocio: usá pedido_para_negocio con «cafeterías».",
   },
   gimnasio: {

@@ -132,7 +132,7 @@ export async function GET(req: Request) {
 
         {/* Pie */}
         <div style={{ display: "flex", marginTop: "auto", justifyContent: "space-between", alignItems: "center", paddingTop: 28, borderTop: `1.5px solid ${LINEA}` }}>
-          <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 24, color: SUAVE }}>{entregado ? "Comprobante interno · No válido como factura" : "Fraccionado en el día · Te lo llevamos a tu casa"}</div>
+          <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 500, fontSize: 24, color: SUAVE }}>{entregado ? "Comprobante interno · No válido como factura" : "Te lo llevamos a tu casa"}</div>
           <div style={{ display: "flex", fontFamily: "Sans", fontWeight: 700, fontSize: 24, color: SOL }}>acopiosaludable.com</div>
         </div>
       </div>

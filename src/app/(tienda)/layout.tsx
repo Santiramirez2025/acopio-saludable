@@ -61,7 +61,7 @@ export default async function TiendaLayout({ children }: { children: React.React
             <>
               {/* 3/12 (Santiago: «no hablemos de costo de envío… el que entra de otra provincia y ve Carlos Paz se va»):
                   primero todo el país; el costo del envío se ve en /envios y en el carrito. */}
-              🎄 <b className="font-bold text-sol">Enviamos a todo el país</b> · Fraccionado en el día
+              🎄 <b className="font-bold text-sol">Enviamos a todo el país</b> · Mercadería nueva cada semana
               <span className="hidden sm:inline"> · En Carlos Paz y Córdoba lo pagás cuando te llega</span> · <Link href="/envios" className="underline underline-offset-2">Cómo llega</Link>
             </>
           ) : (
