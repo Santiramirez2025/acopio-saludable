@@ -66,6 +66,8 @@ export const MARCA_SANTIAGO = "santiago-escribe";
 export const HORAS_SANTIAGO = 12;
 
 export type EstadoCliente = {
+  /** 18/12: pidió no recibir más promos («BAJA», «No me manden promos»). Corta TODOS los automáticos que venden. */
+  pidioBaja?: boolean;
   automaticoSinRespuesta: boolean; // rule 2
   enManosDePersona: boolean;
   santiagoEscribio: boolean;
@@ -75,6 +77,10 @@ export type EstadoCliente = {
 
 /** Puro (para testear): por qué no sale, o null si puede salir. */
 export function motivoBloqueo(e: EstadoCliente): string | null {
+  // 18/12 (estrategia legal): la baja se respetaba solo en la promo semanal, la caja navideña y la gráfica; la
+  // postventa, la recompra, las vueltas y el regalo le seguían escribiendo. Ley 25.326 art. 27: la baja de publicidad
+  // se respeta siempre y en todos los mensajes.
+  if (e.pidioBaja) return "pidió no recibir más promos";
   if (e.santiagoEscribio) return "Santiago lo está atendiendo";
   if (e.enManosDePersona) return "la charla está en manos de una persona";
   if (e.automaticoSinRespuesta) return "ya le salió un automático y no contestó";
@@ -92,12 +98,13 @@ export async function bloqueoAutomatico(telefono: string, opts: { permitirCharla
     const { prisma } = await import("./prisma");
     const ult10 = telefono.replace(/\D/g, "").slice(-10);
     const [fila] = await prisma.$queryRaw<
-      { sinResp: boolean; persona: boolean; santiago: boolean; pedido: boolean; reciente: boolean }[]
+      { baja: boolean; sinResp: boolean; persona: boolean; santiago: boolean; pedido: boolean; reciente: boolean }[]
     >`
       WITH ultimo AS (
         SELECT coalesce(max("fecha"), 'epoch') AS f FROM "WhatsappMensaje" WHERE "telefono" = ${telefono} AND "de" = 'cliente'
       )
       SELECT
+        EXISTS (SELECT 1 FROM "WhatsappMensaje" n WHERE n."telefono" = ${telefono} AND n."id" LIKE 'promo-no.%') AS "baja",
         EXISTS (SELECT 1 FROM "WhatsappMensaje" a, ultimo WHERE a."telefono" = ${telefono} AND a."fecha" > ultimo.f
                 AND (a."id" LIKE 'promo.%' OR a."id" LIKE 'recompra.%' OR a."id" LIKE 'regalo.%' OR a."id" LIKE 'react.%' OR a."id" LIKE 'seg.%' OR a."id" LIKE 'graf.%' OR a."id" LIKE 'post.%')) AS "sinResp",
         EXISTS (SELECT 1 FROM "WhatsappConversacion" c WHERE c."telefono" = ${telefono} AND c."estado" = 'persona') AS "persona",
@@ -108,6 +115,7 @@ export async function bloqueoAutomatico(telefono: string, opts: { permitirCharla
         EXISTS (SELECT 1 FROM ultimo WHERE ultimo.f > now() - interval '24 hours') AS "reciente"`;
     if (!fila) return "sin datos";
     return motivoBloqueo({
+      pidioBaja: fila.baja,
       automaticoSinRespuesta: fila.sinResp,
       enManosDePersona: fila.persona,
       santiagoEscribio: fila.santiago,
