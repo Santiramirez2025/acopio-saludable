@@ -56,7 +56,7 @@ export default async function RegalosNavidenosCordoba() {
     ],
     [
       "¿Qué trae el Kit Regalo de Navidad?",
-      `${kilosKit}, ${KIT_REGALO.balanza.nombre.charAt(0).toLowerCase()}${KIT_REGALO.balanza.nombre.slice(1)} (${KIT_REGALO.balanza.detalle}), 30 bolsas y 30 precintos para fraccionar, moños, tarjeta y bolsa roja para entregarlo. Sale ${pesos(KIT_REGALO.precio)} más el envío. Es para regalarle a alguien la posibilidad de arrancar a vender frutos secos en bolsitas desde su casa.`,
+      `${kilosKit}, ${KIT_REGALO.balanza.nombre.charAt(0).toLowerCase()}${KIT_REGALO.balanza.nombre.slice(1)} (${KIT_REGALO.balanza.detalle}), 30 bolsas y 30 precintos, moños, tarjeta y bolsa roja para entregarlo. Sale ${pesos(KIT_REGALO.precio)} más el envío. Es para regalarle a alguien la posibilidad de arrancar a vender frutos secos desde su casa.`,
     ],
     ...(bolsa ? [["¿Qué trae la Bolsa regalo navideña?", `${queTrae(bolsa)}. Sale ${pesos(bolsa.precio)}${bolsa.ahorro > 0 ? `, ${pesos(bolsa.ahorro)} menos que comprando cada producto por separado` : ""}.`] as [string, string]] : []),
     ...(kit ? [["¿Qué trae el Kit Pan Dulce casero?", `${queTrae(kit)}: lo que va adentro del pan dulce o del budín, en una sola bolsa. Sale ${pesos(kit.precio)}.`] as [string, string]] : []),
@@ -109,7 +109,7 @@ export default async function RegalosNavidenosCordoba() {
         <span className="chip bg-amber-200 text-[#5c0815]">El regalo distinto de esta Navidad</span>
         <h2 id="kit-regalo" className="mt-3 font-display text-2xl font-extrabold sm:text-3xl">Kit Regalo: su primer negocio</h2>
         <p className="mt-2 max-w-2xl text-[15px] text-white/90">
-          {kgKit.toLocaleString("es-AR")} kilos de frutos secos y granola, una balanza con bowl y las bolsas y precintos para fraccionar y vender en bolsitas desde casa. Para quien siempre dijo «algún día pongo algo».
+          {kgKit.toLocaleString("es-AR")} kilos de frutos secos y granola, una balanza con bowl, bolsas y precintos para arrancar a vender desde casa. Para quien siempre dijo «algún día pongo algo».
         </p>
         <ul className="mt-3 grid gap-1 text-sm text-white/85 sm:grid-cols-2">
           {KIT_REGALO.incluye.map((t) => <li key={t}>· {t}</li>)}

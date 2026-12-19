@@ -30,7 +30,7 @@ test("15/12: el Kit trae la guía para vender, firmada por Nico; lo demás no", 
   assert.equal(traeKit([{ producto: "Mix Clásico con cajú" }]), false);
   const g = guiaKit("NORMA");
   assert.match(g.texto, /^¡Hola Norma! Soy Nico, de Acopio Saludable/);
-  assert.match(g.texto, /500 g y de 1 kg/);
+  assert.doesNotMatch(g.texto, /fraccion|pes[aá] con la balanza|bolsitas/i);
   assert.match(g.texto, /estado de WhatsApp, a Facebook/);
   assert.match(g.texto, /supermercado/);
   assert.match(g.texto, /\nNico$/);

@@ -13,7 +13,7 @@ export const GONDOLAS: Record<string, { img?: string; intro: string; detalle: st
   Especias: {
     img: "/img/gondolas/especias.webp",
     intro: "Especias y condimentos por peso: pimentón, orégano, comino, cúrcuma, ají molido, provenzal, pimienta y mezclas para cocinar.",
-    detalle: "Comprar las especias fraccionadas por peso rinde mucho más que el sobrecito. Es la góndola que más usan rotiserías, pizzerías y quienes cocinan en cantidad.",
+    detalle: "Comprar las especias en bolsa de 100 g rinde mucho más que el sobrecito. Es la góndola que más usan rotiserías, pizzerías y quienes cocinan en cantidad.",
   },
   Suplementos: {
     img: "/img/gondolas/suplementos.webp",
@@ -37,7 +37,7 @@ export const GONDOLAS: Record<string, { img?: string; intro: string; detalle: st
   "Frutos secos y mix": {
     img: "/img/combos/alacena-de-frutos-secos.webp",
     intro: "Nueces, almendras, castañas de cajú, maní, pistachos, avellanas y mix de frutos secos, por kilo.",
-    detalle: "Los frutos secos por kilo son el producto que más conviene comprar por volumen. Vienen fraccionados y cerrados; guardalos en un frasco hermético, en un lugar fresco y seco.",
+    detalle: "Los frutos secos por kilo son el producto que más conviene comprar por volumen. Vienen cerrados; guardalos en un frasco hermético, en un lugar fresco y seco.",
   },
   "Harinas y Féculas": {
     img: "/img/gondolas/harinas.webp",

@@ -30,7 +30,7 @@ export function KitRegaloInicio() {
             Regalale su primer negocio.
           </h2>
           <p className="mt-3 max-w-lg text-[16px] text-white/90 sm:text-[18px]">
-            10 kilos de frutos secos, una balanza con bowl y todo para fraccionar y vender. Vendiéndolo en bolsitas recupera {pesos(r.venta500)} y se queda con la balanza.
+            10 kilos de frutos secos, una balanza con bowl y todo para arrancar a vender. Vendiéndolo todo recupera {pesos(r.venta500)} y se queda con la balanza.
           </p>
           <div className="mt-5 flex flex-wrap items-end gap-x-5 gap-y-3">
             <div>

@@ -1233,13 +1233,13 @@ test("precios redondos: $35.227 se vende como $35.000", async () => {
   assert.equal(precioVenta(32600, 8), 35000);
 });
 
-test("fotos reales por producto y video de cómo armamos", async () => {
+test("19/12: sin fotos ni video de la mesa de armado; queda la foto de cómo llega", async () => {
   const { fotoRealDe, fotosReales } = await import("./galeria");
-  assert.equal(fotoRealDe("almendras 500 g")?.url, "/img/reales/real-almendras-500.jpg");
-  assert.equal(fotoRealDe("Castañas de cajú W4")?.url, "/img/reales/real-caju.jpg");
-  assert.equal(fotoRealDe("granola proteica")?.url, "/img/reales/real-granola-proteica.jpg");
+  assert.equal(fotoRealDe("almendras 500 g"), null);
+  assert.equal(fotoRealDe("Castañas de cajú W4"), null);
   assert.equal(fotoRealDe("tostadas de arroz"), null);
-  assert.ok(fotosReales()[0].url.endsWith(".mp4"));
+  assert.ok(fotosReales().every((f) => !/\.mp4$|armamos/.test(f.url)));
+  assert.ok(fotosReales().some((f) => /real-asi-llega/.test(f.url)));
   const { planWhatsapp, cuerpoGraph } = await import("./whatsapp-interactivo");
   const s = planWhatsapp({ texto: "Te paso", fotos: [{ url: "https://x/video/a.mp4", pie: "Así armamos" }] } as never, null as never);
   assert.equal(s[0].tipo, "video");

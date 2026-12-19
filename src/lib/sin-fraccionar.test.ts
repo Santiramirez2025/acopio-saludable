@@ -43,3 +43,31 @@ test("18/12: el bot tiene prohibido decir que fraccionamos y no ofrece mezclas a
   assert.doesNotMatch(v, /Nosotros fraccionamos/);
   assert.doesNotMatch(v, /fraccionado y rotulado en el momento|sale \$X el kilo, fraccionada/);
 });
+
+// 19/12 (Santiago: «sacalo, ni nombremos eso»): revendedores, guía del Kit y fichas tampoco.
+const REVENTA = [
+  "src/app/(tienda)/abri-tu-dietetica/page.tsx",
+  "src/app/(tienda)/punto-de-acopio/page.tsx",
+  "src/app/(tienda)/regalos-navidenos-cordoba/page.tsx",
+  "src/components/KitRegaloInicio.tsx",
+  "src/lib/wa-listo.ts",
+  "src/lib/punto-acopio.ts",
+  "src/lib/gondolas.ts",
+  "src/lib/catalogo-encargo-lista.ts",
+];
+
+test("19/12: ni las páginas de revendedores ni la guía del Kit nombran el fraccionado ni enseñan a pesar y embolsar", () => {
+  for (const f of REVENTA) {
+    const lineas = readFileSync(f, "utf-8").split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.includes("{/*") && !l.includes("const S = "));
+    const mal = lineas.filter((l) => /fraccion|pes[aá]s? con la balanza|tar[aá]s, carg|embols[aá]s/i.test(l));
+    assert.deepEqual(mal, [], f);
+  }
+});
+
+test("19/12: el bot no explica a nadie cómo fraccionar, dividir o reenvasar", () => {
+  const v = readFileSync("src/lib/vendedor.ts", "utf-8");
+  assert.match(v, /cómo fraccionar, dividir, porcionar, pesar o reenvasar/);
+  assert.doesNotMatch(v, /lo fracciona en bolsitas/);
+  const k = readFileSync("src/lib/kit-chat.ts", "utf-8");
+  assert.doesNotMatch(k, /Pesá con la balanza|Se fracciona en bolsitas/);
+});
