@@ -73,7 +73,7 @@ export const KIT_REGALO = {
   cajaCosto: 4200,
   incluye: [
     "Balanza de cocina Ultracomb con bowl (en el súper sale $25.900)",
-    "30 bolsas transparentes y 30 precintos para fraccionar",
+    "30 bolsas transparentes y 30 precintos",
     "Moños de colores, tarjeta de regalo y bolsas rojas para entregar",
     "Lista de reposición con precio de revendedor",
   ],

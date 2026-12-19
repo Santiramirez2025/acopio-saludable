@@ -39,7 +39,7 @@ export const RECETAS: Receta[] = [
     espera: "toda la noche en la heladera",
     rinde: "1 frasco grande (2 desayunos)",
     dificultad: "Fácil",
-    foto: "/img/reales/real-semillas.jpg",
+    foto: "/img/productos/mix-semillas.webp",
     productos: ["LG-AVENA", "LG-MIXSEM", "LG-DATIL"],
     ingredientes: [
       { cantidad: "1 taza (90 g)", que: "Avena arrollada", codigo: "LG-AVENA" },
@@ -70,7 +70,7 @@ export const RECETAS: Receta[] = [
     minutos: 15,
     rinde: "unas 20 bolitas",
     dificultad: "Fácil",
-    foto: "/img/reales/real-datiles-v2.jpg",
+    foto: "/img/productos/datiles.webp",
     productos: ["LG-DATIL", "TG-NUEZ", "LG-COCO", "LG-CACAO"],
     ingredientes: [
       { cantidad: "200 g", que: "Dátiles sin carozo", codigo: "LG-DATIL" },
@@ -101,7 +101,7 @@ export const RECETAS: Receta[] = [
     minutos: 35,
     rinde: "unos 700 g (un frasco grande)",
     dificultad: "Fácil",
-    foto: "/img/reales/real-mix.jpg",
+    foto: "/img/productos/mix-frutos-secos.webp",
     productos: ["TG-MIXCG", "LG-AVENA", "LG-MIEL", "LG-MIXSEM", "TG-PASAS"],
     ingredientes: [
       { cantidad: "3 tazas (270 g)", que: "Avena arrollada", codigo: "LG-AVENA" },
@@ -136,7 +136,7 @@ export const RECETAS: Receta[] = [
     espera: "8 a 12 horas de remojo",
     rinde: "1 litro",
     dificultad: "Fácil",
-    foto: "/img/reales/real-almendras.jpg",
+    foto: "/img/productos/almendras.webp",
     productos: ["LG-ALMNP", "LG-DATIL"],
     ingredientes: [
       { cantidad: "1 taza (140 g)", que: "Almendras", codigo: "LG-ALMNP", alternativa: { codigo: "TG-ALMGUARA", que: "Almendras Guara" } },
@@ -167,7 +167,7 @@ export const RECETAS: Receta[] = [
     espera: "4 horas de remojo (o 15 minutos con agua hirviendo)",
     rinde: "1 frasco de 300 g",
     dificultad: "Fácil",
-    foto: "/img/reales/real-caju.jpg",
+    foto: "/img/productos/castanas-caju.webp",
     productos: ["TG-CAJU"],
     ingredientes: [
       { cantidad: "200 g", que: "Castañas de cajú", codigo: "TG-CAJU" },
@@ -293,7 +293,7 @@ export const RECETAS: Receta[] = [
     minutos: 30,
     rinde: "unas 24 galletitas",
     dificultad: "Fácil",
-    foto: "/img/reales/real-pasas.jpg",
+    foto: "/img/productos/pasas-de-uva.webp",
     productos: ["TG-PASAS", "TG-NUEZ", "LG-AVENA", "LG-HINTEGRAL"],
     ingredientes: [
       { cantidad: "1 taza (150 g)", que: "Avena arrollada", codigo: "LG-AVENA" },
@@ -327,7 +327,7 @@ export const RECETAS: Receta[] = [
     minutos: 60,
     rinde: "1 budín (10 porciones)",
     dificultad: "Fácil",
-    foto: "/img/reales/real-nuez.jpg",
+    foto: "/img/productos/nuez-mariposa.webp",
     productos: ["LG-DATIL", "TG-NUEZ", "LG-HINTEGRAL"],
     ingredientes: [
       { cantidad: "3", que: "Bananas bien maduras (con pintitas negras)" },
@@ -396,7 +396,7 @@ export const RECETAS: Receta[] = [
     minutos: 15,
     rinde: "300 g",
     dificultad: "Fácil",
-    foto: "/img/reales/real-almendras-500.jpg",
+    foto: "/img/productos/almendras.webp",
     productos: ["TG-CAJU", "LG-ALMNP", "TG-GIRASOL"],
     ingredientes: [
       { cantidad: "150 g", que: "Castañas de cajú", codigo: "TG-CAJU" },
@@ -456,7 +456,6 @@ export const RECETAS: Receta[] = [
     minutos: 3,
     rinde: "1 bowl",
     dificultad: "Fácil",
-    foto: "/img/reales/real-granola.jpg",
     productos: ["LG-GTRAD", "TG-MIXCG", "LG-MIXSEM", "LG-MIEL", "TG-BANANA"],
     ingredientes: [
       { cantidad: "1 taza (200 g)", que: "Yogur natural" },

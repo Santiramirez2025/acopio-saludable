@@ -21,14 +21,14 @@ function cobro(d: DatosPedido): string {
   return "";
 }
 
-/** El pedido trae el Kit Regalo (para fraccionar y vender). Puro. */
+/** El pedido trae el Kit Regalo (para revender). Puro. */
 export function traeKit(items: { producto: string }[]): boolean {
   return items.some((i) => /\bkit regalo\b/i.test(i.producto));
 }
 
 /**
  * 15/12 (Santiago, después de entregarle el Kit a Norma AS-00284): a quien compra el Kit se le manda una guía corta
- * para fraccionar y vender. No sale sola: es un botón más que abre SU WhatsApp con el texto escrito.
+ * para venderlo. No sale sola: es un botón más que abre SU WhatsApp con el texto escrito.
  */
 export function guiaKit(nombre: string): PlantillaWa {
   const n = primerNombre(nombre);
@@ -38,12 +38,11 @@ export function guiaKit(nombre: string): PlantillaWa {
     "",
     `Tu Kit trae ${g.trae}.`,
     "",
-    "1. Fraccioná: pesá con la balanza y armá bolsitas de 500 g y de 1 kg. Cerralas con el precinto y el moño.",
-    "2. Precios que te sugerimos:",
+    "1. Precios que te sugerimos:",
     ...g.precios.map((p) => `• ${p}`),
-    `Vendiendo todo en bolsas de 500 g juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
-    "3. Publicalo: sacale una foto linda y subila a tu estado de WhatsApp, a Facebook y a tus grupos de WhatsApp. Ofrecelo para regalar en las fiestas.",
-    "4. Cuando se te termine, reponé con nosotros: en nuestro WhatsApp tenés el supermercado con todo.",
+    `Vendiendo todo juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
+    "2. Publicalo: sacale una foto linda y subila a tu estado de WhatsApp, a Facebook y a tus grupos de WhatsApp. Ofrecelo para regalar en las fiestas.",
+    "3. Cuando se te termine, reponé con nosotros: en nuestro WhatsApp tenés el supermercado con todo.",
     "",
     "Cualquier duda, escribinos y te ayudamos a vender. ¡Éxitos!",
     "Nico",

@@ -22,9 +22,23 @@ const BOLSA_CERRADA = /-(\d+)KG$/i;
 
 const sirve = (u: string | null | undefined): u is string => !!u && !TARJETA.test(u) && !OPENVERSE.test(u);
 
+/** 19/12: sin las fotos de la mesa de armado, los más vendidos van con la foto de producto de la casa. */
+const FOTO_PRODUCTO: [RegExp, string][] = [
+  [/^TG-NUEZ/, "nuez-mariposa"],
+  [/^LG-ALMNP/, "almendras"],
+  [/^TG-CAJU$/, "castanas-caju"],
+  [/^TG-BANANA/, "banana-chips"],
+  [/^LG-DATIL/, "datiles"],
+  [/^TG-PASAS/, "pasas-de-uva"],
+  [/^TG-MIX(C|CG)/, "mix-frutos-secos"],
+  [/^LG-MIXSEM/, "mix-semillas"],
+];
+
 export function fotoFeed(codigo: string, fotoUrl: string | null, fotos: string[] = []): string | null {
   const real = BOLSA_CERRADA.test(codigo) && !/-1KG$/i.test(codigo) ? null : fotoRealProducto(codigo);
   if (real) return real.replace("/img/reales/", "/img/reales/feed/");
+  const casa = BOLSA_CERRADA.test(codigo) && !/-1KG$/i.test(codigo) ? null : FOTO_PRODUCTO.find(([re]) => re.test(codigo));
+  if (casa) return `/img/productos/${casa[1]}.webp`;
   if (sirve(fotoUrl)) return fotoUrl;
   return fotos.find(sirve) ?? null;
 }

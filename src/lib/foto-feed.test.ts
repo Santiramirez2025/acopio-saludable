@@ -4,9 +4,9 @@ import { existsSync } from "node:fs";
 import { fotoFeed } from "./foto-feed";
 
 test("feed de Google: foto real recortada si existe, nunca la tarjeta ilustrada", () => {
-  assert.equal(fotoFeed("TG-NUEZ", "/img/productos/prov/tg-nuez.webp"), "/img/reales/feed/real-nuez.jpg");
+  assert.equal(fotoFeed("TG-NUEZ", "/img/productos/prov/tg-nuez.webp"), "/img/productos/nuez-mariposa.webp");
   assert.equal(fotoFeed("LG-MIEL-1KG", "/img/reales/real-miel.jpg"), "/img/reales/feed/real-miel.jpg");
-  assert.equal(fotoFeed("TG-MIXCG-500", "/img/productos/prov/tg-mixcg-500.webp"), "/img/reales/feed/real-mix-500.jpg");
+  assert.equal(fotoFeed("TG-MIXCG-500", "/img/productos/prov/tg-mixcg-500.webp"), "/img/productos/mix-frutos-secos.webp");
   // Tarjetas de la casa: afuera del feed.
   assert.equal(fotoFeed("LG-001202", "/img/productos/encargo/lg-001202.webp"), null);
   assert.equal(fotoFeed("HR-GLUTEN-500", "/img/productos/prov/hr-gluten-500.webp"), null);
@@ -26,12 +26,12 @@ test("feed de Google: nunca las fotos ilustrativas de Openverse; si hay otra pro
   assert.equal(fotoFeed("LG-001202", ov), null);
   assert.equal(fotoFeed("LG-001202", ov, [ov]), null);
   assert.equal(fotoFeed("LG-001202", ov, [ov, "/img/productos/encargo/lg-001202.webp", propia]), propia);
-  // La foto real de la mesa de fraccionado sigue primero aunque la principal sea de Openverse.
-  assert.equal(fotoFeed("TG-NUEZ", ov, [ov]), "/img/reales/feed/real-nuez.jpg");
+  // 19/12: sin la foto de la mesa, va la foto de producto de la casa aunque la principal sea de Openverse.
+  assert.equal(fotoFeed("TG-NUEZ", ov, [ov]), "/img/productos/nuez-mariposa.webp");
 });
 
-test("feed de Google: cada foto real recortada existe", () => {
-  for (const c of ["TG-NUEZ", "LG-ALMNP", "LG-ALMNP-500", "TG-CAJU", "LG-DATIL", "TG-GIRASOL", "LG-GTRAD", "LG-GPROTE", "LG-MIEL", "TG-MIXCG", "TG-MIXCG-500", "TG-PASAS", "LG-MIXSEM", "TG-BANANA"]) {
+test("feed de Google: los más vendidos tienen foto y el archivo existe", () => {
+  for (const c of ["TG-NUEZ", "LG-ALMNP", "LG-ALMNP-500", "TG-CAJU", "LG-DATIL", "LG-MIEL", "TG-MIXCG", "TG-MIXCG-500", "TG-PASAS", "LG-MIXSEM", "TG-BANANA"]) {
     const f = fotoFeed(c, null);
     assert.ok(f, c);
     assert.ok(existsSync(`public${f}`), `${c} → ${f}`);

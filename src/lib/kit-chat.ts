@@ -113,11 +113,9 @@ export function planGuiaReventaKit(historial: { de: string; texto: string }[]): 
   return [
     `¡Te paso cómo venderlo! Tu Kit trae ${g.trae}.`,
     "",
-    "Pesá con la balanza y armá bolsas de 500 g y de 1 kg, cerradas con el precinto y el moño.",
-    "",
     MARCA_GUIA_REVENTA,
     ...g.precios.map((p) => `• ${p}`),
-    `Vendiendo todo en bolsas de 500 g juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
+    `Vendiendo todo juntás unos $${g.total.toLocaleString("es-AR")} y la balanza te queda.`,
     "",
     publicar,
   ].join("\n");
@@ -341,7 +339,7 @@ export function planTraeKit(zona: ZonaKit | null): Saliente[] {
     "• 30 bolsas y 30 precintos",
     "• Moño, tarjeta y bolsas rojas de regalo (o caja, +$5.000)",
     "",
-    "Se fracciona en bolsitas y se vende: así se recupera lo pagado y la balanza queda.",
+    "Vendiéndolo se recupera lo pagado y la balanza queda.",
   ].join("\n");
   return [
     {
@@ -453,5 +451,5 @@ export function notasKit(e: EstadoKit, ahoraMs = Date.now(), elegido: number | n
   // por producto (el mix en dos de 2 kg); aparte, las 30 vacías para que fraccione. Sin caja, el kit se entrega en 3
   // bolsas rojas; con caja (+$5.000), en la caja.
   const entrega = e.caja ? "CAJA de regalo con moño y tarjeta" : "3 BOLSAS ROJAS con moño y tarjeta";
-  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · mercadería en bolsas 30×40 con precinto, una por producto (mix en 2 de 2 kg), etiquetadas · balanza Ultracomb con bowl · para fraccionar, aparte con gomita: 20 bolsas de 500 g (20×30) + 10 de 1 kg (30×40) + 30 precintos · entrega: ${entrega} · ${entregaKit(e.zona, ahoraMs, elegido).corta}`;
+  return `Venta por WhatsApp · KIT REGALO${e.caja ? " EN CAJA" : ""} · armar: ${kilos} · mercadería en bolsas 30×40 con precinto, una por producto (mix en 2 de 2 kg), etiquetadas · balanza Ultracomb con bowl · aparte con gomita: 20 bolsas de 500 g (20×30) + 10 de 1 kg (30×40) + 30 precintos · entrega: ${entrega} · ${entregaKit(e.zona, ahoraMs, elegido).corta}`;
 }

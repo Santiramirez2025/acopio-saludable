@@ -47,24 +47,12 @@ const PRODUCTOS: Record<string, string> = {
   "TG-QUINOAPOP": "producto-quinoa-pop",
 };
 
-/** Video corto (30 s) de cómo armamos el pedido, para el «¿cómo llega?» y la desconfianza. */
-export const VIDEO_ARMAMOS = { url: "/video/asi-armamos-tu-pedido.mp4", pie: "Así armamos tu pedido: guantes, balanza y bolsa kraft, el mismo día que sale" };
+
 
 /** Fotos reales de la mercadería en la mesa de fraccionado (public/img/reales), por producto. */
+// 19/12 (Santiago: «sacalo, ni nombremos eso»): las fotos de la mesa de armado mostraban el rótulo propio. Fuera.
 const REALES_PRODUCTO: [RegExp, string, string][] = [
-  [/semilla/i, "real-semillas", "Mix de semillas 1 kg (lino, chía y sésamo)"],
-  [/mix.*500|500.*mix/i, "real-mix-500", "Mix clásico 500 g"],
-  [/\bmix\b/i, "real-mix", "Mix clásico 1 kg, armado en el día"],
-  [/almendra.*500|500.*almendra/i, "real-almendras-500", "Almendras Non Pareil 500 g"],
-  [/almendra/i, "real-almendras", "Almendras Non Pareil 1 kg"],
-  [/caj[uú]|casta[ñn]a/i, "real-caju", "Castañas de cajú 1 kg"],
-  [/\bnuez|\bnueces/i, "real-nuez", "Nuez mariposa light 1 kg"],
-  [/d[aá]til/i, "real-datiles-v2", "Dátiles con carozo 1 kg"],
-  [/\bpasas?\b/i, "real-pasas", "Pasas de uva"],
-  [/banana/i, "real-banana", "Banana chips 1 kg"],
-  [/girasol/i, "real-girasol", "Girasol pelado 1 kg"],
-  [/granola.*prote|prote.*granola/i, "real-granola-proteica", "Granola proteica 1 kg"],
-  [/granola/i, "real-granola", "Granola tradicional 1 kg"],
+  // La miel queda: es el frasco cerrado de la marca, no la mesa de armado.
   [/\bmiel\b/i, "real-miel", "Miel pura Los Dos Zánganos"],
 ];
 
@@ -80,22 +68,7 @@ export function fotoRealDe(texto: string): { url: string; pie: string } | null {
  * mostraba pasta de maní y la foto real es el frasco que llevamos. Por código, para no confundir
  * «semillas de girasol» con el mix de semillas.
  */
-const REAL_POR_CODIGO: [RegExp, string][] = [
-  [/^TG-NUEZ/, "real-nuez"],
-  [/^LG-ALMNP-500$/, "real-almendras-500"],
-  [/^LG-ALMNP/, "real-almendras"],
-  [/^TG-CAJU$/, "real-caju"],
-  [/^TG-BANANA/, "real-banana"],
-  [/^LG-DATIL/, "real-datiles-v2"],
-  [/^TG-GIRASOL/, "real-girasol"],
-  [/^(LG|TG)-GPROTE/, "real-granola-proteica"],
-  [/^(LG|TG)-GTRAD/, "real-granola"],
-  [/^LG-MIEL/, "real-miel"],
-  [/^TG-MIX(C|CG)-500$/, "real-mix-500"],
-  [/^TG-MIX(C|CG)$/, "real-mix"],
-  [/^TG-PASAS/, "real-pasas"],
-  [/^LG-MIXSEM/, "real-semillas"],
-];
+const REAL_POR_CODIGO: [RegExp, string][] = [[/^LG-MIEL/, "real-miel"]];
 
 export function fotoRealProducto(codigo: string): string | null {
   const r = REAL_POR_CODIGO.find(([re]) => re.test(codigo));
@@ -129,8 +102,6 @@ export function videoProducto(codigo: string): string | null {
 /** Fotos reales: cómo armamos y cómo llega el pedido. Para la desconfianza y el «¿cómo llega?». */
 export const REALES = [
   { archivo: "real-asi-llega", pie: "Así llega tu pedido: en bolsa kraft y con una nota para vos" },
-  { archivo: "real-armamos-tu-pedido", pie: "Así armamos tu despensa, el mismo día que sale" },
-  { archivo: "real-datiles-v2", pie: "Dátiles con carozo" },
 ];
 
 const url = (archivo: string) => `${BASE}/${archivo}.jpg`;
@@ -190,7 +161,8 @@ export function pideFotosReales(consulta: string): boolean {
 }
 
 export function fotosReales(): { url: string; pie: string }[] {
-  return [VIDEO_ARMAMOS, ...REALES.slice(0, 1).map((r) => ({ url: url(r.archivo), pie: r.pie }))];
+  // 19/12: sin el video de armado (balanza y bolsas en la mesa): queda la foto de cómo llega.
+  return REALES.slice(0, 1).map((r) => ({ url: url(r.archivo), pie: r.pie }));
 }
 
 // ---------- Imágenes en el momento justo ----------
@@ -365,7 +337,6 @@ function fotosBase(a: { entrante: string; respuesta: string; combos?: string[]; 
 const VIDEOS: [RegExp, string, string][] = [
   [/semilla|tr[ií]o del desayuno/i, "/video/reels/reel-2026-11-12-semillas-no-frutos-secos.mp4", "Mix de semillas (lino, chía y sésamo) vs. mix de frutos secos"],
   // 5/12 (calidad: Rosa): «fruta mixta» pegaba con «mix» y salía el video del mix con su precio por kilo. \bmix\b.
-  [/\bmix\b|frutos secos|despensa|alacena|nuez|caj[uú]|almendra|man[ií]\b/i, "/video/reels/reel-2026-11-12-asi-armamos-tu-mix.mp4", "Así armamos tu mix de frutos secos, a mano y el mismo día · Mix clásico con cajú y girasol {precio:TG-MIXCG} el kilo"],
   // 21/11: fuera «Repartimos todos los días a las 16: si pagás antes de las 15, hoy lo tenés». Empuja a pagar antes
   // (CONFIANZA PRIMERO) y salía junto con foto y texto: tres mensajes por una pregunta (Norberto).
 ];

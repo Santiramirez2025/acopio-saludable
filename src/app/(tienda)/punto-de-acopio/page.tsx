@@ -10,7 +10,7 @@ import { Calculadora, Tablero } from "./Recorrido";
 export const metadata: Metadata = {
   title: "Kit Regalo de Navidad: regalale su primer negocio | Punto de Acopio",
   description:
-    "Un kit para arrancar a vender frutos secos fraccionados desde tu casa: mercadería, balanza, bolsas, precintos y etiquetas con tu marca. Te enseñamos a vender y te reponemos.",
+    "Un kit para arrancar a vender frutos secos desde tu casa: mercadería, balanza, bolsas, precintos y etiquetas con tu marca. Te enseñamos a vender y te reponemos.",
   alternates: { canonical: "/punto-de-acopio" },
 };
 
@@ -26,13 +26,13 @@ const PASOS = [
   {
     id: "balanza",
     icono: "⚖️",
-    titulo: "Pesás en tu mesa de la cocina",
-    texto: "Una balanza de cocina Ultracomb con bowl, de 1 g de precisión y con tara. Ponés la bolsa, tarás, cargás 500 g o 1 kg. Sin local, sin habilitaciones complicadas para arrancar: tu mesa alcanza.",
+    titulo: "Balanza de cocina incluida",
+    texto: "Una balanza de cocina Ultracomb con bowl, de 1 g de precisión y con tara. Te queda para seguir.",
   },
   {
     id: "bolsas",
-    titulo: "Embolsás y cerrás con precinto",
-    texto: "Bolsas de polipropileno transparentes (se ve lo que comprás, que es lo que vende) y un precinto para cerrar. Nada de selladoras ni cajas caras: el packaging te cuesta centavos por bolsa y la ganancia queda para vos.",
+    titulo: "Bolsas y precintos",
+    texto: "Bolsas de polipropileno transparentes (se ve lo que vendés) y precintos. El packaging te cuesta centavos y la ganancia queda para vos.",
     icono: "🛍️",
   },
   {
@@ -71,12 +71,12 @@ const CANALES = [
   ["La familia, el trabajo y el edificio", "Las primeras 10 ventas salen de gente que ya te conoce. Llevá una bolsa de muestra y que prueben."],
   ["Grupos de Facebook del barrio", "Compra-venta y vecinos: un posteo con foto, precio y «te lo llevo». Respetá las reglas del grupo."],
   ["Gimnasios, profes y nutricionistas", "Les dejás bolsas de 500 g para que revendan, o un 10% por cada cliente que te mandan."],
-  ["Ferias y eventos", "Con la balanza en la mesa vendés al peso, delante del cliente. Llevá combos armados."],
+  ["Ferias y eventos", "Llevá combos armados y mostralos en la mesa."],
   ["Regalos de fin de año", "Una bolsa linda con mix, dátiles y nuez es el regalo de empresa más fácil de vender en diciembre."],
 ];
 
 const FAQ = [
-  ["¿Necesito local o experiencia?", "No. Arrancás desde tu casa con una mesa y la balanza. Te pasamos todo: qué vender, a cuánto y cómo."],
+  ["¿Necesito local o experiencia?", "No. Arrancás desde tu casa. Te pasamos todo: qué vender, a cuánto y cómo."],
   ["¿Cuánto tengo que poner para arrancar?", `El Kit Arranque sale ${pesos(cuentasKit(KITS_PUNTO[0]).precio)} con todo incluido (más el envío fuera de nuestra zona). La balanza y las bolsas te duran varios kits.`],
   ["¿Puedo empezar sin poner plata?", "Sí: vendé antes de comprar. Mostrá las fotos, tomá los pedidos con seña y con eso nos pedís. Es la forma más segura de arrancar."],
   ["¿Cuánto duran los productos?", "Los frutos secos y las frutas desecadas duran meses guardados en lugar fresco y seco, en bolsa cerrada. Con 15 kg no corrés riesgo."],
@@ -98,7 +98,7 @@ export default function PuntoDeAcopio() {
             <div className="text-sm font-bold uppercase tracking-widest text-amber-200">🎄 Regalo de Navidad</div>
             <h2 className="mt-3 max-w-3xl text-balance font-display text-4xl font-black leading-[1.05] md:text-6xl">Regalale su primer negocio</h2>
             <p className="mt-5 max-w-2xl text-pretty text-lg text-white/90">
-              Este año, en vez de otra remera: 10 kilos de frutos secos, una balanza con bowl y todo para fraccionar y vender. Vendiéndolo en bolsitas recupera {pesos(regalo.venta500)} y se queda con la balanza para seguir.
+              Este año, en vez de otra remera: 10 kilos de frutos secos, una balanza con bowl y todo para arrancar a vender. Vendiéndolo todo recupera {pesos(regalo.venta500)} y se queda con la balanza para seguir.
             </p>
             <ul className="mt-5 space-y-1 text-white/90">
               {Object.entries(KIT_REGALO.kilos).map(([c, kg]) => (
@@ -123,7 +123,7 @@ export default function PuntoDeAcopio() {
             {[
               ["10 kg", "de mercadería"],
               [pesos(KIT_REGALO.balanza.valor), "vale la balanza en el súper"],
-              [pesos(regalo.venta500), "recupera vendiendo en bolsitas"],
+              [pesos(regalo.venta500), "recupera vendiéndolo todo"],
               ["30", "bolsas y precintos para vender"],
             ].map(([a, b]) => (
               <div key={b} className="rounded-2xl bg-white/10 p-4">
@@ -144,7 +144,7 @@ export default function PuntoDeAcopio() {
           Vendé frutos secos desde tu casa. Nosotros te damos todo.
         </h1>
         <p className="mt-5 max-w-2xl text-pretty text-lg text-white/85">
-          La mercadería que más se vende, la balanza, las bolsas, las etiquetas con tu nombre y cómo venderlo. Vos fraccionás, vendés y ganás. Cuando se termina, te reponemos.
+          La mercadería que más se vende, la balanza, las bolsas, las etiquetas con tu nombre y cómo venderlo. Vos vendés y ganás. Cuando se termina, te reponemos.
         </p>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
           {[
@@ -293,7 +293,7 @@ export default function PuntoDeAcopio() {
           <div className="rounded-3xl bg-acopio-100 p-6">
             <div className="font-display text-lg font-black text-acopio-900">El mensaje que más vende</div>
             <p className="mt-3 rounded-2xl bg-white p-4 text-stone-800">
-              «Hola 👋 Arranqué a vender frutos secos fraccionados en el día. Esta semana tengo el <b>combo despensa</b>: 1 kg de mix, 1 kg de pasas y 1 kg de granola. Te lo llevo a tu casa. ¿Te guardo uno?»
+              «Hola 👋 Arranqué a vender frutos secos. Esta semana tengo el <b>combo despensa</b>: 1 kg de mix, 1 kg de pasas y 1 kg de granola. Te lo llevo a tu casa. ¿Te guardo uno?»
             </p>
             <p className="mt-3 text-sm text-stone-600">Corto, con precio y con una pregunta al final. Con foto real, siempre.</p>
           </div>
@@ -395,7 +395,7 @@ export default function PuntoDeAcopio() {
                   ))}
                 </ul>
                 <div className={`mt-4 rounded-2xl p-3 text-sm ${i === 1 ? "bg-white/10" : "bg-acopio-50"}`}>
-                  Vendiéndola en bolsitas de 500 g: <b>{pesos(c.venta500)}</b> · te quedan <b>{pesos(c.venta500 - r.precio)}</b>
+                  Vendiéndola toda: <b>{pesos(c.venta500)}</b> · te quedan <b>{pesos(c.venta500 - r.precio)}</b>
                 </div>
                 <a href={WA(`Hola, quiero la ${r.nombre} para mi Punto de Acopio (${pesos(r.precio)}). #recarga`)} className={`mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full px-6 font-bold ${i === 1 ? "bg-sol text-acopio-900" : "bg-acopio-600 text-white"}`}>
                   Pedir recarga
