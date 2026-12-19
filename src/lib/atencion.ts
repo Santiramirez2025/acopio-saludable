@@ -37,9 +37,9 @@ import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } 
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
-import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
+import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, reemplazarOrden, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
-import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
+import { avisarCambioNoCargado, conTotalReal, esCambioDeCantidad, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { ordenarYPartir, pausasDeTanda, sinFraseColgada } from "./envio-pausado";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
@@ -1842,11 +1842,14 @@ export async function pensar(c: {
   // tomado y sin salir, lo que suma va al MISMO pedido. Antes armaba un carrito aparte y el pedido quedaba igual.
   // 27/11 (seguridad): solo a un pedido sin cobrar. A uno PAGADO lo agregado saldría como pagado sin cobrarse: va el aviso.
   if (ordenId && nuevas.length && estadoOrden === "PENDIENTE_PAGO" && c.canal === "whatsapp") {
-    const sumado = await sumarAOrden(ordenId, nuevas).catch((e) => { console.error("sumar al pedido", e); return null; });
+    // 19/12 (Ana, AS-00328): si cambió la cantidad («en vez de 3, 2»), el pedido se reemplaza; si no, se suma.
+    const ultimoAcopio = [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+    const reemplaza = respuesta.reemplazaPedido === true || esCambioDeCantidad(c.texto, ultimoAcopio);
+    const sumado = await (reemplaza ? reemplazarOrden(ordenId, nuevas) : sumarAOrden(ordenId, nuevas)).catch((e) => { console.error("sumar al pedido", e); return null; });
     if (sumado) {
       nuevas = [];
       // 9/12 (Olga): ya quedó en el pedido y los botones se sacan: el texto no puede mandarla a «tocar el botón».
-      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false, texto: respuesta.texto ? textoTrasSumar(respuesta.texto, sumado.total) : respuesta.texto };
+      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false, texto: respuesta.texto ? conTotalReal(textoTrasSumar(respuesta.texto, sumado.total), sumado.total) : respuesta.texto };
     }
   } else if (ordenId && avisarCambioNoCargado(estadoOrden) && ((estadoOrden === "PAGADO" && nuevas.length) || (!nuevas.length && pideCambioDePedido(c.texto)))) {
     // Pidió cambiar el pedido y el vendedor no lo sumó con la herramienta (o el pedido ya está cobrado): que no se
