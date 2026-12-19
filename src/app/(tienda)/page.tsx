@@ -52,17 +52,17 @@ function HeroCombo({ c }: { c: ComboTienda }) {
     <section aria-labelledby="hero" className="fondo-oscuro -mx-4 -mt-5 bg-acopio-900 px-4 pb-5 pt-4 text-white md:mx-0 md:mt-0 md:rounded-3xl md:p-8">
       <div className="grid items-center gap-4 md:grid-cols-2 md:gap-8">
         <Link href={`/combos/${c.slug}`} className="relative block overflow-hidden rounded-2xl md:order-2">
-          <Foto src={c.fotoUrl} alt={c.nombre} etiqueta=" " prioridad className="aspect-[4/3] w-full" sizes="(max-width: 768px) 100vw, 520px" />
+          <Foto src={c.fotoUrl} alt={c.nombre} etiqueta=" " prioridad className="aspect-[16/11] w-full md:aspect-[4/3]" sizes="(max-width: 768px) 100vw, 520px" />
           <span className="chip absolute right-3 top-3 bg-sol px-3 py-1 text-[13px] font-extrabold text-acopio-900">⭐ El más pedido</span>
         </Link>
         <div className="min-w-0">
           <h1 id="hero" className="text-balance font-display text-[clamp(30px,8.5vw,52px)] font-extrabold leading-[.95] tracking-tight">
             3 kilos para todo el mes.
           </h1>
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Qué trae">
+          <ul className="mt-3 flex flex-wrap gap-1" aria-label="Qué trae">
             {c.items.map((i) => (
-              <li key={i.producto.codigo} className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-3 text-[13px] font-semibold">
-                <Foto src={i.producto.fotoUrl} alt="" etiqueta=" " className="h-7 w-7 rounded-full" sizes="28px" />
+              <li key={i.producto.codigo} className="flex items-center gap-1 rounded-full bg-white/10 py-0.5 pl-0.5 pr-2.5 text-[12px] font-semibold">
+                <Foto src={i.producto.fotoUrl} alt="" etiqueta=" " className="h-6 w-6 rounded-full" sizes="24px" />
                 {i.cantidad > 1 ? `${i.cantidad} × ` : ""}
                 {corto(i.producto.producto)}
               </li>
@@ -136,9 +136,9 @@ export default async function Home() {
       {/* Navidad: el Kit Regalo sigue a un toque, en una tarjeta y no en toda la pantalla. */}
       {temporada?.id === "navidad" && (
         <section aria-labelledby="kit-regalo" className="fondo-oscuro overflow-hidden rounded-3xl bg-[#8f0d22] text-white">
-          <div className="grid grid-cols-[40%_1fr] items-stretch sm:grid-cols-[220px_1fr]">
+          <div className="grid grid-cols-[42%_1fr] items-center sm:grid-cols-[220px_1fr]">
             <Link href="/punto-de-acopio" className="relative block" aria-label="Ver el Kit Regalo">
-              <Foto src="/img/kit/kit-regalo-navidad.jpg" alt="" etiqueta=" " className="h-full min-h-[170px] w-full" sizes="(max-width: 640px) 40vw, 220px" />
+              <Foto src="/img/kit/kit-regalo-navidad.jpg" alt="" etiqueta=" " className="aspect-square w-full" sizes="(max-width: 640px) 42vw, 220px" />
             </Link>
             <div className="flex min-w-0 flex-col justify-center p-4">
               <span className="chip w-fit bg-amber-200 text-[#5c0815]">🎄 Regalo de Navidad</span>
