@@ -41,7 +41,7 @@ import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWha
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
-import { ordenarYPartir, pausasDeTanda } from "./envio-pausado";
+import { ordenarYPartir, pausasDeTanda, sinFraseColgada } from "./envio-pausado";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
 import { fotosOportunas, fotoComboSinIA } from "./galeria";
@@ -111,7 +111,7 @@ export type Entrada = {
 };
 
 const limpiarSaliente = (m: Saliente): Saliente =>
-  m.tipo === "texto" ? { ...m, texto: sinPerfecto(m.texto) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" || m.tipo === "ubicacion" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
+  m.tipo === "texto" ? { ...m, texto: sinFraseColgada(sinPerfecto(m.texto)) } : m.tipo === "botones" || m.tipo === "lista" || m.tipo === "cta" || m.tipo === "ubicacion" ? { ...m, cuerpo: sinPerfecto(m.cuerpo) } : m;
 
 // 15/12: desde cuándo ve «escribiendo…» cada charla (en esta misma ejecución). La primera respuesta espera lo que
 // tardaría una persona en escribirla (2 a 6 s, demora-humana.ts) y después se borra: lo que sigue sale seguido.

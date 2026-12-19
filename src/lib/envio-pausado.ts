@@ -77,3 +77,12 @@ export function pausasDeTanda(salientes: Saliente[]): number[] {
     return p;
   });
 }
+
+/** 19/12 (Claudia AS-00339): «… te escribe antes de llegar. Como es departamento,» salió cortado. Si el texto termina
+ * colgado (coma, dos puntos o una palabra de enlace), se corta en la última frase completa. Si no hay una, queda igual. */
+export function sinFraseColgada(t: string): string {
+  const x = t.trimEnd();
+  if (!/([,;:]|\b(y|o|que|de|del|con|como|para|por|en|a|la|el|los|las|si|pero|porque))$/i.test(x)) return t;
+  const m = x.match(/^[\s\S]*[.!?¡¿…🙌🙂😊💚🙏]/u);
+  return m && m[0].trim().length >= 10 ? m[0].trim() : t;
+}
