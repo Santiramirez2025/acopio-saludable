@@ -46,3 +46,28 @@ export function textoTrasSumar(texto: string, total: number): string {
   }
   return limpio;
 }
+
+const sinT = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const NUM = "(?:\\d+|un|uno|una|dos|tres|cuatro|cinco)";
+/**
+ * 19/12 (Ana, AS-00328: «voy a querer dos combos» → el bot ofreció «¿dejar 2 Tríos en vez de los 3?» y ella «Sí, 2 Tríos»;
+ * se sumaron 2 a los 3 y el pedido quedó en $130.900). Es un CAMBIO de cantidad, no algo que se suma: el pedido se
+ * reemplaza. Mira lo que escribió el cliente y la última pregunta de Acopio.
+ */
+export function esCambioDeCantidad(cliente: string, ultimoAcopio = ""): boolean {
+  const c = sinT(cliente);
+  const a = sinT(ultimoAcopio);
+  if (/\b(sum[aá]|sumame|agreg|ademas|tambien|otro mas|otra mas|uno mas|una mas)\b/.test(c)) return false;
+  const re = new RegExp(`\\b(en vez de (?:los |las )?${NUM}|en lugar de (?:los |las )?${NUM}|voy a querer ${NUM}|quiero (?:solo|solamente|nada mas) ${NUM}|que sean ${NUM}|(?:deja|dejalo|dejame|dejalos) (?:en |solo )?${NUM}|quedan? ${NUM}|bajalo a ${NUM}|cambio[, ]+(?:voy a querer|quiero) ${NUM})\\b`);
+  if (re.test(c)) return true;
+  // Responde que sí a «¿Querés dejar 2 … en vez de los 3?».
+  return re.test(a) && /\b(si|dale|ok|perfecto|eso|exacto)\b|^\s*\d+\s+\w+/.test(c) && /\?/.test(ultimoAcopio);
+}
+
+/** 19/12 (Ana: «quedan 2 Tríos, $48.000 en total» sin el envío): si el texto no dice el total real, se lo agrega. */
+export function conTotalReal(texto: string, total: number): string {
+  const plata = `$${Math.round(total).toLocaleString("es-AR")}`;
+  if (!texto || texto.includes(plata)) return texto;
+  const sinTotalFalso = texto.replace(/,?\s*\$\s?[\d.]+\s+en total/gi, "");
+  return `${sinTotalFalso.trimEnd().replace(/[.!]?$/, ".")} Con el envío, el total queda en ${plata}.`;
+}
