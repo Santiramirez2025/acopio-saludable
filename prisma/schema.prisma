@@ -334,3 +334,15 @@ model WhatsappMensaje {
 
   @@index([telefono, fecha])
 }
+
+// 20/12: cola del webhook de WhatsApp (ver src/lib/cola-webhook.ts).
+model WebhookCola {
+  id        String    @id
+  payload   Json
+  recibido  DateTime  @default(now()) @db.Timestamptz(6)
+  procesado DateTime? @db.Timestamptz(6)
+  intentos  Int       @default(0)
+  error     String?
+
+  @@index([procesado, recibido], map: "WebhookCola_pendientes_idx")
+}
