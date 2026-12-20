@@ -40,7 +40,7 @@ test("20/12: lo que NO cierra un pedido", () => {
 });
 
 test("20/12: después del presupuesto sale UN solo mensaje (la foto con el texto)", () => {
-  const plan = planWhatsapp({ texto: "Listo, te lo armé." }, { camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"], total: "$ 24.000", conTransferencia: null, falta: null, envio: { lugar: "Córdoba Capital", costo: 10900, detalle: "x", propia: true, totalConEnvio: "$ 34.900" } });
+  const plan = planWhatsapp({ texto: "Listo, te lo armé." }, { camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg) — $ 24.000"], total: "$ 24.000", conTransferencia: null, falta: null, envio: { lugar: "Córdoba Capital", costo: 10900, detalle: "x", propia: true, totalConEnvio: "$ 34.900", transferenciaConEnvio: null } });
   assert.equal(plan.length, 1, JSON.stringify(plan));
   if (plan[0].tipo === "imagen") assert.match(plan[0].pie ?? "", /Total con envío: \$ 34\.900[\s\S]*Pasame calle y número/);
   else assert.equal(plan[0].tipo, "texto");
