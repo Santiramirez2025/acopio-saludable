@@ -14,13 +14,18 @@ const PROPIA = /\b(carlos paz|vcp|vc ?paz|v c paz|c ?paz|villa c paz|villa carlo
 // Córdoba capital: la segunda zona de entrega propia, con precio.
 const CAPITAL = /\b(cordoba capital|ciudad de cordoba|nueva cordoba|cerro de las rosas|general paz|alberdi|guemes|centro de cordoba|argüello|arguello|villa belgrano|alta cordoba|la calera|saldan|paseo rivera|rivera indarte|poeta lugones|urca|cofico|villa cabrera|marques de sobremonte|los boulevares|barrio jardin|barrio juniors|barrio yofre|cordoba zona (?:norte|sur)|zona (?:norte|sur) de cordoba|^cordoba$|malagueno|villa san nicolas|la arbolada|tierra alta|yocsina|favaloro|rene favaloro|altamira|yofre|villa aspacia|marcos sastre|los robles|talleres este|crisol|villa urquiza|parque milenica|valle escondido|villa el libertador|san vicente|ruta 20|villa allende|mendiolaza|unquillo|rio ceballos|quebrada de las rosas|los granados)\b/;
 
+// 19/12 (Marcelo AS-00343 «colinas de Vélez Sarsfield», Gisela AS-00327 «B° Sarmiento», Ernesto «Pueyrredón»…): barrios
+// de Córdoba Capital que no estaban y dejaban el pedido «A confirmar» y sin envío. Los que también son nombres de calle
+// (Sarmiento, San Martín, Colón…) cuentan solo con «barrio» o «B°» adelante.
+const BARRIOS_CBA = /\b(alto alberdi|villa alberdi|general bustos|gral\.? bustos|juniors|pueyrredon|ampliacion pueyrredon|observatorio|los platanos|parque velez sarsfield|colinas de velez sarsfield|velez sarsfield|jardin espinosa|ituzaingo|parque montecristo|montecristo|villa revol|patricios|yapeyu|residencial america|matienzo|villa azalais|villa rivera indarte|cabildo|ampliacion san pablo|santa isabel|ameghino|inaudi|villa adela|ferreyra|parque liceo|liceo|empalme|mariano fragueiro|los naranjos|alto verde|bajo palermo|villa paez|providencia|lourdes|kennedy|quintas de italia|ciudad universitaria|ipona|villa siburu|talleres oeste|talleres sur|crisol norte|crisol sur|smata|granja de funes|la carolina|los paraisos|villa warcalde|valle del cerro|villa centenario|rogelio martinez|villa 9 de julio|mirizzi|san fernando|jose ignacio diaz|alejandro centeno|lomas del chateau|chateau carreras|parque capital|parque chacabuco|cerveceros|altos de villa cabrera|altos de san martin|colinas del cerro|parque atlantica|los gigantes|villa argentina|nuevo poeta lugones|muller|maldonado|renacimiento|villa boedo|ayacucho|los olmos|san rafael|villa claret|villa eucaristica|guinazu|lamadrid|villa corina|autodromo|arguello norte|villa allende parque|parque futura|ampliacion residencial america|alta cordoba|valle escondido|los cielos)\b|\b(?:barrio|b°|bº|b\.)\s*(sarmiento|san martin|colon|maipu|las palmas|comercial|centro|jardin|bella vista|talleres|urquiza|paso de los andes|pueyrredon|general paz|san vicente|alberdi)\b/;
+
 export type Zona = { tipo: "propia" } | { tipo: "capital" } | { tipo: "correo"; provincia: string } | null;
 
 /** Puro: de qué zona es lo que escribió. null si no se puede saber (hay que preguntar la provincia). */
 export function zonaDeLugar(lugar: string, provincia?: string | null): Zona {
   const t = sinTildes(lugar);
   if (PROPIA.test(t)) return { tipo: "propia" };
-  if (CAPITAL.test(t)) return { tipo: "capital" };
+  if (CAPITAL.test(t) || BARRIOS_CBA.test(t)) return { tipo: "capital" };
   const p = sinTildes(provincia ?? "");
   const porNombre = PROVINCIAS.find((x) => {
     const n = sinTildes(x.nombre);

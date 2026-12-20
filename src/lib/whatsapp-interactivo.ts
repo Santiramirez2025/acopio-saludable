@@ -221,7 +221,13 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     if (pedido.envio.totalConEnvio) lineas.push(`Total con envío: ${pedido.envio.totalConEnvio}`);
     // 30/11 (Santiago): con el envío cotizado, el presupuesto sale también en imagen (marca, fecha, entrega y pago).
     const foto = imagenPresupuesto(pedido);
-    const conFoto = (xs: Saliente[]): Saliente[] => (foto ? [foto, ...xs] : xs);
+    // 20/12 (Santiago: «no mandar 3 mensajes seguidos después del presupuesto; uno solo y esperar respuesta»; Norma
+    // Reynoso recibió el texto partido en dos y la foto aparte): la foto del presupuesto lleva el texto como epígrafe.
+    const conFoto = (xs: Saliente[]): Saliente[] => {
+      if (!foto) return xs;
+      const t = xs.length === 1 && xs[0].tipo === "texto" ? xs[0].texto : null;
+      return t !== null && t.length <= 1000 ? [{ ...foto, pie: t }] : [foto, ...xs];
+    };
     // 25/11 (política «confianza primero», 21/11: en la zona no se le pide a nadie que pague antes). A Ricardo
     // (Carlos Paz) le llegó «Pagando antes por transferencia: $48.500» y «(8% menos)»; contestó «Contado» y el bot
     // le insistió con transferir ya. En la zona del reparto el resumen ofrece pagar al recibir y nada de pagar antes.
@@ -641,7 +647,9 @@ export function sinFrasePago(texto: string): string {
  * es», «vivo en» o «la dirección:», sin el saludo, el «vi el video…» ni el «gracias».
  */
 export function soloDireccion(texto: string): string {
-  let t = texto.replace(/\s+/g, " ").trim();
+  // 20/12 (Chochi, AS-00346): «Pradera 49 B° Agua del Peñón.¿ A que hora llega el pedido ?» quedó entero como domicilio.
+  // Lo que es pregunta (entre «¿» y «?», o la última frase con «?») no es parte de la dirección.
+  let t = texto.replace(/\s+/g, " ").replace(/¿[^?]*\?/g, " ").replace(/(^|[.,;!])[^.,;!]*\?\s*$/, "$1").trim();
   const m = t.match(/\b(?:mi direcci[oó]n es|la direcci[oó]n es|direcci[oó]n\s*:|vivo en|domicilio\s*:?|calle\s*:)\s*(.+)$/i);
   if (m) t = m[1];
   // 16/12 (Clara, AS-00310): «Hay te paso la dirección el barrió es cabildo clase media calle picun leufu 1899…» quedó

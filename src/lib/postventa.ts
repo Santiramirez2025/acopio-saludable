@@ -26,6 +26,10 @@ async function candidatos(): Promise<Candidato[]> {
       AND NOT EXISTS (SELECT 1 FROM "Order" n WHERE n."id" <> o."id" AND n."createdAt" > o."createdAt" AND n."estado" <> 'CANCELADO'
                       AND right(regexp_replace(n."telefono", '[^0-9]', '', 'g'), 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10))
       AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."id" LIKE 'post.q1.' || o."id"::text || '.%')
+      -- 20/12 (Eva, AS-00232): ya había escrito «muy buena calidad todo» y le llegó «¿qué tal te llegó?». Si el cliente
+      -- escribió después de recibir el pedido, no se le pregunta.
+      AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."de" = 'cliente' AND m."fecha" > coalesce(ev.entregado, o."updatedAt")
+                      AND right(m."telefono", 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10))
       AND NOT EXISTS (SELECT 1 FROM "WhatsappConversacion" c WHERE c."baja" AND right(c."telefono", 10) = right(regexp_replace(o."telefono", '[^0-9]', '', 'g'), 10))
     ORDER BY o."id"
     LIMIT ${TOPE}`;

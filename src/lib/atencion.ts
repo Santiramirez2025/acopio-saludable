@@ -37,12 +37,14 @@ import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } 
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
-import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, sumarAOrden } from "./pedidos";
+import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, reemplazarOrden, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
-import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
+import { avisarCambioNoCargado, conTotalReal, esCambioDeCantidad, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { ordenarYPartir, pausasDeTanda, sinFraseColgada } from "./envio-pausado";
 import { esTengoUnaDuda } from "./pedido-charla";
+import { aceptaPresupuesto, cierraPresupuestoAlRecibir } from "./presupuesto-aceptado";
+import { envioSegunDireccion } from "./localidad";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
 import { fotosOportunas, fotoComboSinIA } from "./galeria";
@@ -109,6 +111,8 @@ export type Entrada = {
   guardar?: string; // lo que queda en la charla, si no es el texto (foto, audio, reacción)
   silencioso?: boolean; // reacción o sticker: se guarda y no se contesta
   anuncio?: { id: string | null; titulo: string | null; texto: string | null; ctwaClid: string | null } | null;
+  // 20/12: viene de la cola del webhook (cola-webhook.ts). Si el mensaje ya estaba guardado pero nadie le contestó, se atiende.
+  reintento?: boolean;
 };
 
 const limpiarSaliente = (m: Saliente): Saliente =>
@@ -304,6 +308,8 @@ async function cerrarVenta(
   direccion?: string,
 ): Promise<void> {
   const cfg = await leerConfig();
+  // 20/12: la localidad y el envío salen de la dirección real (Río Ceballos no es Córdoba Capital; nunca $0 afuera de la zona sin cargo).
+  envio = envioSegunDireccion(envio, direccion);
   // Doble toque o un botón viejo: si ya hizo un pedido hace un rato, no se crea otro (antes salían dos AS-… distintos).
   const fin = telefonoFin(clave);
   const reciente = (await prisma.order.findMany({ where: { createdAt: { gte: new Date(Date.now() - 2 * 3_600_000) }, estado: { not: "CANCELADO" } }, orderBy: { id: "desc" }, take: 30 })).find((o) => telefonoFin(o.telefono) === fin);
@@ -349,7 +355,7 @@ async function cerrarVenta(
   const total = pesos(Number(pedido.total));
   // 26/11 (María Ilda, Nancy, Sandra…): «$27.000 con envío sin cargo» con los $3.000 adentro. Manda lo que cobró el pedido.
   const envioPedido = Number(pedido.envioCobrado);
-  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : "más $5.000 de envío si es en Carlos Paz (si es en otra localidad, te confirmo el costo)";
+  const envioTxt = envioPedido > 0 ? `con ${pesos(envioPedido)} de envío incluidos` : envio?.costo === 0 ? "con envío sin cargo" : envio?.costo ? "con el envío incluido" : "más el envío, que te confirmo con la dirección";
   // 18/11: a Cris (Av. Cárcano, Carlos Paz) le llegó «$22.000 más el envío, que te confirmo» después de que el bot le dijo «sin cargo».
   // 17/11 (Santiago): dos precios según CUÁNDO paga. Al recibir, el de lista; pagando antes por transferencia, con descuento.
   // 21/11 (Santiago): «no cobramos más 22mil de ninguna manera». El Trío no tiene precio por transferencia: solo lleva descuento el resto.
@@ -360,7 +366,9 @@ async function cerrarVenta(
     medio === "AL_RECIBIR"
       ? montoPagandoAntes({ subtotal: subA, base: baseA, baseConDescuento: precioTransferencia(baseA, cfg.descuentoTransferenciaPct) ?? baseA, envio: Number(pedido.envioCobrado), descuento: Number(pedido.descuento), total: Number(pedido.total) })
       : null;
-  const ahorroAntes = antes ? `. Si preferís pagarlo antes por transferencia, te queda en ${pesos(antes)}: decime y te paso el alias` : "";
+  // 20/12 (Santiago: «en el pago, ofrecer una sola opción según el pedido, no las dos mezcladas»): al recibir es al recibir.
+  void antes;
+  const ahorroAntes = "";
   // 2/12: Córdoba Capital no sale en el reparto de las 16: va en el viaje a Córdoba (martes y viernes). No se le promete
   // el envío de $6.000 por transferir: el pedido ya quedó con $9.000 y el alias cobraría ese total (no otro número).
   // 15/12: el día que pidió el cliente manda sobre «mañana» (antes decía «sale mañana martes» aunque pidió el jueves).
@@ -770,11 +778,19 @@ async function atenderKit(e: Entrada, texto: string): Promise<boolean> {
   return false;
 }
 
+/** 20/12: ¿el mensaje quedó guardado sin que después saliera nada nuestro? (un reintento de la cola lo contesta). */
+async function sinRespuestaDespues(clave: string, idMensaje: string): Promise<boolean> {
+  const r = await prisma.$queryRaw<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM "WhatsappMensaje" a JOIN "WhatsappMensaje" m ON m."id" = ${idMensaje}
+    WHERE a."telefono" = ${clave} AND a."de" <> 'cliente' AND a."fecha" > m."fecha"`.catch(() => [{ n: 1 }]);
+  return (r[0]?.n ?? 1) === 0;
+}
+
 export async function atender(e: Entrada): Promise<void> {
   const canal = canalDe(e.clave);
   let texto = e.texto !== null ? e.texto.trim().slice(0, 1200) : `[${e.tipo}]`;
   const nuevo = await registrarEntrante(e.idMensaje, e.clave, e.nombre, (e.guardar ?? texto).slice(0, 1200));
-  if (!nuevo) {
+  if (!nuevo && !(e.reintento && (await sinRespuestaDespues(e.clave, e.idMensaje)))) {
     console.log("chat: repetido, se ignora", e.idMensaje);
     return;
   }
@@ -1153,6 +1169,22 @@ export async function atender(e: Entrada): Promise<void> {
     return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: cargoPR, lugar: lugarPR }, direccion || undefined);
   }
 
+  // 20/12 (Gabriel, Valle Escondido): aceptó el Trío a $34.900 al recibir con la dirección dada («Listo , lo espero ,
+  // buenas noches») y el pedido no se creó. Si aceptó, se le ofreció al recibir y ya tenemos la dirección, se crea ahora.
+  if (PAGO_AL_RECIBIR && canal === "whatsapp" && texto.length <= 80 && !guardado?.startsWith("orden:")) {
+    const h20 = await historialDe(e.clave, 20).catch(() => []);
+    const dec = cierraPresupuestoAlRecibir(h20, texto);
+    const carrito = guardado?.startsWith("/carrito?p=") ? guardado : dec.crear && hablaDelTrio(h20.map((x) => x.texto)) ? reemplazarCombos(`/carrito?p=c-${TRIO_SLUG}*1`) : null;
+    if (dec.crear && carrito) {
+      if (!guardado) guardado = carrito;
+      if (dec.capital) {
+        const crudo = tieneDireccion(texto) ? sinFrasePago(texto) : [...h20].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
+        console.log("chat: aceptó el presupuesto con dirección, se cierra al recibir (Córdoba)", cola(e.clave));
+        return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", carrito, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: "Córdoba Capital" }, crudo ? soloDireccion(crudo) : undefined);
+      }
+    }
+  }
+
   // 12/11: «Sí, dejalo listo» después de que le aceptamos pagar al recibir: se crea el pedido AL_RECIBIR en el acto.
   // Antes la IA contestaba «quedó agendado» y el pedido no existía en el panel (Carlos Taborda, Martha Penfold).
   // 15/11 (Viki, Tanti: «Los espero 🩷»; Lilian: «Saavedra 165, avisame y bajo»): después de aceptarle pagar al recibir,
@@ -1163,7 +1195,7 @@ export async function atender(e: Entrada): Promise<void> {
       ? ([...(await historialDe(e.clave, 6))].reverse().find((h) => h.de === "acopio")?.texto ?? "")
       : "";
   const confirmaAlRecibir =
-    confirmaPedido(texto) || asienteAlCierre(texto, previoCierre) || (!texto.includes("?") && (tieneDireccion(texto) || /\b(los|te|lo|las?) esper[oa]\b/i.test(texto)));
+    confirmaPedido(texto) || asienteAlCierre(texto, previoCierre) || aceptaPresupuesto(texto, previoCierre) || (!texto.includes("?") && (tieneDireccion(texto) || /\b(los|te|lo|las?) esper[oa]\b/i.test(texto)));
   if (PAGO_AL_RECIBIR && canal === "whatsapp" && guardado?.startsWith("/carrito?p=") && confirmaAlRecibir) {
     // 16/12 (Clara, AS-00310): mandó la dirección y el bot siguió preguntando «¿a nombre de quién?» y «¿te lo dejo listo?»
     // 3 veces más: entre el «lo pagás cuando te llega» y la dirección habían hablado del día, y con 12 mensajes ya no se
@@ -1852,11 +1884,14 @@ export async function pensar(c: {
   // tomado y sin salir, lo que suma va al MISMO pedido. Antes armaba un carrito aparte y el pedido quedaba igual.
   // 27/11 (seguridad): solo a un pedido sin cobrar. A uno PAGADO lo agregado saldría como pagado sin cobrarse: va el aviso.
   if (ordenId && nuevas.length && estadoOrden === "PENDIENTE_PAGO" && c.canal === "whatsapp") {
-    const sumado = await sumarAOrden(ordenId, nuevas).catch((e) => { console.error("sumar al pedido", e); return null; });
+    // 19/12 (Ana, AS-00328): si cambió la cantidad («en vez de 3, 2»), el pedido se reemplaza; si no, se suma.
+    const ultimoAcopio = [...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+    const reemplaza = respuesta.reemplazaPedido === true || esCambioDeCantidad(c.texto, ultimoAcopio);
+    const sumado = await (reemplaza ? reemplazarOrden(ordenId, nuevas) : sumarAOrden(ordenId, nuevas)).catch((e) => { console.error("sumar al pedido", e); return null; });
     if (sumado) {
       nuevas = [];
       // 9/12 (Olga): ya quedó en el pedido y los botones se sacan: el texto no puede mandarla a «tocar el botón».
-      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false, texto: respuesta.texto ? textoTrasSumar(respuesta.texto, sumado.total) : respuesta.texto };
+      respuesta = { ...respuesta, acciones: [], reemplazaPedido: false, texto: respuesta.texto ? conTotalReal(textoTrasSumar(respuesta.texto, sumado.total), sumado.total) : respuesta.texto };
     }
   } else if (ordenId && avisarCambioNoCargado(estadoOrden) && ((estadoOrden === "PAGADO" && nuevas.length) || (!nuevas.length && pideCambioDePedido(c.texto)))) {
     // Pidió cambiar el pedido y el vendedor no lo sumó con la herramienta (o el pedido ya está cobrado): que no se

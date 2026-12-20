@@ -638,6 +638,36 @@ export async function sumarAOrden(orderId: number, lineas: { tipo: "producto" | 
   return { total, agregado };
 }
 
+/**
+ * 19/12 (Ana, AS-00328): el cliente CAMBIA lo que lleva («en vez de 3 Tríos, 2»). Los productos se arman de nuevo con
+ * las líneas que quedan y el envío que ya se le cobró se mantiene. Solo a un pedido sin cobrar, como sumarAOrden.
+ */
+export async function reemplazarOrden(orderId: number, lineas: { tipo: "producto" | "combo"; id: string; cantidad: number }[]): Promise<{ total: number; agregado: string } | null> {
+  const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  if (!o || !puedeSumarAOrden(o)) return null;
+  const cfg = await leerConfig();
+  const [cot, renglones] = await Promise.all([cotizarCarrito(lineas), expandirCarrito(lineas, cfg)]);
+  if (!renglones.length || !cot.subtotal) return null;
+  const t = totales(cot.subtotal, Number(o.envioCobrado), o.medioPago, cfg, 0, true, cot.subtotalTransferible);
+  const agregado = cot.lineas.map((l) => `${l.cantidad > 1 ? `${l.cantidad} × ` : ""}${l.nombre}`).join(", ");
+  const costo = redondear2(renglones.reduce((s, r) => s + r.costoUnitario * r.cantidad, 0));
+  await prisma.$transaction([
+    prisma.orderItem.deleteMany({ where: { orderId } }),
+    prisma.order.update({
+      where: { id: orderId },
+      data: {
+        subtotal: cot.subtotal, descuento: t.descuento, total: t.total, costoProductos: costo,
+        notas: [o.notas, `Cambió por WhatsApp: ahora lleva ${agregado}`].filter(Boolean).join(" · ").slice(0, 500),
+        items: { create: renglones.map(aItemDePedido) },
+        eventos: { create: { estado: o.estado, nota: `Cambió por WhatsApp: ahora lleva ${agregado}. Total nuevo ${pesos(t.total)} (antes ${pesos(Number(o.total))})` } },
+      },
+    }),
+  ]);
+  const { avisarSantiago } = await import("./avisos");
+  await avisarSantiago(`Pedido ${numeroPedido(orderId)} cambió`, `✏️ ${numeroPedido(orderId)} (${o.nombre}): ahora lleva ${agregado}. Total nuevo ${pesos(t.total)}.`, { mail: false }).catch(() => false);
+  return { total: t.total, agregado };
+}
+
 /** El Kit Regalo que ese teléfono ya tiene pedido y sin entregar (últimos 3 días), si hay. */
 export async function kitAbierto(telefono: string): Promise<Order | null> {
   const fin = telefonoFin(telefono);
