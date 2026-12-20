@@ -234,16 +234,9 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
       return conFoto([{ tipo: "texto", texto: corte(lineas.join("\n"), 4000) }]);
     }
     if (zonaAlRecibir) {
+      // 19/12 (Santiago: «no le hacemos toda la historia de la web, simplificamos siempre»): sin botón a la web.
       lineas.push("", "Lo pagás cuando te lo llevamos, en efectivo o transferencia. Pasame calle y número y te lo dejo listo para el reparto.");
-      return conFoto([
-        {
-          tipo: "cta",
-          cuerpo: corte(lineas.join("\n"), TOPE.cuerpo),
-          texto: "Terminar mi pedido",
-          url: `${urlSitio()}${pedido.camino}`,
-          pie: "acopiosaludable.com · pago seguro",
-        },
-      ]);
+      return conFoto([{ tipo: "texto", texto: corte(lineas.join("\n"), 4000) }]);
     }
     if (pedido.envio.transferenciaConEnvio) lineas.push(`Pagando antes por transferencia: ${pedido.envio.transferenciaConEnvio}`);
     // 9/11 (Santiago): la venta se cierra EN LA WEB. Un solo botón que abre el carrito ya armado; ahí elige
@@ -252,20 +245,11 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
     void PAGO_AL_RECIBIR;
     // 22/11: el Trío tiene un solo precio (política del 21/11): el «8% menos» solo si el pedido de verdad lo tiene.
     const conDescuento = Boolean(pedido.conTransferencia || pedido.envio.transferenciaConEnvio);
-    lineas.push("", `Te lo dejo armado en la web: ahí elegís Mercado Pago o transferencia${conDescuento ? " (8% menos)" : ""} y queda confirmado al toque.`);
-    // 18/11: el link casi nadie lo usa («0 fueron a pagar por link» varios días) y las ventas se cierran en el chat
-    // pagando al recibir. En la zona del reparto se ofrece también cerrarlo por acá.
-    if (pedido.envio.costo === 0 || (pedido.envio.costo ?? 99999) <= 5000)
-      lineas.push("O si te resulta más fácil, pasame calle y número y lo pagás al recibir.");
-    return conFoto([
-      {
-        tipo: "cta",
-        cuerpo: corte(lineas.join("\n"), TOPE.cuerpo),
-        texto: "Terminar mi pedido",
-        url: `${urlSitio()}${pedido.camino}`,
-        pie: "acopiosaludable.com · pago seguro",
-      },
-    ]);
+    // 19/12 (Victor, Pilar: «Sí, armalo» → «Te lo dejo armado en la web…»): fuera de la zona tampoco se manda a la web.
+    // Se arma por acá: se le pasan los datos para transferir y con el comprobante se despacha. La web solo si la pide.
+    void conDescuento;
+    lineas.push("", "Si te va, decime «sí» y te paso los datos para transferir: con el comprobante lo despachamos por Vía Cargo.");
+    return conFoto([{ tipo: "texto", texto: corte(lineas.join("\n"), 4000) }]);
   }
 
   // Los combos adelante: son la oferta principal aunque la última búsqueda haya sido un producto suelto.
