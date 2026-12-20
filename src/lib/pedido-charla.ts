@@ -167,3 +167,8 @@ export function zonaQueDijoElCliente(historial: { de: "yo" | "acopio"; texto: st
   }
   return null;
 }
+
+/** 19/12: el botón «Tengo una duda» (o el texto igual), sin la duda escrita. */
+export function esTengoUnaDuda(texto: string): boolean {
+  return /^\s*tengo una duda\s*[.!]?\s*$/i.test(texto);
+}

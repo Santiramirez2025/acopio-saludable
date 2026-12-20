@@ -42,6 +42,7 @@ import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, p
 import { avisarCambioNoCargado, textoTrasSumar } from "./sumar-pedido";
 import { superaTopeIA } from "./tope-ia";
 import { ordenarYPartir, pausasDeTanda, sinFraseColgada } from "./envio-pausado";
+import { esTengoUnaDuda } from "./pedido-charla";
 import { dioPorCerrada } from "./whatsapp-recordatorio";
 import { AVISOS_WHATSAPP, avisarSantiago } from "./avisos";
 import { fotosOportunas, fotoComboSinIA } from "./galeria";
@@ -1104,6 +1105,11 @@ export async function atender(e: Entrada): Promise<void> {
 
   // «Pago aquí» con el pedido armado: se cierra al recibir, sin preguntar zona (pagar al recibir
   // es solo en Carlos Paz y alrededores). Si en el mismo mensaje viene la dirección, queda anotada.
+  // 19/12 (Santiago, 2deabril y «.»): «Tengo una duda» recibía el pedido entero y el botón de la web. Se le pregunta la duda y nada más.
+  if (canal === "whatsapp" && esTengoUnaDuda(texto)) {
+    await responder(e.clave, "Dale, contame tu duda 🙂");
+    return;
+  }
   let guardado = canal === "whatsapp" ? await pedidoGuardado(e.clave) : null;
   // El estado del kit («kit:vcp:0») no es un carrito: si llegó hasta acá, lo sigue el vendedor sin carrito.
   if (leerGuardadoKit(guardado)) guardado = null;
@@ -1172,7 +1178,11 @@ export async function atender(e: Entrada): Promise<void> {
     // el bot dijo «Listo, Silvio» y el pedido no se creó.
     const ofertaPago = [...hist].reverse().slice(0, 16).find((h) => h.de === "acopio" && hablaDeComoSePaga(h.texto))?.texto ?? previo;
     const zonaAR = cierreAlRecibirPorZona(hist, texto);
-    if ((aceptamosAlRecibir(previo) || aceptamosAlRecibir(ofertaPago)) && (!ultimoEnvio || recibeEnZonaPropia(ultimoEnvio)) && (!lugarHist || recibeEnZonaPropia(lugarHist)) && zonaAR.permite) {
+    // 19/12 (Luis Fernando, Kuka): «Sí, dejalo listo» en Córdoba Capital o Carlos Paz, sin que el bot hubiera dicho
+    // «lo pagás cuando te llega», dejaba el Trío «para sumar» y ofrecía avena: no se creaba el pedido ni se pedía la
+    // dirección. En la zona del reparto se paga al recibir siempre (política del 21/11): el «sí» arma el pedido.
+    const zonaReparto = Boolean((ultimoEnvio && recibeEnZonaPropia(ultimoEnvio)) || (lugarHist && recibeEnZonaPropia(lugarHist)));
+    if ((aceptamosAlRecibir(previo) || aceptamosAlRecibir(ofertaPago) || (zonaReparto && confirmaPedido(texto))) && (!ultimoEnvio || recibeEnZonaPropia(ultimoEnvio)) && (!lugarHist || recibeEnZonaPropia(lugarHist)) && zonaAR.permite) {
       const crudoAR = [...hist].reverse().find((h) => h.de === "yo" && tieneDireccion(h.texto))?.texto;
       const direccion = crudoAR ? soloDireccion(crudoAR) : undefined;
       console.log("chat: confirma el pedido al recibir, se cierra", cola(e.clave));

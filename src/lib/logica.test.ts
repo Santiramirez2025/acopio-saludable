@@ -716,22 +716,22 @@ test("whatsapp: productos van en lista para tocar, pedido con botón a la web, s
   assert.deepEqual((sinZona[0] as { botones: { id: string }[] }).botones.map((b) => b.id), ["zona|Carlos Paz", "zona|Córdoba Capital", "op|Otra ciudad"]);
   assert.match((sinZona[0] as { cuerpo: string }).cuerpo, /barrio o ciudad/);
   const pedido = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-despensa*1", renglones: ["Despensa — $ 35.268"], total: "$ 35.268", conTransferencia: "$ 32.447", falta: null, envio: { lugar: "Córdoba Capital", costo: 15000, detalle: "x", propia: true, totalConEnvio: "$ 50.268", transferenciaConEnvio: "$ 47.447" } });
-  // 9/11: la venta se cierra en la web. Con el envío cotizado va un solo botón que abre el carrito armado.
-  // 18/12: Córdoba Capital (entrega propia con cargo) paga al recibir: sin «pagando antes» ni «elegís Mercado Pago».
-  assert.equal(pedido[0].tipo, "cta");
-  const cta = pedido[0] as Extract<(typeof pedido)[number], { tipo: "cta" }>;
-  assert.equal(cta.texto, "Terminar mi pedido");
-  assert.match(cta.url, /\/carrito\?p=c-despensa\*1$/);
-  assert.match(cta.cuerpo, /Envío: \$\s15\.000\nTotal con envío: \$ 50\.268/);
-  assert.doesNotMatch(cta.cuerpo, /Pagando antes por transferencia|Mercado Pago o transferencia/);
+  // 19/12 (Santiago: «simplificamos siempre»): con el envío cotizado ya no va el botón a la web; en la zona del reparto
+  // se pide calle y número y se paga al recibir.
+  assert.equal(pedido[0].tipo, "texto");
+  const cuerpo = (pedido[0] as { texto: string }).texto;
+  assert.match(cuerpo, /Envío: \$\s15\.000\nTotal con envío: \$ 50\.268/);
+  assert.doesNotMatch(cuerpo, /Pagando antes por transferencia|Mercado Pago o transferencia|acopiosaludable\.com/);
+  assert.match(cuerpo, /Pasame calle y número/);
   const cp = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-despensa*1", renglones: ["Despensa — $ 35.268"], total: "$ 35.268", conTransferencia: "$ 32.447", falta: null, envio: { lugar: "Carlos Paz", costo: 0, detalle: "x", propia: true, alRecibir: true, totalConEnvio: "$ 35.268", transferenciaConEnvio: "$ 32.447" } });
-  // Tampoco en Carlos Paz hay pago al recibir ni botones de pago en el chat: mismo botón a la web.
-  assert.equal(cp[0].tipo, "cta");
-  assert.doesNotMatch(JSON.stringify(cp), /Pago al recibir|pagar\|/);
-  // 25/11 (Ricardo): en la zona del reparto no se empuja a pagar antes ni se muestra el «8% menos».
-  const cpCuerpo = (cp[0] as { cuerpo: string }).cuerpo;
+  assert.equal(cp[0].tipo, "texto");
+  const cpCuerpo = (cp[0] as { texto: string }).texto;
   assert.doesNotMatch(cpCuerpo, /Pagando antes|8% menos|antes de las 15/);
   assert.match(cpCuerpo, /Lo pagás cuando te lo llevamos/);
+  // Fuera de la zona (Vía Cargo): tampoco web. Se ofrecen los datos para transferir.
+  const via = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío — $ 24.000"], total: "$ 24.000", conTransferencia: null, falta: null, envio: { lugar: "Pilar", costo: 0, detalle: "Vía Cargo", totalConEnvio: "$ 24.000" } });
+  assert.ok(via.every((x) => x.tipo !== "cta"));
+  assert.match(JSON.stringify(via), /datos para transferir/);
 
   const corto = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=1*1", renglones: ["Algo — $ 5.000"], total: "$ 5.000", conTransferencia: null, falta: "$ 30.000" });
   assert.equal(corto[0].tipo, "texto");
