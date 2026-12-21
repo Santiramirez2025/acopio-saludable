@@ -848,7 +848,10 @@ export async function listaConPrecios(lista: string[]): Promise<{ texto: string;
   let total = 0;
   let encontrados = 0;
   const renglones = await Promise.all(
-    lista.map(async (pedido) => {
+    lista.map(async (original) => {
+      // 21/12 (Silvia Amado): «frutos secos» se cotizó como «Gelatina frutos tropicales light». En una lista,
+      // «frutos secos» o «mix» a secas es el mix de la casa (el del Trío).
+      const pedido = /^\s*(los\s+|un\s+)?(frutos?\s+secos?|mix(\s+de\s+frutos?\s+secos?)?)\s*$/i.test(original) ? "mix clásico con cajú y girasol" : original;
       const pedidas = claves(pedido);
       // Tiene que coincidir lo principal («harina», «cacao»…) y lo que lo distingue («coco» en harina de coco);
       // los adjetivos sueltos («pasas», «amargo») no hacen falta. Entre los que sirven, primero el de 1 kg.
@@ -867,7 +870,7 @@ export async function listaConPrecios(lista: string[]): Promise<{ texto: string;
         if (candidatos.length) break;
       }
       const p = candidatos.find((x) => /\b1\s?kg\b|1000\s?g/i.test(x.presentacion)) ?? candidatos[0];
-      const nombre = pedido.charAt(0).toUpperCase() + pedido.slice(1);
+      const nombre = original.charAt(0).toUpperCase() + original.slice(1);
       if (!p) return `• ${nombre} — no lo tenemos`;
       // 18/12 (revisión): lo que hoy falta (stock-dia.ts: pasas rubias, fruta mixta) no se cotiza.
       if (nombreFaltaHoy(p.producto)) return `• ${nombre} — hoy no lo tenemos`;
