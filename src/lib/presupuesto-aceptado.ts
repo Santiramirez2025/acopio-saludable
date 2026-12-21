@@ -13,6 +13,8 @@ export function aceptaPresupuesto(texto: string, previoAcopio: string): boolean 
   if (confirmaPedido(texto) || asienteAlCierre(texto, previoAcopio)) return true;
   const t = limpio(texto);
   if (/\b(los|te|lo|las?) esper[oa]\b/.test(t)) return true;
+  // 20/12 (Paula): «Mándame lo porfavor», «traémelo», «lo quiero», «traeme la oferta» también son un sí.
+  if (/\b(manda ?me ?l[oa]s?|mandal[oa]s?|tra[ei] ?me ?l[oa]s?|trael[oa]s?|envia ?me ?l[oa]s?|envial[oa]s?|l[oa]s? quiero|traeme la oferta)\b/.test(t) && !/\b(no|todavia|despues|mas tarde)\b/.test(t)) return true;
   // «Listo», «perfecto», «genial, gracias», «dale, buenas noches»: sí, si lo último nuestro fue la pregunta de cierre.
   const cierre = /\b(te (lo|la|los|las) dejo listos?|lo dejamos listo|lo dejo listo|lo confirmamos|te lo llevamos)\b[^.?]*\?/.test(limpio(previoAcopio));
   return cierre && /^(listo|perfecto|genial|joya|de una|dale|si|ok|okey|bueno|buenisimo)\b/.test(t.trim()) && !/\b(pero|aunque|no se|despues|mas tarde|lo pienso|te aviso)\b/.test(t);
