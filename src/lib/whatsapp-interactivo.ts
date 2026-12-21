@@ -180,7 +180,9 @@ export function planWhatsapp(r: Respuesta, pedido: PedidoArmado | null): Salient
 
   if (pedido) {
     // 11/12 (Kiki, Malagueño): sin dátiles, el resumen decía «Trío · mix con cajú, dátiles y pasas». Nombre de hoy, como en la imagen.
-    const lineas = [texto, "", ...pedido.renglones.map((l) => `• ${renglonDeHoy(l)}`), `Total: ${pedido.total}`];
+    // 21/12 (Pecas, Córdoba): sin el envío cotizado el resumen decía «Total: $ 24.000» y en la puerta son $34.900.
+    // Sin envío, el total dice que falta sumarlo: el precio del chat tiene que ser el de la puerta.
+    const lineas = [texto, "", ...pedido.renglones.map((l) => `• ${renglonDeHoy(l)}`), `Total: ${pedido.total}${pedido.envio ? "" : " + envío"}`];
     if (pedido.conTransferencia) lineas.push(`Pagando antes por transferencia: ${pedido.conTransferencia}`);
     if (pedido.falta) {
       lineas.push(`Te faltan ${pedido.falta} para la compra mínima.`);
