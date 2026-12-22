@@ -75,6 +75,7 @@ import { aplicarComprobante, leerComprobante, type ResultadoComprobante } from "
 import { nombraLoNegado, niegaProducto, notaDeCambios } from "./negacion";
 import { pedidoIncompleto, totalDicho } from "./total-coherente";
 import { medioDeCierre, textoDescuentoTransferencia } from "./cobro";
+import { anuncioDatiles5kg, instruccionDatiles5kg } from "./datiles-5kg";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
@@ -1584,12 +1585,13 @@ export async function pensar(c: {
   const pideMixes = anuncioDeMixes(textoAnuncio) || pideTrioDeMixes(c.texto) || c.historial.slice(-6).some((h) => pideTrioDeMixes(h.texto));
   const mixes = pideMixes ? await estadoTrioMixes().catch(() => null) : null;
   const mixesSeVende = mixes ? trioMixesSeVende(mixes.estado) : false;
-  const combo = mixes && mixesSeVende ? mixes.combo : textoAnuncio && !anuncioDeMixes(textoAnuncio) ? await comboDelAnuncio(textoAnuncio) : null;
-  const agotado = textoAnuncio && !combo && !pideMixes ? await comboDelAnuncioAgotado(textoAnuncio).catch(() => null) : null;
+  const datiles5 = anuncioDatiles5kg(textoAnuncio);
+  const combo = mixes && mixesSeVende ? mixes.combo : textoAnuncio && !anuncioDeMixes(textoAnuncio) && !datiles5 ? await comboDelAnuncio(textoAnuncio) : null;
+  const agotado = textoAnuncio && !combo && !pideMixes && !datiles5 ? await comboDelAnuncioAgotado(textoAnuncio).catch(() => null) : null;
   // 6/12 (calidad: GASPAR «En cordoba» recibió el Kit; Graciela «De dónde son» recibió «Así llega tu pedido»): los
   // anuncios «3 kilos por $24.000» no nombran el combo, comboDelAnuncio no lo encontraba y ni el vendedor ni la foto
   // sabían que era el Trío. Ahora ese anuncio es el Trío para las instrucciones y para la foto de la primera respuesta.
-  const trioDelAnuncio = !combo && !agotado && ((textoAnuncio && anuncioDelTrio(textoAnuncio)) || (pideMixes && !mixesSeVende))
+  const trioDelAnuncio = !combo && !agotado && !datiles5 && ((textoAnuncio && anuncioDelTrio(textoAnuncio)) || (pideMixes && !mixesSeVende))
     ? ((await combosTienda({ slug: TRIO_SLUG, tipo: "COMBO" }).catch(() => [])).find((d) => d.disponible) ?? null)
     : null;
   const cordoba351 = !!c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo") && !zonaDeLugar(c.texto, null);
@@ -1600,7 +1602,9 @@ export async function pensar(c: {
     ? `<anuncio>Tocó un anuncio que decía: ${textoAnuncio}.${mixesTxt} Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio.</anuncio>\n\n`
     : textoAnuncio
     ? `<anuncio>Tocó un anuncio que decía: ${textoAnuncio}.${
-        combo
+        datiles5
+          ? instruccionDatiles5kg(!!c.telefono?.startsWith("549351") && !c.historial.some((h) => h.de === "yo") && !zonaDeLugar(c.texto, null))
+          : combo
           ? ` Es el combo slug ${combo.slug} «${combo.nombre}», hoy a ${pesos(Math.round(combo.precio))} (lista ${pesos(Math.round(combo.precioLista))}), trae: ${combo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}.`
           : agotado
             ? ` El combo del anuncio («${agotado.agotado.nombre}») HOY NO HAY. No le preguntes para qué lo buscaba: en ESE MISMO mensaje decí en media frase que ese hoy no está y ofrecé el combo slug ${agotado.reemplazo.slug} «${agotado.reemplazo.nombre}», lo más parecido que hay hoy, a ${pesos(Math.round(agotado.reemplazo.precio))}, que trae: ${agotado.reemplazo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}. Cerrá ofreciendo dejárselo listo. No prometas cuándo vuelve el otro.`
@@ -1778,7 +1782,7 @@ export async function pensar(c: {
       }
     }
     // El Trío (o el combo del anuncio) con precio y link, sin esperar a nadie (14/11). La charla igual pasa a Santiago.
-    if (!c.negocio && (combo || nombraElTrio(c.texto) || anuncioDelTrio(textoAnuncio))) {
+    if (!c.negocio && !anuncioDatiles5kg(textoAnuncio) && (combo || nombraElTrio(c.texto) || anuncioDelTrio(textoAnuncio))) {
       const elegido = combo ?? (await combosTienda({ slug: "trio-de-frutos-secos" })).find((d) => d.disponible) ?? null;
       if (elegido && !c.historial.some((h) => h.de === "acopio" && h.texto.includes(`c-${elegido.slug}*`))) {
         const cfg = await leerConfig();
