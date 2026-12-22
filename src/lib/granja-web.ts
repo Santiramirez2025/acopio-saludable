@@ -133,7 +133,8 @@ export const ALTERNATIVAS: Record<string, string[]> = {
 
 /** Cruza la web con nuestro catálogo de La Granja. Con aplicar, pausa y reactiva. */
 /** Productos que son el gancho de un anuncio: la falta en el proveedor avisa, pero no los saca de la venta. */
-export const NO_PAUSAR_SOLO = new Set(["LG-DATIL"]);
+// 22/12: la bolsa de 5 kg es el gancho de la campaña «dátiles 5 kg» (Santiago tiene 500 kg en el depósito).
+export const NO_PAUSAR_SOLO = new Set(["LG-DATIL", "LG-DATIL-5KG"]);
 
 export async function cruzarConWebGranja(aplicar: boolean): Promise<ResultadoGranjaWeb> {
   const { prisma } = await import("./prisma");
