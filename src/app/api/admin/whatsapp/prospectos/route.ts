@@ -12,6 +12,7 @@ import { esAdmin, esSesionAdmin } from "@/lib/admin-acceso";
 import { NextResponse } from "next/server";
 import { crearPlantillaAviso } from "@/lib/avisos";
 import { crearPlantillaComprobante } from "@/lib/comprobante-envio";
+import { crearPlantillaSinStock, enviarSinStock, textoSinStock } from "@/lib/sin-stock";
 import { avisarReparto, crearPlantillaReparto, crearPlantillaRepartoHoy } from "@/lib/aviso-reparto";
 import { crearPlantillaSeguimiento, plantillaSeguimiento } from "@/lib/seguimiento";
 import { registrarSalida } from "@/lib/whatsapp-memoria";
@@ -124,6 +125,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...r, salteados: plan.salteados });
   }
   if (cuerpo.accion === "plantilla-comprobante") return NextResponse.json(await crearPlantillaComprobante());
+  // 19/12: falta un producto y el pedido pasa de día. Lista [{ telefono, nombre, pedido, dia, falta }]; respeta baja y bloqueo.
+  if (cuerpo.accion === "plantilla-sin-stock") return NextResponse.json(await crearPlantillaSinStock());
+  if (cuerpo.accion === "sin-stock") {
+    const tels = telefonosDeLista(cuerpo.lista);
+    const filas = tels.length
+      ? await prisma.$queryRaw<{ telefono: string }[]>`SELECT "telefono" FROM "WhatsappConversacion" WHERE "baja" = true AND "telefono" = ANY(${tels})`
+      : [];
+    const plan = planReprogramar(cuerpo.lista, new Set(filas.map((f: { telefono: string }) => f.telefono)));
+    const faltaDe = new Map((Array.isArray(cuerpo.lista) ? cuerpo.lista : []).map((it) => [String((it as Record<string, unknown>)?.pedido ?? ""), String((it as Record<string, unknown>)?.falta ?? "").trim().slice(0, 40)]));
+    const r: Record<string, unknown> = {};
+    for (const o of plan.enviar) {
+      const falta = faltaDe.get(o.pedido) || "un producto";
+      const env = await enviarSinStock(o.telefono, o.nombre, o.pedido, falta, o.dia);
+      if (env.ok) await registrarSalida(o.telefono, "persona", textoSinStock(o.nombre, o.pedido, falta, o.dia)).catch(() => undefined);
+      r[o.pedido || o.telefono.slice(-4)] = env.ok ? true : env.error;
+    }
+    for (const k of Object.keys(plan.salteados)) r[k] = false;
+    return NextResponse.json({ ...r, salteados: plan.salteados });
+  }
 
   if (cuerpo.accion === "borrar") {
     const nombres = Array.isArray((cuerpo as { nombres?: unknown }).nombres) ? ((cuerpo as { nombres: unknown[] }).nombres).slice(0, 10).map(String) : [];
