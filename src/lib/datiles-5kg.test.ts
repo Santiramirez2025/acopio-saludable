@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { anuncioDatiles5kg, instruccionDatiles5kg, DATILES_5KG } from "./datiles-5kg";
 import { anuncioDelTrio } from "./whatsapp-interactivo";
 import { precioDe, PRODUCTOS_PROVEEDORES } from "./catalogo-proveedores";
+import { precioVenta } from "./precios";
 import { NO_PAUSAR_SOLO } from "./granja-web";
 
 test("el anuncio de dátiles 5 kg se reconoce y no es el Trío", () => {
@@ -16,7 +17,8 @@ test("el anuncio de dátiles 5 kg se reconoce y no es el Trío", () => {
 
 test("precio de la bolsa de 5 kg alineado con el anuncio y no se pausa sola", () => {
   const p = PRODUCTOS_PROVEEDORES.find((x) => x.codigo === "LG-DATIL-5KG")!;
-  assert.equal(precioDe(p), DATILES_5KG.precio);
+  assert.equal(precioDe(p), 43_800);
+  for (const r of [8, 8.5, 9]) assert.equal(precioVenta(precioDe(p), r), DATILES_5KG.precio);
   assert.equal(DATILES_5KG.precio, 47_500);
   assert.ok(NO_PAUSAR_SOLO.has("LG-DATIL-5KG"));
 });
