@@ -19,7 +19,7 @@ const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "
 
 /** Días sin reparto además de los domingos (AAAA-MM-DD, hora de Argentina). 23/11/2026: feriado, el proveedor no abrió
  *  y Santiago pasó los 21 pedidos al martes. */
-export const SIN_REPARTO = new Set<string>(["2026-11-23"]);
+export const SIN_REPARTO = new Set<string>(["2026-11-23", "2026-12-24", "2026-12-25"]); // 23/12: Santiago corta la venta por Navidad
 
 function hayReparto(ahoraMs: number, salto: number): boolean {
   const d = new Date(ahoraMs - AR_MS + salto * 86_400_000);
