@@ -627,6 +627,9 @@ export function tieneDireccion(texto: string): boolean {
   // 10/12 (AS-00263, «Soy de Barrio San Roque»): el barrio solo, sin calle ni número, es la respuesta a «¿de qué barrio
   // sos?», no un domicilio. Contaba como dirección, cerró el pedido «Va a Soy de Barrio San Roque… sale hoy» sin calle y
   // con la zona equivocada (hay Barrio San Roque en Córdoba Capital). Con barrio y sin número, primero se pide calle y número.
+  // 23/12 (Mariela, AS-00379): «Aa dale de 10» se tomó como domicilio («dale de 10» = palabra + número) y el pedido
+  // quedó sin dirección; el cadete no llegó. Sacando muletillas y acuses, si no queda una palabra de calle, no es domicilio.
+  if (!/\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso)\b/.test(t) && !t.replace(/\b(a+|ah+|aa+h*|dale|de|del|la|el|si|ok|okey|bueno|listo|joya|perfecto|genial|gracias|porfa|por favor|entonces|igual|ya|y|o|para|las?|los?|hs?|horas?)\b/g, " ").replace(/\d+/g, " ").replace(/[^a-zñ]+/g, " ").trim().split(" ").some((w) => w.length >= 3)) return false;
   if (/\b(barrio|b°)\b/.test(t) && !/\d/.test(t) && !/\b(calle|avenida|av\.|pasaje|esquina|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t)) return false;
   return /\b(calle|avenida|av\.|pasaje|esquina|barrio|b°|manzana|lote|depto|departamento|piso|casa (blanca|azul|verde|amarilla|roja|gris|de|con))\b/.test(t) || /\b(?!quiero|querria|quisiera|necesito|pido|llevo|dame|mandame|sumame|agregame|son|sale|cuesta|precio|total|hasta|cada|minimo|compra)[a-z]{3,}(?: [a-z]{2,})? \d{1,5}\b(?!\.\d{3}\b| ?(kg|kilos?|k\b|gr|gramos|g\b|unid|unidades|u\b|pesos|\$|%|x\b|cajas?|bolsas?|paquetes?|recetas?|productos?|meses|dias|personas|(?:de )?(?:pasas|mix|datiles|nuez|nueces|almendras|mani|granola|avena|caju|castanas|pistachos|higos|semillas|trios?|combos?|kits?)\b))/.test(t);
 }

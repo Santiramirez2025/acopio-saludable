@@ -20,7 +20,7 @@ export const CORTE_MISMO_DIA_CORDOBA = 12;
  * ese viaje al lunes 7 y al viernes 11, pero el bot siguió prometiendo «mañana martes 8/12» a cada lead de Capital
  * (Ana María, Isabel, Patricia, Adberto, Segundo, Graciela AS-00230: 7/12). El próximo viaje salta estas fechas.
  */
-export const SIN_VIAJE_CORDOBA = new Set<string>(["2026-12-08"]);
+export const SIN_VIAJE_CORDOBA = new Set<string>(["2026-12-08", "2026-12-24", "2026-12-25"]);
 
 /**
  * Días EXTRA con viaje a Córdoba (AAAA-MM-DD). 8/12 20:39 (Santiago, campaña nueva en Córdoba): «todo lo que entre esta

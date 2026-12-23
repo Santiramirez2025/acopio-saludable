@@ -332,3 +332,9 @@ export function preguntaDeCierre(o: { sabeLugar: boolean; yaDioDireccion: boolea
 export function yaPideElDato(respuesta: string): boolean {
   return /\b(decime|dec[ií]me|contame|cont[aá]me|pasame|p[aá]same|escribime|me dec[ií]s|me cont[aá]s|me pas[aá]s)\b[^.?!\n]{0,40}\b(ciudad|barrio|localidad|zona|calle|direcci[oó]n|de d[oó]nde)\b/i.test(respuesta);
 }
+
+/** ¿Ya le mandamos un mensaje con esta frase? (lo nuestro del historial reciente). Puro. */
+export function yaLeDijimos(historial: { de: string; texto: string }[], frase: string): boolean {
+  return historial.slice(-12).some((h) => h.de === "acopio" && h.texto.includes(frase));
+}
+

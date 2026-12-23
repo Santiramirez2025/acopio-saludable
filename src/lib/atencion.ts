@@ -78,7 +78,7 @@ import { medioDeCierre, textoDescuentoTransferencia } from "./cobro";
 import { anuncioDatiles5kg, instruccionDatiles5kg } from "./datiles-5kg";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre } from "./atencion-reglas";
+import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre, yaLeDijimos } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
@@ -155,6 +155,15 @@ async function responder(clave: string, texto0: string): Promise<boolean> {
 export const responderTexto = responder;
 
 /** Manda una tanda de mensajes de WhatsApp en orden y deja cada uno en el panel. */
+// 23/12 (Mariela): dos mensajes del cliente casi juntos armaron dos respuestas iguales al mismo tiempo. Un texto igual al
+// último que mandamos (en la última hora) no sale de nuevo; el candado evita la carrera dentro de la misma instancia.
+const enviandoA = new Map<string, Set<string>>();
+async function yaSeMando(clave: string, texto: string): Promise<boolean> {
+  if (texto.trim().length < 15) return false;
+  const filas = await prisma.$queryRaw<{ texto: string }[]>`SELECT "texto" FROM "WhatsappMensaje" WHERE "telefono" = ${clave} AND "de" IN ('bot','persona') AND "fecha" > now() - interval '1 hour' ORDER BY "fecha" DESC LIMIT 3`.catch(() => []);
+  return filas.some((f: { texto: string }) => f.texto.trim() === texto.trim());
+}
+
 export async function responderWhatsapp(clave: string, salientes0: Saliente[]): Promise<void> {
   const salientes = ordenarYPartir(salientes0.map(limpiarSaliente));
   const pausas = pausasDeTanda(salientes);
@@ -165,7 +174,14 @@ export async function responderWhatsapp(clave: string, salientes0: Saliente[]): 
       if (id && canalDe(clave) === "whatsapp") await mostrarEscribiendo(id).catch(() => false);
       await new Promise((r) => setTimeout(r, pausas[i]));
     }
-    const enviado = await enviarSaliente(clave, m);
+    const tx = textoParaPanel(m);
+    const enCurso = enviandoA.get(clave) ?? new Set<string>();
+    if (enCurso.has(tx) || (await yaSeMando(clave, tx))) {
+      console.log("chat: no se repite un mensaje igual", { de: cola(clave) });
+      continue;
+    }
+    enCurso.add(tx); enviandoA.set(clave, enCurso);
+    const enviado = await enviarSaliente(clave, m).finally(() => setTimeout(() => enCurso.delete(tx), 60_000));
     console.log("chat: envío", { canal: "whatsapp", tipo: m.tipo, de: cola(clave), enviado });
     if (enviado) await registrarSalida(clave, "bot", textoParaPanel(m));
   }
@@ -1499,6 +1515,12 @@ export async function pensar(c: {
   // Texto corto y fijo: sin fotos, sin videos, sin prometer día; avisa a Santiago en el panel.
   if (!c.toque && c.canal === "whatsapp" && esReclamoParaPersona([...rafaga, c.texto].join(" \n "))) {
     const texto = textoReclamoPersona(primerNombre(c.nombre));
+    // 23/12 (Mariela, AS-00379): «Ya lo estoy viendo con el equipo» salió dos veces seguidas y se enojó («Ya 3 vez me
+    // mandas lo mismo»). Si ya se lo dijimos en las últimas horas, no se repite: queda para una persona y se avisa.
+    if (yaLeDijimos(c.historial, "Ya lo estoy viendo con el equipo")) {
+      await avisarSantiago("URGENTE: cliente reclama otra vez", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a reclamar: «${c.texto.slice(0, 160)}». El bot ya le pidió disculpas: escribile vos.`).catch(() => null);
+      return { salientes: [], respuesta: { texto: "" }, derivar: true, conIA: false, reclamo: true };
+    }
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
   }
   // 15/12 (Santiago, por Elvira: «quiero hablar con alguien del equipo porque no te entiendo»; Ernesto: «No te
@@ -1522,6 +1544,12 @@ export async function pensar(c: {
   }
   if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
     const pn = primerNombre(c.nombre);
+    // 23/12 (Mariela, AS-00379): le salió tres veces «Ya le aviso al cadete» en dos horas y nadie le escribió. La segunda
+    // vez no se repite la promesa: pasa a una persona con aviso urgente.
+    if (yaLeDijimos(c.historial, "Ya le aviso al cadete")) {
+      await avisarSantiago("URGENTE: cliente sigue esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a escribir: «${c.texto.slice(0, 160)}». Ya le dijimos que le avisábamos al cadete: escribile vos ahora.`).catch(() => null);
+      return { salientes: [], respuesta: { texto: "" }, derivar: true, conIA: false };
+    }
     const texto = `¡Perdón por la espera${pn ? `, ${pn}` : ""}! Ya le aviso al cadete y te escribimos enseguida por acá 🙏`;
     await avisarSantiago("Cliente esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) escribió: «${c.texto.slice(0, 160)}». Escribile o avisale cuánto falta.`).catch(() => null);
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
