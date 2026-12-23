@@ -104,6 +104,11 @@ export async function POST(req: Request) {
     await prisma.$executeRaw`UPDATE "WhatsappConversacion" SET "baja" = true, "estado" = 'persona', "noLeidos" = 0 WHERE "telefono" = ${telefono}`;
     return NextResponse.json({ ok: true, bloqueado: telefono });
   }
+  // 22/12 (Santiago): poder deshacer un bloqueo. Vuelve a quedar en manos de una persona (el bot no le escribe solo).
+  if (cuerpo.accion === "desbloquear") {
+    await prisma.$executeRaw`UPDATE "WhatsappConversacion" SET "baja" = false, "estado" = 'persona' WHERE "telefono" = ${telefono}`;
+    return NextResponse.json({ ok: true, desbloqueado: telefono });
+  }
   {
     const b = await prisma.$queryRaw<{ n: number }[]>`SELECT 1 AS n FROM "WhatsappConversacion" WHERE "telefono" = ${telefono} AND "baja" = true AND "prospecto" IS NULL`;
     if (b.length && cuerpo.accion !== "leida") return NextResponse.json({ error: "Cliente bloqueado: no se le escribe" }, { status: 409 });
