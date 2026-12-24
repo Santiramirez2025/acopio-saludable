@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    # Intel: las de Apple Silicon a veces no tienen lugar (24/12: la prueba esperó 15 minutos y se canceló).
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
