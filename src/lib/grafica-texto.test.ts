@@ -8,7 +8,7 @@ test("sin dátiles, el Trío se ofrece con granola y no nombra los dátiles como
   const t = textoTrioGrafica("Ana", { tipo: "propia" }, REEMPLAZO);
   assert.match(t, /granola/);
   assert.doesNotMatch(t, /1 de dátiles/);
-  assert.match(t, /\$24\.000/);
+  assert.match(t, /\$29\.900/);
 });
 
 test("con dátiles, vuelve el texto de siempre", () => {
@@ -63,8 +63,8 @@ test("8/12: quien vino del anuncio del Kit no vuelve a recibir el Kit: va el Tr�
 });
 
 test("8/12: el resto se reparte por el último dígito del teléfono (par Trío, impar promo)", () => {
-  assert.equal(brazoGrafica("5493541519630", "$24.000 = 3 kilos", KIT), "trio");
-  assert.equal(brazoGrafica("5493541519631", "3 kilos por $24.000", KIT), "promo");
+  assert.equal(brazoGrafica("5493541519630", "$29.900 = 3 kilos", KIT), "trio");
+  assert.equal(brazoGrafica("5493541519631", "3 kilos por $29.900", KIT), "promo");
   assert.equal(brazoGrafica("5493541519638", null, KIT), "trio");
   assert.equal(brazoGrafica("5493541519637", null, KIT), "promo");
 });

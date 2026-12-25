@@ -49,7 +49,7 @@ test("kit: las cuentas no pierden plata", () => {
   const vcp = cuentasKitChat({ zona: "vcp", caja: false });
   assert.deepEqual([vcp.subtotal, vcp.envio, vcp.total], [99000, 5000, 104000]);
   const cba = cuentasKitChat({ zona: "cba", caja: true });
-  assert.deepEqual([cba.subtotal, cba.envio, cba.total], [104000, 10900, 114900]);
+  assert.deepEqual([cba.subtotal, cba.envio, cba.total], [104000, 5000, 109000]);
   assert.ok(vcp.costo > 65000 && vcp.costo < 80000, String(vcp.costo));
   assert.ok(vcp.subtotal - vcp.costo > 20000);
   assert.ok(cba.costo - vcp.costo < 5000); // la caja deja margen
@@ -95,7 +95,7 @@ test("kit: el presupuesto dice el total y el día; nunca un nombre propio ni pro
   assert.match(b.cuerpo, /mañana viernes 4\/12 desde las 16/);
   const todo = [...planPresentaKit(null), ...planPresupuestoKit("cba"), ...planTraeKit(null), ...planOtraCiudadKit()].map((s) => JSON.stringify(s)).join(" ") + textoPideDireccionKit({ zona: "cba", caja: true }) + notasKit({ zona: "vcp", caja: false });
   assert.ok(!/santiago|granja|marcilli|nico\b/i.test(todo));
-  assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /114\.900/);
+  assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /109\.000/);
 });
 
 test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () => {
@@ -111,7 +111,7 @@ test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () 
   assert.match(b.cuerpo, /Envío a Tanti: \$\s?10\.000/);
   assert.match(b.cuerpo, /Total: \$\s?109\.000/);
   assert.equal(cuentasKitChat({ zona: "vcp", caja: false }, "Los Aromos 12, Bialet Massé").envio, 10000);
-  assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 10900);
+  assert.equal(cuentasKitChat({ zona: "cba", caja: false }, "Tanti").envio, 5000);
 });
 
 test("kit: la zona ya cotizada se lee de la charla", () => {
@@ -144,7 +144,7 @@ test("kit: el primer mensaje son dos líneas, sin dar por hecho Córdoba (revisi
   const base = cuerpo("Hola, quiero el Kit Regalo de Navidad");
   assert.equal(base.split("\n").length, 2, base);
   assert.match(base, /\$\s?99\.000 más el envío/);
-  assert.match(base, /a Córdoba Capital queda \$\s?109\.900/);
+  assert.match(base, /a Córdoba Capital queda \$\s?104\.000/);
   assert.doesNotMatch(base, /con envío a tu casa en Córdoba/);
   assert.ok(base.includes(MARCA_PRESENTACION));
   assert.ok(base.split(/\s+/).length <= 45, base);

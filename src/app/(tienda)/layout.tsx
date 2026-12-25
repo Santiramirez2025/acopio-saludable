@@ -16,7 +16,7 @@ import { politicasNegocio } from "@/lib/politicas-schema";
 
 export const dynamic = "force-dynamic";
 
-// Datos del negocio para buscadores: tienda online con base en Villa Carlos Paz, sin local a la calle.
+// Datos del negocio para buscadores: tienda online con base en Córdoba (25/12), sin local a la calle.
 // Las redes (sameAs) y el teléfono le dicen a Google que el sitio, el Instagram, el YouTube y el perfil de
 // negocio son la misma entidad: es lo que arma el panel de marca aunque el Perfil de Negocio tarde en verificarse.
 export const REDES = {
@@ -42,8 +42,8 @@ const NEGOCIO = {
   logo: `${urlSitio()}/marca/acopio-isotipo.svg`,
   image: `${urlSitio()}/img/portadas/hero.webp`,
   description: SITIO.descripcion,
-  address: { "@type": "PostalAddress", addressLocality: "Villa Carlos Paz", addressRegion: "Córdoba", addressCountry: "AR" },
-  areaServed: [{ "@type": "City", name: "Villa Carlos Paz" }, { "@type": "AdministrativeArea", name: "Valle de Punilla" }, { "@type": "Country", name: "Argentina" }],
+  address: { "@type": "PostalAddress", addressLocality: "Córdoba", addressRegion: "Córdoba", addressCountry: "AR" },
+  areaServed: [{ "@type": "City", name: "Córdoba" }, { "@type": "City", name: "Villa Carlos Paz" }, { "@type": "AdministrativeArea", name: "Valle de Punilla" }, { "@type": "Country", name: "Argentina" }],
 };
 import { Origen } from "@/components/Origen";
 
@@ -67,7 +67,7 @@ export default async function TiendaLayout({ children }: { children: React.React
           ) : (
             <>
               Compra mínima <b className="font-bold text-sol">{pesos(cfg.compraMinima)}</b> por pedido{cfg.entregaPropiaActiva && cfg.compraMinimaPropia < cfg.compraMinima ? <> · en Carlos Paz desde <b className="font-bold text-sol">{pesos(cfg.compraMinimaPropia)}</b></> : null}
-              <span className="hidden sm:inline"> · {cfg.entregaPropiaActiva ? "Entrega propia en Villa Carlos Paz · " : ""}Envíos a todo el país</span>
+              <span className="hidden sm:inline"> · {cfg.entregaPropiaActiva ? "Entrega propia en Córdoba y Carlos Paz · " : ""}Envíos a todo el país</span>
             </>
           )}
         </p>
@@ -114,7 +114,7 @@ export default async function TiendaLayout({ children }: { children: React.React
           </div>
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 px-4 py-4 text-xs">
             <p>{AVISO_SUPLEMENTOS}</p>
-            <p>Acopio Saludable es un emprendimiento de Santiago Agustín Ramírez · CUIT 20-37092832-1 · Responsable monotributo · Villa Carlos Paz, Córdoba.</p>
+            <p>Acopio Saludable es un emprendimiento de Santiago Agustín Ramírez · CUIT 20-37092832-1 · Responsable monotributo · Córdoba, Argentina.</p>
             <Link href="/cambios-y-devoluciones#arrepentimiento" className="flex min-h-[48px] items-center font-semibold text-white underline underline-offset-4">BOTÓN DE ARREPENTIMIENTO</Link>
             <DataFiscal />
           </div>

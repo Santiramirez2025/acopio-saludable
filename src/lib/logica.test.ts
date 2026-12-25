@@ -2355,7 +2355,8 @@ test("16/12 (Clara, AS-00310): pidió el viernes porque «mañana no hay nadie»
     h("acopio", "Dale, el viernes 18/12 te lo llevamos. El reparto sale desde las 16, así que te llega a la tarde y el cadete te escribe antes de llegar."),
     h("acopio", "Entendido, entonces el viernes. El reparto sale desde las 16 y el cadete te escribe antes de llegar."),
   ];
-  assert.ok(cotizamosViajeCordoba(charla));
-  assert.ok(!cotizamosViajeCordoba([h("acopio", "Son $34.900 con envío a Córdoba."), h("acopio", "En Carlos Paz el Trío sale $24.000 más $5.000 de envío, $29.000 en total.")]));
+  // 25/12: Córdoba y Carlos Paz pagan lo mismo ($34.900); el total solo ya no distingue Córdoba.
+  assert.ok(!cotizamosViajeCordoba(charla));
+  assert.ok(cotizamosViajeCordoba([h("acopio", "Envío a Córdoba Capital $5.000. Te lo llevamos el viernes.")]));
 });
 

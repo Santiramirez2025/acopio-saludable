@@ -81,7 +81,7 @@ export function instruccionTrioMixes(a: { estado: EstadoTrioMixes; cordoba351?: 
     ` Es el anuncio del TRÍO DE MIXES: combo slug ${TRIO_MIXES_SLUG}, a ${pesos(PRECIO_TRIO_MIXES)} con cualquier medio de pago. Ofrecé ESE combo, no el Trío de dátiles ni otro. ` +
     `Trae EXACTAMENTE ${TRAE_TRIO_MIXES} (no agregues ingredientes, gramos ni otros contenidos; no digas el costo). Para qué es: ${USO_TRIO_MIXES}. ` +
     `Sin promesas de salud (nada de «saludable para el corazón», «baja el colesterol», «da energía» como beneficio médico). ` +
-    `Envío: en Córdoba Capital son ${pesos(PRECIO_TRIO_MIXES + 10900)} con el envío incluido ($10.900); en cualquier otro lugar sumá SIEMPRE el envío de esa zona (cotizar_envio) y decí el total. ` +
+    `Envío: en Córdoba Capital son ${pesos(PRECIO_TRIO_MIXES + 5000)} con el envío incluido ($5.000); en cualquier otro lugar sumá SIEMPRE el envío de esa zona (cotizar_envio) y decí el total. ` +
     `COBRO (18/12): NO ofrezcas pagar al recibir ni lo nombres (ni en la presentación, ni con el precio, ni en el resumen). Al confirmar el pedido, pasá los datos para pagar por transferencia o Mercado Pago como parte natural del cierre, sin apurar ni presionar. Si el cliente pregunta o pide pagar al recibir, decí que sí sin insistir y seguí con la venta. Sin descuentos por transferencia: el precio es el mismo. Después de darle el precio, en la misma respuesta o la siguiente, ofrecé sumar algo más en el mismo envío (nuez, almendras, dátiles u otro producto que pida).` +
     (a.cordoba351 ? ` Su número es de Córdoba (351) y todavía no dijo de dónde es: decí «${pesos(PRECIO_TRIO_MIXES + 10900)} con envío a tu casa en Córdoba» y preguntá si es para Córdoba Capital.` : "")
   );
