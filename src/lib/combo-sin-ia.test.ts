@@ -6,7 +6,7 @@ const pesos = (n: number) => `$${n.toLocaleString("es-AR")}`;
 const trio = {
   slug: "trio-de-frutos-secos",
   nombre: "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)",
-  precio: 24000,
+  precio: 29900,
   items: [
     { producto: { producto: "Mix Clásico con cajú y girasol", presentacion: "x 1 kg" }, cantidad: 1 },
     { producto: { producto: "Dátiles con carozo", presentacion: "x 1 kg" }, cantidad: 1 },
@@ -23,7 +23,7 @@ test("el texto precargado del anuncio nombra el Trío", () => {
 
 test("sin IA, el Trío sale con un solo precio, link y la ciudad", () => {
   const t = textoComboSinIA({ combo: trio, conTransferencia: 22000, nombre: "Elizabeth", sinCargoDesde: 20000, sitio: "https://www.acopiosaludable.com", pesos })!;
-  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$24\.000\./);
+  assert.match(t, /^¡Hola Elizabeth! El Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$29\.900\./);
   assert.match(t, /carrito\?p=c-trio-de-frutos-secos\*1&utm_source=whatsapp/);
   assert.match(t, /¿De qué ciudad sos\? En Carlos Paz te lo llevamos sin cargo\./);
   assert.doesNotMatch(t, /perfecto|antes de pagar|Santiago/i);
@@ -49,7 +49,7 @@ test("vendedor: lo que se vio en el aviso nunca es «no lo tenemos»", async () 
 });
 
 test("sin IA, «¿qué frutos secos están en esos 3 kg?» se contesta con lo que trae el Trío (Rocío 20/11)", () => {
-  const ofrecido = [{ de: "acopio", texto: "El Trío trae…: $24.000 👉 https://x/carrito?p=c-trio-de-frutos-secos*1" }];
+  const ofrecido = [{ de: "acopio", texto: "El Trío trae…: $29.900 👉 https://x/carrito?p=c-trio-de-frutos-secos*1" }];
   assert.equal(preguntaQueTraeElCombo("¿Qué frutos secos están en esos 3 kg?", []), true);
   assert.equal(preguntaQueTraeElCombo("que trae el trio?", []), true);
   assert.equal(preguntaQueTraeElCombo("y que viene?", ofrecido), true);
@@ -58,15 +58,15 @@ test("sin IA, «¿qué frutos secos están en esos 3 kg?» se contesta con lo qu
   assert.equal(preguntaQueTraeElCombo("Hola, vi el video del Trío y lo quiero", []), false);
   const t = textoQueTraeSinIA({ combo: trio, nombre: "Rocío", pesos })!;
   // Mientras faltan los dátiles (SIN_STOCK_HOY) va la granola en su lugar.
-  assert.match(t, /^Rocío, el Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$24\.000 en total\. ¿Te lo dejamos listo\?$/);
+  assert.match(t, /^Rocío, el Trío de frutos secos trae 1 kg de mix Clásico con cajú y girasol, 1 kg de (dátiles con carozo|granola tradicional, en lugar de los dátiles esta semana) y 1 kg de pasas de uva negras sin semilla: \$29\.900 en total\. ¿Te lo dejamos listo\?$/);
   assert.doesNotMatch(t, /transferencia|perfecto|Santiago/i);
 });
 
-test("sin IA, los anuncios de 3 kilos a $24.000 son el Trío (Cris y María Claudia 5/12)", () => {
-  assert.equal(anuncioDelTrio("3 kilos por $24.000"), true);
-  assert.equal(anuncioDelTrio("$24.000 = 3 kilos"), true);
+test("sin IA, los anuncios de 3 kilos a $29.900 son el Trío (Cris y María Claudia 5/12)", () => {
+  assert.equal(anuncioDelTrio("3 kilos por $29.900"), true);
+  assert.equal(anuncioDelTrio("$29.900 = 3 kilos"), true);
   assert.equal(anuncioDelTrio("3 kilos, 3 recetas: la semana resuelta"), true);
-  assert.equal(anuncioDelTrio("Mismos $24.000, 3 kilos"), true);
+  assert.equal(anuncioDelTrio("Mismos $29.900, 3 kilos"), true);
   assert.equal(anuncioDelTrio("Kit Regalo: 10 kg + balanza · $99.000"), false);
   assert.equal(anuncioDelTrio("Regalá un negocio · Kit $99.000"), false);
   assert.equal(anuncioDelTrio("Despensa de 4 kilos a $35.268"), false);
@@ -74,17 +74,17 @@ test("sin IA, los anuncios de 3 kilos a $24.000 son el Trío (Cris y María Clau
   assert.equal(anuncioDelTrio(""), false);
 });
 
-test("8/12: sin IA el Trío sale al precio del anuncio ($24.000) aunque la web diga $30.000", () => {
+test("8/12: sin IA el Trío sale al precio del anuncio ($29.900) aunque la web diga $30.000", () => {
   const web = { ...trio, precio: 30000 };
   const t = textoComboSinIA({ combo: web, conTransferencia: null, nombre: "Silvia", sinCargoDesde: 20000, envioZona: 3000, sitio: "https://www.acopiosaludable.com", pesos })!;
-  assert.match(t, /: \$24\.000\./);
+  assert.match(t, /: \$29\.900\./);
   assert.doesNotMatch(t, /30\.000/);
   assert.match(t, /envío \$3\.000/);
   const q = textoQueTraeSinIA({ combo: web, nombre: null, pesos })!;
-  assert.match(q, /\$24\.000 en total/);
+  assert.match(q, /\$29\.900 en total/);
 });
 
-test("9/12: los anuncios nuevos del Trío sin «$24.000» también son el Trío", () => {
+test("9/12: los anuncios nuevos del Trío sin «$29.900» también son el Trío", () => {
   assert.equal(anuncioDelTrio("3 kilos para todo el mes, en la puerta de tu casa 🏠"), true);
   assert.equal(anuncioDelTrio("3 kilos a tu casa: $34.900"), true);
   assert.equal(anuncioDelTrio("Kit Regalo 10 kg + balanza · $109.900 con envío"), false);

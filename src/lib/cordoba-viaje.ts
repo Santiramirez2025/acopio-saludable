@@ -7,8 +7,24 @@
 // 8/12 (Santiago: «la campaña va 100% a Córdoba; lo que paga ahora, intentamos un poco más»): de los pedidos de Capital,
 // 11 eligieron $9.000 al recibir y 5 los $6.000 transfiriendo: manda pagar al recibir. Un solo envío, $10.900, pague
 // como pague (Trío $24.000 + $10.900 = $34.900 a la puerta; Kit $99.000 + $10.900 = $109.900).
-export const ENVIO_CORDOBA_AL_RECIBIR = 10900;
-export const ENVIO_CORDOBA_TRANSFERENCIA = 10900;
+// 25/12 (Santiago): nos mudamos a Córdoba; el envío a Capital pasa a $5.000 (el Trío sube a $29.900: $34.900 a la puerta).
+export const ENVIO_CORDOBA_AL_RECIBIR = 5000;
+export const ENVIO_CORDOBA_TRANSFERENCIA = 5000;
+
+// 25/12 (Santiago: «Gran Córdoba de 10 mil a 20 mil, manejalo»): por distancia desde Capital.
+const GRAN_CORDOBA: [RegExp, number][] = [
+  [/\b(la calera|saldan|villa allende|mendiolaza|malague[nñ]o|villa rivera indarte|el diquecito)\b/, 10000],
+  [/\b(unquillo|rio ceballos|salsipuedes|agua de oro)\b/, 15000],
+  [/\b(alta gracia|jesus maria|colonia caroya|despenaderos|anisacate)\b/, 20000],
+];
+const sinTildesCba = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** El envío desde Córdoba a ese lugar: $5.000 en Capital y Carlos Paz; Gran Córdoba, $10.000 a $20.000. Puro. */
+export function envioCordobaPara(lugar: string | null | undefined): number {
+  const t = sinTildesCba(lugar ?? "");
+  if (/\b(villa )?carlos paz\b|\bvcp\b/.test(t)) return ENVIO_CORDOBA_AL_RECIBIR;
+  return GRAN_CORDOBA.find(([re]) => re.test(t))?.[1] ?? ENVIO_CORDOBA_AL_RECIBIR;
+}
+const milesAr = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 // 10/12 23:29 (Santiago: «si tenemos más pedidos podemos viajar más seguido a Córdoba… siempre lo podemos entregar el
 // día siguiente, menos el domingo»): viaje de lunes a sábado, lo que se cierra hoy va mañana.
 export const DIAS_VIAJE_CORDOBA = "de lunes a sábado";
@@ -101,8 +117,8 @@ export function detalleEnvioCordoba(lugar: string, ahora = new Date()): string {
   const ar = new Date(ahora.getTime() - 3 * 3600_000);
   const manana = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + 1) === v.fecha.getTime();
   const hoy = Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()) === v.fecha.getTime();
-  if (hoy) return `Envío a ${lugar} $10.900. Intentamos llevártelo hoy a la tarde; si no, ${viajeTrasHoyTexto(ahora)}, y lo pagás cuando te llega.`;
-  return `Envío a ${lugar} $10.900. Te lo llevamos ${hoy ? "hoy " : manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}${hoy ? " a la tarde" : ""} y lo pagás cuando te llega.`;
+  if (hoy) return `Envío a ${lugar} $${milesAr(envioCordobaPara(lugar))}. Intentamos llevártelo hoy a la tarde; si no, ${viajeTrasHoyTexto(ahora)}, y lo pagás cuando te llega.`;
+  return `Envío a ${lugar} $${milesAr(envioCordobaPara(lugar))}. Te lo llevamos ${hoy ? "hoy " : manana ? "mañana " : "el "}${v.dia} ${v.fecha.getUTCDate()}/${v.fecha.getUTCMonth() + 1}${hoy ? " a la tarde" : ""} y lo pagás cuando te llega.`;
 }
 
 /** «va en el viaje a Córdoba del viernes 4/12»: lo que se le dice al cerrar un pedido de Capital (2/12). */

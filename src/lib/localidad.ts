@@ -2,7 +2,7 @@
 // dejar el envío en $0 si la dirección está fuera de la zona sin costo»). Puro.
 import { zonaDeLugar } from "./envio-zona";
 import { cargoVecinaPorLugar } from "./envios/vecinas";
-import { ENVIO_CORDOBA_AL_RECIBIR } from "./cordoba-viaje";
+import { envioCordobaPara } from "./cordoba-viaje";
 
 const sinT = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 // Las localidades de afuera de Córdoba Capital y de Carlos Paz que aparecen en las direcciones de los pedidos.
@@ -50,7 +50,7 @@ export function envioSegunDireccion(envio: { costo: number | null; lugar: string
   const costo = envio?.costo ?? null;
   if (z === "capital") {
     const lugar = loc ?? (envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? envio.lugar : "Córdoba Capital");
-    return { lugar, costo: Math.max(costo ?? 0, ENVIO_CORDOBA_AL_RECIBIR) };
+    return { lugar, costo: Math.max(costo ?? 0, envioCordobaPara(lugar)) };
   }
   const cargo = cargoVecinaPorLugar(loc ?? direccion);
   if (loc || cargo > 0) return { lugar: loc ?? envio?.lugar ?? "Villa Carlos Paz", costo: Math.max(costo ?? 0, cargo) };

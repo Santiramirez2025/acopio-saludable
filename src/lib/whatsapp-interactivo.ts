@@ -1054,7 +1054,7 @@ export function anuncioDelTrio(texto: string): boolean {
   // casa: $34.900» (Córdoba, con envío) no dicen $24.000: sin IA, 10 clientes recibieron «En un rato te escribimos»
   // en vez del Trío, y la IA no sabía qué era «esto» en «¿Puedo obtener más información sobre esto?».
   if (/\b3 (kilos|kg)\b/.test(t) && /(de la manana|desayuno|avena|granola)/.test(t)) return false;
-  return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|34[.,]?900|\b3 recetas\b|todo el mes|tu casa|tu puerta|la puerta)/.test(t);
+  return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|29[.,]?900|34[.,]?900|\b3 recetas\b|todo el mes|tu casa|tu puerta|la puerta)/.test(t);
 }
 
 type ItemCombo = { producto: { producto: string; presentacion: string }; cantidad: number };

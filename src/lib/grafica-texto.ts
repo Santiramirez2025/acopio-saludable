@@ -41,7 +41,7 @@ export function textoTrioGrafica(nombre: string, zona: Zona, reemplazo: string |
     ? "1 kg de mix con cajú y girasol, 1 de pasas y 1 de granola (esta semana va con granola en lugar de dátiles)"
     : "1 kg de mix con cajú y girasol, 1 de dátiles y 1 de pasas";
   const cierre = zona ? "¿Te lo anoto?" : "";
-  return `¡Hola${nombre ? ` ${nombre}` : ""}! Te escribe Nico, de Acopio 🙂 El más pedido de la semana es el Trío: ${trae}, $24.000. ${entregaSegunZona(zona)}${cierre ? ` ${cierre}` : ""}`;
+  return `¡Hola${nombre ? ` ${nombre}` : ""}! Te escribe Nico, de Acopio 🙂 El más pedido de la semana es el Trío: ${trae}, $29.900. ${entregaSegunZona(zona)}${cierre ? ` ${cierre}` : ""}`;
 }
 
 export function textoPromoGrafica(nombre: string, titulo: string, zona: Zona): string {

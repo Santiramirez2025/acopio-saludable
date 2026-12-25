@@ -9,7 +9,7 @@ import { Prosa } from "@/components/Prosa";
 import { DatosContacto } from "@/components/Contacto";
 import { Titulo } from "@/components/Tienda";
 
-export const metadata: Metadata = { title: "Envíos y entregas", description: "Entrega a domicilio en Villa Carlos Paz y sur de Punilla (sin compra mínima), Córdoba Capital, envíos por correo al resto del país, plazos y costos.", alternates: { canonical: "/envios" } };
+export const metadata: Metadata = { title: "Envíos y entregas", description: "Entrega a domicilio en Córdoba Capital y Villa Carlos Paz ($5.000), Gran Córdoba, envíos por correo al resto del país, plazos y costos.", alternates: { canonical: "/envios" } };
 
 export default async function Pagina() {
   const cfg = await leerConfig();
@@ -19,8 +19,8 @@ export default async function Pagina() {
     <div>
       <Titulo sobre="Envíos" bajada="Compramos la mercadería para cada pedido, por eso siempre hay un plazo de preparación antes de la entrega.">Envíos y entregas</Titulo>
       <Prosa>
-        <h2>Entrega propia en Carlos Paz y el sur de Punilla</h2>
-        <p>Llevamos el pedido a tu casa o a tu negocio en Villa Carlos Paz y el sur de Punilla. {textoEntregaZona(cfg)} Te lo llevamos en {cfg.plazoEntregaPropia} y coordinamos el horario por WhatsApp. Los domingos no entregamos: lo que pidas el domingo se entrega a partir del lunes.</p>
+        <h2>Entrega propia en Córdoba y Carlos Paz</h2>
+        <p>Llevamos el pedido a tu casa o a tu negocio en Córdoba Capital y en Villa Carlos Paz, con envío de $5.000. A Gran Córdoba (La Calera, Villa Allende, Unquillo, Río Ceballos, Alta Gracia y alrededores) también llegamos, con un envío de $10.000 a $20.000 según la distancia. {textoEntregaZona(cfg)} Te lo llevamos en {cfg.plazoEntregaPropia} y coordinamos el horario por WhatsApp. Los domingos no entregamos: lo que pidas el domingo se entrega a partir del lunes.</p>
         {zonaPaga && (
           <>
             <h2>{zonaPaga.nombre}, con cargo</h2>

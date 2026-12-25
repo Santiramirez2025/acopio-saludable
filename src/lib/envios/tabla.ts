@@ -71,7 +71,8 @@ export const MINIMO_ZONA_PAGA = 20000;
 /** La zona de entrega propia con cargo, lista para mostrar. null si no está configurada. */
 export function zonaPagaDe(tabla: TablaEnvios): { nombre: string; precio: number; plazo?: string } | null {
   const z = tabla.propiaPaga;
-  return z ? { nombre: z.nombre || "Córdoba capital", precio: z.precio, plazo: z.plazo } : null;
+  // 25/12 (Santiago): base en Córdoba, el envío a Capital es $5.000 (manda sobre el valor guardado en la tabla).
+  return z ? { nombre: z.nombre || "Córdoba capital", precio: 5000, plazo: z.plazo } : null;
 }
 
 export function leerTabla(json: unknown): TablaEnvios {

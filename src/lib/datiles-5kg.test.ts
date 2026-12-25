@@ -25,5 +25,5 @@ test("precio de la bolsa de 5 kg alineado con el anuncio y no se pausa sola", ()
 
 test("la instrucción da los totales a la puerta", () => {
   const t = instruccionDatiles5kg(true);
-  assert.match(t, /\$47\.500/); assert.match(t, /\$58\.400/); assert.match(t, /\$52\.500/); assert.match(t, /no el Trío/);
+  assert.match(t, /\$47\.500/); assert.match(t, /\$52\.500/); assert.match(t, /\$52\.500/); assert.match(t, /no el Trío/);
 });

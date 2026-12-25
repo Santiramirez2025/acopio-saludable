@@ -1,6 +1,6 @@
 // 22/12 (Santiago): campaña «dátiles 5 kg» a $47.500 ($9.500 el kilo). El anuncio dice «5 kilos» y «dátiles»:
 // quien entra por ahí quiere la bolsa de 5 kg, no el Trío.
-export const DATILES_5KG = { codigo: "LG-DATIL-5KG", precio: 47_500, porKilo: 9_500, envioCordoba: 10_900, envioCarlosPaz: 5_000 } as const;
+export const DATILES_5KG = { codigo: "LG-DATIL-5KG", precio: 47_500, porKilo: 9_500, envioCordoba: 5_000, envioCarlosPaz: 5_000 } as const;
 
 const plano = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

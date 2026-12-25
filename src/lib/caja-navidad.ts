@@ -129,7 +129,7 @@ export function agruparTrio(items: ItemCaja[]): ItemCaja[] {
   const del = ES_TRIO.map((r) => items.find((i) => r.test(i.nombre)));
   if (del.some((x) => !x)) return items;
   const trio = del as ItemCaja[];
-  const junto: ItemCaja = { codigo: "trio-de-frutos-secos", nombre: "Trío: mix con cajú, dátiles y pasas (3 kg)", precio: PRECIO_CHAT["trio-de-frutos-secos"] ?? 24000, costo: trio.reduce((a, i) => a + i.costo, 0) };
+  const junto: ItemCaja = { codigo: "trio-de-frutos-secos", nombre: "Trío: mix con cajú, dátiles y pasas (3 kg)", precio: PRECIO_CHAT["trio-de-frutos-secos"] ?? 29900, costo: trio.reduce((a, i) => a + i.costo, 0) };
   return [junto, ...items.filter((i) => !trio.includes(i))];
 }
 

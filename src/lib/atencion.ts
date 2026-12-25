@@ -9,7 +9,7 @@ import { diaElegidoKit, planGuiaReventaKit, preguntaReventaKit } from "./kit-cha
 import { notaSaldoPendiente } from "./saldos-pendientes";
 import { direccionParaMostrar } from "./direccion-mostrar";
 import { imagenRecibo } from "./presupuesto-firma";
-import { barrioPagoAntes, detalleEnvioCordoba, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordobaPedido, respaldoViajeCordoba } from "./cordoba-viaje";
+import { barrioPagoAntes, detalleEnvioCordoba, envioCordobaPara, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, textoViajeCordobaPedido, respaldoViajeCordoba } from "./cordoba-viaje";
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
@@ -1174,7 +1174,7 @@ export async function atender(e: Entrada): Promise<void> {
     const capitalPR = esCapital(ultimoEnvio) || (!ultimoEnvio && (esCapital(lugarCharla) || (!lugarCharla && zonaRecibir.capital)));
     if (capitalPR) {
       const lugarCap = esCapital(ultimoEnvio) ? String(ultimoEnvio) : esCapital(lugarCharla) ? String(lugarCharla) : "Córdoba Capital";
-      return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
+      return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: envioCordobaPara(lugarCap), lugar: lugarCap }, direccion || undefined);
     }
     // 8/12 (Gloria, AS-00241): si después del botón «Carlos Paz y zona» escribió «Bialet Masse», vale Bialet ($5.000).
     const vecinaPR = vecinaQueDijoElCliente(histRecibir, texto);
@@ -1242,7 +1242,7 @@ export async function atender(e: Entrada): Promise<void> {
         // 6/12 (Adriana, AS-00223): si eligió transferir, va por transferencia con $6.000 de envío, no al recibir con $9.000.
         if (ultimaEleccionPago(hist) === "transferencia")
           return cerrarVenta(e.clave, e.nombre, "TRANSFERENCIA", guardado, { costo: ENVIO_CORDOBA_TRANSFERENCIA, lugar: lugarCap }, direccion || undefined);
-        return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: ENVIO_CORDOBA_AL_RECIBIR, lugar: lugarCap }, direccion || undefined);
+        return cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", guardado, { costo: envioCordobaPara(lugarCap), lugar: lugarCap }, direccion || undefined);
       }
       // 8/12 (Gloria, AS-00241): botón «Carlos Paz y zona», después «Bialet Masse» y la dirección → Bialet, $5.000 (no $3.000).
       const vecinaAR = vecinaQueDijoElCliente(hist, texto);
@@ -1637,7 +1637,7 @@ export async function pensar(c: {
           : agotado
             ? ` El combo del anuncio («${agotado.agotado.nombre}») HOY NO HAY. No le preguntes para qué lo buscaba: en ESE MISMO mensaje decí en media frase que ese hoy no está y ofrecé el combo slug ${agotado.reemplazo.slug} «${agotado.reemplazo.nombre}», lo más parecido que hay hoy, a ${pesos(Math.round(agotado.reemplazo.precio))}, que trae: ${agotado.reemplazo.items.map((i) => `${i.cantidad} x ${i.producto.producto} ${i.producto.presentacion}`).join(", ")}. Cerrá ofreciendo dejárselo listo. No prometas cuándo vuelve el otro.`
             : trioDelAnuncio
-              ? ` Es el anuncio del Trío: combo slug ${TRIO_SLUG} «${trioDelAnuncio.nombre}», a $24.000. Ofrecé ESE combo (no el Kit Regalo ni otro).`
+              ? ` Es el anuncio del Trío: combo slug ${TRIO_SLUG} «${trioDelAnuncio.nombre}», a $29.900. Ofrecé ESE combo (no el Kit Regalo ni otro).`
               : ""
       } Si su mensaje es una pregunta (dirección, envío, pago, un producto), contestala PRIMERO en una frase y recién después ofrecé lo del anuncio. Si no pregunta nada concreto, arrancá por el anuncio: qué trae y por qué conviene, y ofrecé dejárselo listo.${
         // 13/12 (campaña en Córdoba): el número es de Córdoba (351) y todavía no dijo de dónde es. 15/12: si en el primer
@@ -1801,7 +1801,7 @@ export async function pensar(c: {
       const texto = textoTrioMixes({
         estado: mixes.estado,
         zona: z?.tipo === "capital" ? "capital" : z?.tipo === "propia" ? "propia" : z ? "otra" : null,
-        envio: z?.tipo === "capital" ? 10900 : cfgM ? envioPropioPara(cfgM, 29000) : null,
+        envio: z?.tipo === "capital" ? ENVIO_CORDOBA_AL_RECIBIR : cfgM ? envioPropioPara(cfgM, 29000) : null,
         nombre: primerNombre(c.nombre) || null,
         precioTrio: trioDelAnuncio ? precioEnChat(trioDelAnuncio.slug, trioDelAnuncio.precio) : undefined,
       });

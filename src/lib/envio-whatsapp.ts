@@ -10,7 +10,7 @@ import { ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA } from "./cordoba
 /** La tarifa más alta del reparto propio (Cosquín, $13.000, 8/12). */
 export const ENVIO_PROPIO_MAX = 13000;
 /** A Córdoba Capital: $10.900 desde el 8/12; $6.000 y $9.000 solo si ya se le habían prometido. */
-const ENVIOS_CORDOBA_VALIDOS = [ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, 6000, 9000];
+const ENVIOS_CORDOBA_VALIDOS = [ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA, 6000, 9000, 10900, 10000, 15000, 20000];
 
 export type EnvioWhatsapp = { envio: number; propia: boolean; retiro: boolean };
 

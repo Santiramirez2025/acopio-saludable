@@ -125,9 +125,11 @@ export function pideCambioDePedido(texto: string): boolean {
  * viaje (y el de $9.000, para charlas de antes) y el total del Trío a la puerta en Córdoba.
  */
 const miles = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\\.");
-const ENVIOS_CBA = [...new Set([9000, ENVIO_CORDOBA_AL_RECIBIR, ENVIO_CORDOBA_TRANSFERENCIA])].map(miles).join("|");
+// 25/12: Córdoba y Carlos Paz pagan el mismo envío ($5.000) y el mismo total ($34.900): ya no distinguen. Quedan los
+// envíos viejos de Córdoba ($9.000 y $10.900) y la mención de Córdoba Capital.
+const ENVIOS_CBA = [9000, 10900].map(miles).join("|");
 const COTIZA_CBA = new RegExp(
-  `viaje (a|de) c[oó]rdoba|c[oó]rdoba capital|viaje del (martes|viernes)|\\$ ?(${ENVIOS_CBA}) (de env[ií]o|si pag[aá]s)|m[aá]s \\$ ?(${ENVIOS_CBA})\\b|\\$ ?${miles(24000 + ENVIO_CORDOBA_AL_RECIBIR)}\\b`,
+  `viaje (a|de) c[oó]rdoba|c[oó]rdoba capital|viaje del (martes|viernes)|\\$ ?(${ENVIOS_CBA}) (de env[ií]o|si pag[aá]s)|m[aá]s \\$ ?(${ENVIOS_CBA})\\b`,
   "i",
 );
 export function cotizamosViajeCordoba(historial: { de: "yo" | "acopio"; texto: string }[]): boolean {

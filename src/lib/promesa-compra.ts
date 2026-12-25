@@ -126,7 +126,7 @@ export function ofertaVuelta(kit: boolean): { titulo: string; imagen: string; co
         contexto: "Volvemos a escribirle porque dijo que compraba cuando pudiera. Si dice que sí, seguí el flujo del Kit (zona, Lo quiero).",
       }
     : {
-        titulo: "el Trío de frutos secos que nos consultaste: 3 kilos (mix con cajú, dátiles y pasas) a $24.000",
+        titulo: "el Trío de frutos secos que nos consultaste: 3 kilos (mix con cajú, dátiles y pasas) a $29.900",
         imagen: `${SITIO}/img/galeria/combo-trio-de-frutos-secos.jpg`,
         contexto: "Volvemos a escribirle porque dijo que compraba cuando cobrara. Si dice que sí, armá el Trío (c-trio-de-frutos-secos) y pedí o confirmá la dirección.",
       };

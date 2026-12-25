@@ -424,9 +424,12 @@ export async function crearPedidoWhatsapp(a: {
   // se le cotizó el Trío a $24.000 en la charla, se le respeta: el pedido sale al precio que se le dijo.
   const trioLinea = cotizacion.lineas.find((l) => l.tipo === "combo" && l.id === "trio-de-frutos-secos");
   let respetoTrio = 0;
-  if (trioLinea && trioLinea.precioUnitario > 24000) {
-    const anuncio24 = /24[.,]?000/.test(charla[0]?.anuncioTitulo ?? "");
-    const dicho24 = anuncio24 || (await prisma.whatsappMensaje.count({ where: { telefono: a.telefono, de: { in: ["bot", "persona"] }, fecha: { gte: new Date(Date.now() - 14 * 86_400_000) }, texto: { contains: "24.000" } } }).catch(() => 0)) > 0;
+  // 25/12 (Santiago, base en Córdoba): el Trío pasa a $29.900 y el envío a Córdoba a $5.000 (34.900 a la puerta, igual
+  // que antes). En Capital no hay nada que respetar; afuera se respeta el $24.000 dicho antes del cambio.
+  const CAMBIO_TRIO_29900 = new Date("2026-12-25T18:00:00Z");
+  if (trioLinea && trioLinea.precioUnitario > 24000 && !capital) {
+    const anuncio24 = /24[.,]?000/.test(charla[0]?.anuncioTitulo ?? "") && Date.now() < CAMBIO_TRIO_29900.getTime() + 14 * 86_400_000;
+    const dicho24 = anuncio24 || (await prisma.whatsappMensaje.count({ where: { telefono: a.telefono, de: { in: ["bot", "persona"] }, fecha: { gte: new Date(Date.now() - 14 * 86_400_000), lt: CAMBIO_TRIO_29900 }, texto: { contains: "24.000" } } }).catch(() => 0)) > 0;
     if (dicho24) respetoTrio = (trioLinea.precioUnitario - 24000) * trioLinea.cantidad;
   }
   // 1/12: promo por cantidad (pistachos: medio kilo $24.000, el kilo $45.000), ver precio-chat.ts.

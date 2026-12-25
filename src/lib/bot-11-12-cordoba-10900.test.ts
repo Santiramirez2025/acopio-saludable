@@ -18,8 +18,9 @@ test("11/12 AS-00266: «$24.000 más $10.900 de envío, $34.900» es el viaje a 
   assert.equal(cotizamosViajeCordoba(hist), true);
 });
 
-test("11/12: el total del Trío a la puerta en Córdoba solo ($34.900) también cuenta", () => {
-  assert.equal(cotizamosViajeCordoba([acopio("Te queda en $34.900 a la puerta y lo pagás cuando te llega. ¿Te lo dejo listo?")]), true);
+test("25/12: $34.900 a la puerta ya no dice Córdoba (Carlos Paz paga lo mismo); «Córdoba Capital» sí", () => {
+  assert.equal(cotizamosViajeCordoba([acopio("Te queda en $34.900 a la puerta y lo pagás cuando te llega. ¿Te lo dejo listo?")]), false);
+  assert.equal(cotizamosViajeCordoba([acopio("Envío a Córdoba Capital $5.000. Te lo llevamos mañana y lo pagás cuando te llega.")]), true);
 });
 
 test("11/12: el envío viejo de $9.000 se sigue reconociendo (charlas de antes del 8/12)", () => {

@@ -4,7 +4,7 @@
 
 import { leerConfig } from "./config";
 import { pesos } from "./precios";
-import { detalleEnvioCordoba } from "./cordoba-viaje";
+import { detalleEnvioCordoba, envioCordobaPara } from "./cordoba-viaje";
 import { cotizarConTabla, MINIMO_ZONA_PAGA, zonaPagaDe } from "./envios/tabla";
 import { aplicarReglas } from "./envios/cotizar";
 import type { EnvioCotizado } from "./asistente-catalogo";
@@ -26,7 +26,7 @@ async function cotizarSinMinimo(cfg: Awaited<ReturnType<typeof leerConfig>>, lug
   if (zona.tipo === "propia" && cfg.entregaPropiaActiva) return envioZonaPropia(cfg, lugar, subtotal);
   const zp = zonaPagaDe(cfg.tabla);
   if (zona.tipo === "capital" && cfg.entregaPropiaActiva && zp) {
-    return { lugar, costo: zp.precio, propia: true, compraMinima: Math.min(MINIMO_ZONA_PAGA, cfg.compraMinima), detalle: detalleEnvioCordoba(lugar) };
+    return { lugar, costo: envioCordobaPara(lugar), propia: true, compraMinima: Math.min(MINIMO_ZONA_PAGA, cfg.compraMinima), detalle: detalleEnvioCordoba(lugar) };
   }
   // 15/12 (Santiago): «nosotros le enviamos el kit por vía cargo y va a cargo del cliente». Fuera de la zona no se
   // suma ni se cotiza envío: el cliente lo abona al retirarlo en Vía Cargo. Solo se paga antes lo que compra.

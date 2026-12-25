@@ -51,8 +51,8 @@ test("20/12: en el pago una sola opción (al recibir es al recibir) y el envío 
   assert.match(src, /void antes;\n  const ahorroAntes = "";/);
   assert.doesNotMatch(src, /Si preferís pagarlo antes por transferencia, te queda en/);
   assert.match(src, /envio = envioSegunDireccion\(envio, direccion\);/);
-  assert.deepEqual(envioSegunDireccion({ costo: 0, lugar: "Villa Carlos Paz" }, "Belgrano 25, B° María Cristina, Río Ceballos"), { lugar: "Río Ceballos", costo: 10900 });
-  assert.deepEqual(envioSegunDireccion({ costo: 10900, lugar: "Córdoba Capital" }, "Pradera 49, B° Agua del Peñón, Río Ceballos"), { lugar: "Río Ceballos", costo: 10900 });
+  assert.deepEqual(envioSegunDireccion({ costo: 0, lugar: "Villa Carlos Paz" }, "Belgrano 25, B° María Cristina, Río Ceballos"), { lugar: "Río Ceballos", costo: 15000 });
+  assert.deepEqual(envioSegunDireccion({ costo: 10900, lugar: "Córdoba Capital" }, "Pradera 49, B° Agua del Peñón, Río Ceballos"), { lugar: "Río Ceballos", costo: 15000 });
   assert.deepEqual(envioSegunDireccion({ costo: 10900, lugar: "Córdoba Capital" }, "MZA F Lote 30, Los Cielos, Valle Escondido"), { lugar: "Córdoba Capital", costo: 10900 });
   assert.ok((envioSegunDireccion({ costo: 0, lugar: "Villa Carlos Paz" }, "Los Álamos 120, Tanti")?.costo ?? 0) > 0);
   assert.deepEqual(envioSegunDireccion({ costo: 5000, lugar: "Villa Carlos Paz" }, "Av. San Martín 500, Carlos Paz"), { costo: 5000, lugar: "Villa Carlos Paz" });
