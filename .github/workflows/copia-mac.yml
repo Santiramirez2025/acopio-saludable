@@ -1,0 +1,21 @@
+name: Copia en la Mac
+# Solo cuando cambia el instalador o la copia: lo instala en una Mac de prueba, con datos inventados.
+on:
+  pull_request:
+    paths: ["public/copia-mac.sh", "src/lib/copia/**", "scripts/copia-mac-*", ".github/workflows/copia-mac.yml"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    # Intel: las de Apple Silicon a veces no tienen lugar (24/12: la prueba esperó 15 minutos y se canceló).
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts tsx@4.19.2 typescript@5
+      - run: bash scripts/copia-mac-prueba.sh

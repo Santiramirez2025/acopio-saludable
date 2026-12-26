@@ -346,3 +346,14 @@ model WebhookCola {
 
   @@index([procesado, recibido], map: "WebhookCola_pendientes_idx")
 }
+
+// 24/12: computadoras autorizadas a bajar la copia de Acopio (ver src/lib/copia). Clave y código, solo como hash.
+model CopiaEquipo {
+  id          Int       @id @default(autoincrement())
+  nombre      String    @default("Mac")
+  codigoHash  String?   @unique
+  codigoVence DateTime? @db.Timestamptz(6)
+  claveHash   String?   @unique
+  creado      DateTime  @default(now()) @db.Timestamptz(6)
+  ultimaCopia DateTime? @db.Timestamptz(6)
+}

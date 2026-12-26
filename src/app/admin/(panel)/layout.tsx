@@ -41,6 +41,7 @@ const MAS = [
   ["/admin/empresa", "Empresa"],
   ["/admin/tv", "📺 TV"],
   ["/admin/importar", "Importar"],
+  ["/admin/copia", "💾 Copia en la Mac"],
   ["/admin/configuracion", "Configuración"],
 ];
 
