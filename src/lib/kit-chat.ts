@@ -145,7 +145,7 @@ export function primerMensajeKit(texto: string): { zona: ZonaKit | "otra" } | { 
 /** `lugar`: la localidad que nombró (o la dirección). En las vecinas con cargo (Tanti, Bialet…) el envío es el de ahí. */
 export function cuentasKitChat(e: EstadoKit, lugar = "") {
   const subtotal = KIT_REGALO.precio + (e.caja ? KIT_REGALO.extraCaja : 0);
-  const envio = e.zona === "vcp" ? (esCosquin(lugar) ? ENVIO_KIT_COSQUIN : Math.max(ENVIO_KIT_VCP, cargoVecinaPorLugar(lugar))) : ENVIO_CORDOBA_AL_RECIBIR;
+  const envio = e.zona === "vcp" ? (esPunillaNorte(lugar) ? ENVIO_KIT_PUNILLA_NORTE : esCosquin(lugar) ? ENVIO_KIT_COSQUIN : Math.max(ENVIO_KIT_VCP, cargoVecinaPorLugar(lugar))) : ENVIO_CORDOBA_AL_RECIBIR;
   const mercaderia = Object.entries(KIT_REGALO.kilos).reduce((s, [c, kg]) => s + (PRODUCTOS_PUNTO.find((p) => p.codigo === c)?.costoNuestro ?? 0) * kg, 0);
   const costo = Math.round(mercaderia + KIT_REGALO.balanza.costo + KIT_REGALO.packagingCosto + (e.caja ? KIT_REGALO.cajaCosto : 0));
   return { subtotal, envio, total: subtotal + envio, costo };
@@ -207,6 +207,11 @@ export function entregaKit(zona: ZonaKit, ahoraMs = Date.now(), elegido: number 
  * por correo, cotizado solo.
  */
 export const ENVIO_KIT_COSQUIN = 13_000;
+/** 27/12 (Santiago, Carolina AS-00389, Huerta Grande): más allá de Cosquín, el kit va a $15.000 de envío. */
+export const ENVIO_KIT_PUNILLA_NORTE = 15_000;
+export function esPunillaNorte(texto: string): boolean {
+  return /\b(huerta grande|valle hermoso|la falda|villa giardino|la cumbre|casa grande|san esteban|capilla del monte|los cocos)\b/i.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+}
 export const esCosquin = (t: string) => /\bcosquin\b/.test(sinAcento(t ?? ""));
 
 const VECINAS = ["Cosquín", "Tanti", "Cuesta Blanca", "Parque Siquiman", "Icho Cruz", "Bialet Massé", "Mayu Sumaj", "Tala Huasi", "Cabalango"];
