@@ -600,6 +600,13 @@ export function tieneDireccion(texto: string): boolean {
   // y el bot le contestó «Te llega a Pásame la dirección y voy yo a comprar.». Quien pregunta dónde estamos
   // o quiere retirar no nos está dando su domicilio.
   if (preguntaDondeEstan(texto)) return false;
+  // 27/12 (AS-00395): «Me interesa el que tiene balanza… cuánto debo pagar x el flete de 100 000 pesos contado» se tomó
+  // como domicilio («flete de 100») y el bot le confirmó el pedido «Va a Me interesa el que tiene balanza…». Una consulta
+  // (me interesa, cuánto, qué traen, puedo…) sin palabras de calle no es una dirección.
+  {
+    const q = limpio(texto);
+    if (/\b(me interesa|cuanto|que traen|que otras|puedo vender|emprendimiento|flete)\b/.test(q) && !/\b(calle|avenida|av\.|esquina|barrio|b°|manzana|lote|depto|departamento|piso|n°|nro)\b/.test(q)) return false;
+  }
   // 17/11 (Al Meyui, AS-114): «Seguro estoy 18 :30» es un horario, no un domicilio. Contaba como «palabra + número»
   // y pisó la dirección que ya había dado (Atahualpa 513): el pedido salió «Va a Seguro estoy 18 :30».
   // Las horas se sacan antes de buscar calle y número.
