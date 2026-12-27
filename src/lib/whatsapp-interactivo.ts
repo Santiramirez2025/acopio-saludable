@@ -725,6 +725,9 @@ export function asienteAlCierre(texto: string, previoAcopio: string): boolean {
   // el bot volvió a preguntar «¿Te lo dejo listo?» y el pedido lo tuvo que crear Nico a mano. Vale como cierre un mensaje
   // nuestro que promete la entrega («te lo llevamos», «te llevamos») con pago al recibir y termina en pregunta.
   const cierraEntrega = /\bte (lo |la |los |las )?llevamos\b/.test(prev) && aceptamosAlRecibir(previoAcopio) && /\?\s*$/.test(prev) && !/\b(agregar|sumar|sumarle|algo mas|otra cosa|cambiar|duda|otro producto|otro combo)\b/.test(prev.slice(prev.lastIndexOf(".") + 1));
+  // 27/12 (Josecito, Ushuaia, AS-00383): «Cuando quieras avisame y lo dejamos listo, sin apuro» + «Ok» armó un pedido.
+  // Eso es una despedida, no una pregunta de cierre: el «ok» no confirma nada.
+  if (/\b(cuando quieras|sin apuro|cuando decidas|cuando estes list[oa]|cuando lo necesites|mas adelante)\b/.test(prev)) return false;
   if (!cierraEntrega && !/\b(te (lo|la|los|las) dejo listos?|lo dejamos listo|lo dejo listo|te (lo|la|los|las) separo|lo dejamos separado|lo dejamos confirmado|lo dejo confirmado|lo confirmamos)\b/.test(prev)) return false;
   const s = limpio(texto)
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{1F3FB}-\u{1F3FF}\u200d]/gu, " ")

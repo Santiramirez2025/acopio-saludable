@@ -430,7 +430,10 @@ export async function crearPedidoWhatsapp(a: {
   if (trioLinea && trioLinea.precioUnitario > 24000 && !capital) {
     const anuncio24 = /24[.,]?000/.test(charla[0]?.anuncioTitulo ?? "") && Date.now() < CAMBIO_TRIO_29900.getTime() + 14 * 86_400_000;
     const dicho24 = anuncio24 || (await prisma.whatsappMensaje.count({ where: { telefono: a.telefono, de: { in: ["bot", "persona"] }, fecha: { gte: new Date(Date.now() - 14 * 86_400_000), lt: CAMBIO_TRIO_29900 }, texto: { contains: "24.000" } } }).catch(() => 0)) > 0;
-    if (dicho24) respetoTrio = (trioLinea.precioUnitario - 24000) * trioLinea.cantidad;
+    // 27/12 (Silvia, AS-00392): le habíamos dicho $24.000 el 8/12, pero hoy le cotizamos $29.900 + envío y aceptó: vale lo
+    // último que le dijimos. Solo se respeta el $24.000 si después del cambio nadie le pasó el precio nuevo.
+    const dicho29 = dicho24 && (await prisma.whatsappMensaje.count({ where: { telefono: a.telefono, de: { in: ["bot", "persona"] }, fecha: { gte: CAMBIO_TRIO_29900 }, texto: { contains: "29.900" } } }).catch(() => 0)) > 0;
+    if (dicho24 && !dicho29) respetoTrio = (trioLinea.precioUnitario - 24000) * trioLinea.cantidad;
   }
   // 1/12: promo por cantidad (pistachos: medio kilo $24.000, el kilo $45.000), ver precio-chat.ts.
   for (const l of cotizacion.lineas) {

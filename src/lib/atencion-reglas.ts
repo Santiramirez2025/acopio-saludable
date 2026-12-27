@@ -338,3 +338,10 @@ export function yaLeDijimos(historial: { de: string; texto: string }[], frase: s
   return historial.slice(-12).some((h) => h.de === "acopio" && h.texto.includes(frase));
 }
 
+
+/** 27/12 (Josecito, AS-00383): en los últimos mensajes le dijimos que va por Vía Cargo / correo o que se paga antes de despachar. */
+export function yaLeDijimosQueVaPorCorreo(historial: { de: string; texto: string }[]): boolean {
+  return historial
+    .slice(-12)
+    .some((h) => h.de === "acopio" && /v[ií]a cargo|por correo|se paga antes de despachar|antes de despacharlo/i.test(h.texto));
+}

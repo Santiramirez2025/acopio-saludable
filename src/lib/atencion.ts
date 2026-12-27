@@ -78,7 +78,7 @@ import { medioDeCierre, textoDescuentoTransferencia } from "./cobro";
 import { anuncioDatiles5kg, instruccionDatiles5kg } from "./datiles-5kg";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
-import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre, yaLeDijimos } from "./atencion-reglas";
+import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre, yaLeDijimos, yaLeDijimosQueVaPorCorreo } from "./atencion-reglas";
 import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
@@ -303,6 +303,9 @@ function cierreAlRecibirPorZona(
 ): { permite: boolean; capital: boolean } {
   // 5/12 (Hilda, AS-00217): sin zona a la vista, vale la que le cotizamos (viaje a Córdoba), no Carlos Paz por defecto.
   const dicha = zonaQueDijoElCliente(hist, texto);
+  // 27/12 (Josecito, «ishuaia», AS-00383): el cliente escribió la ciudad con un error y no se leyó, pero nosotros ya le
+  // dijimos que iba por Vía Cargo y se pagaba antes: es fuera de la zona del reparto, nunca al recibir en Carlos Paz.
+  if (dicha === null && yaLeDijimosQueVaPorCorreo(hist)) return { permite: false, capital: false };
   const zona = dicha === null && cotizamosViajeCordoba(hist) ? "capital" : dicha;
   if (zona === "fuera") return { permite: false, capital: false };
   if (zona !== "capital") return { permite: true, capital: false };
