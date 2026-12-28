@@ -5,18 +5,18 @@ import { readFileSync } from "node:fs";
 import { demoraHumanaMs, faltaEsperarMs, DEMORA_MAX_MS, DEMORA_MIN_MS } from "./demora-humana";
 
 test("respuesta corta ~2 s, larga ~6 s, en el medio crece con el largo", () => {
-  assert.equal(demoraHumanaMs(10), 3000);
-  assert.equal(demoraHumanaMs(40), 3000);
-  assert.equal(demoraHumanaMs(400), 6000);
-  assert.equal(demoraHumanaMs(3000), 6000);
-  assert.ok(demoraHumanaMs(120) > 3000 && demoraHumanaMs(120) < demoraHumanaMs(300));
+  assert.equal(demoraHumanaMs(10), 4000);
+  assert.equal(demoraHumanaMs(40), 4000);
+  assert.equal(demoraHumanaMs(400), 9000);
+  assert.equal(demoraHumanaMs(3000), 9000);
+  assert.ok(demoraHumanaMs(120) > 4000 && demoraHumanaMs(120) < demoraHumanaMs(300));
   for (const n of [0, 1, 55, 220, 999]) assert.ok(demoraHumanaMs(n) >= DEMORA_MIN_MS && demoraHumanaMs(n) <= DEMORA_MAX_MS);
 });
 
 test("se descuenta lo que ya tardó en pensar; nunca espera de más", () => {
-  assert.equal(faltaEsperarMs(1000, 1000, 10), 3000, "recién empieza");
-  assert.equal(faltaEsperarMs(1000, 2500, 10), 1500, "ya pasó 1,5 s");
-  assert.equal(faltaEsperarMs(1000, 9000, 400), 0, "la IA tardó 8 s: sale ya");
+  assert.equal(faltaEsperarMs(1000, 1000, 10), 4000, "recién empieza");
+  assert.equal(faltaEsperarMs(1000, 2500, 10), 2500, "ya pasó 1,5 s");
+  assert.equal(faltaEsperarMs(1000, 11000, 400), 0, "la IA tardó 8 s: sale ya");
   assert.equal(faltaEsperarMs(5000, 1000, 400), DEMORA_MAX_MS, "reloj raro: igual tope 6 s");
 });
 

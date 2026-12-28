@@ -6,7 +6,7 @@ import { esperaRafagaMs, contestaEste } from "./espera-rafaga";
 import type { Saliente } from "./whatsapp-interactivo";
 
 test("timing 18/12: un mensaje corto no sale en menos de 3 s, ni a un «hola», y no se parte", () => {
-  assert.equal(DEMORA_MIN_MS, 3000);
+  assert.equal(DEMORA_MIN_MS, 4000);
   assert.ok(demoraHumanaMs("¡Hola! ¿De qué ciudad sos?".length) >= 3000);
   const t = ordenarYPartir([{ tipo: "texto", texto: "¡Hola! ¿De qué ciudad sos?" }]);
   assert.equal(t.length, 1);
