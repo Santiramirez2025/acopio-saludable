@@ -19,6 +19,8 @@ const CAPITAL = /\b(cordoba capital|ciudad de cordoba|nueva cordoba|cerro de las
 // (Sarmiento, San Martín, Colón…) cuentan solo con «barrio» o «B°» adelante.
 const BARRIOS_CBA = /\b(alto alberdi|villa alberdi|general bustos|gral\.? bustos|juniors|pueyrredon|ampliacion pueyrredon|observatorio|los platanos|parque velez sarsfield|colinas de velez sarsfield|velez sarsfield|jardin espinosa|ituzaingo|parque montecristo|montecristo|villa revol|patricios|yapeyu|residencial america|matienzo|villa azalais|villa rivera indarte|cabildo|ampliacion san pablo|santa isabel|ameghino|inaudi|villa adela|ferreyra|parque liceo|liceo|empalme|mariano fragueiro|los naranjos|alto verde|bajo palermo|villa paez|providencia|lourdes|kennedy|quintas de italia|ciudad universitaria|ipona|villa siburu|talleres oeste|talleres sur|crisol norte|crisol sur|smata|granja de funes|la carolina|los paraisos|villa warcalde|valle del cerro|villa centenario|rogelio martinez|villa 9 de julio|mirizzi|san fernando|jose ignacio diaz|alejandro centeno|lomas del chateau|chateau carreras|parque capital|parque chacabuco|cerveceros|altos de villa cabrera|altos de san martin|colinas del cerro|parque atlantica|los gigantes|villa argentina|nuevo poeta lugones|muller|maldonado|renacimiento|villa boedo|ayacucho|los olmos|san rafael|villa claret|villa eucaristica|guinazu|lamadrid|villa corina|autodromo|arguello norte|villa allende parque|parque futura|ampliacion residencial america|alta cordoba|valle escondido|los cielos)\b|\b(?:barrio|b°|bº|b\.)\s*(sarmiento|san martin|colon|maipu|las palmas|comercial|centro|jardin|bella vista|talleres|urquiza|paso de los andes|pueyrredon|general paz|san vicente|alberdi)\b/;
 
+const AMBIGUOS = /\b(san fernando|ituzaingo|ayacucho|san rafael|empalme|yapeyu|ameghino|santa isabel|kennedy|cabildo|lourdes|lamadrid|maldonado|providencia|patricios|villa argentina|los olmos|pueyrredon|villa centenario|san martin|san vicente|alberdi|colon|maipu|sarmiento|urquiza|bella vista|las palmas)\b/;
+
 const GRAN_CBA = /\b(la calera|saldan|villa allende|mendiolaza|malague[nñ]o|villa rivera indarte|el diquecito|unquillo|rio ceballos|salsipuedes|agua de oro|alta gracia|jesus maria|colonia caroya|despenaderos|anisacate)\b/;
 
 export type Zona = { tipo: "propia" } | { tipo: "capital" } | { tipo: "correo"; provincia: string } | null;
@@ -27,7 +29,12 @@ export type Zona = { tipo: "propia" } | { tipo: "capital" } | { tipo: "correo"; 
 export function zonaDeLugar(lugar: string, provincia?: string | null): Zona {
   const t = sinTildes(lugar);
   if (PROPIA.test(t)) return { tipo: "propia" };
-  if (CAPITAL.test(t) || BARRIOS_CBA.test(t)) return { tipo: "capital" };
+  if (CAPITAL.test(t)) return { tipo: "capital" };
+  // 28/12 (Gloria, AS-00386, celular 11): «San Fernando» + «Carlos Casares 1945» se tomó como barrio de Córdoba y era San
+  // Fernando, Buenos Aires: se le prometió pago al recibir y entró al reparto. Un barrio que también es ciudad de otra
+  // provincia solo cuenta como Córdoba si el cliente nombra Córdoba; si no, queda sin zona y el bot pregunta la ciudad.
+  const barrio = t.match(BARRIOS_CBA);
+  if (barrio && !(AMBIGUOS.test(barrio[0]) && !/^(barrio|b°|bº|b\.)/.test(barrio[0]) && !/\b(cordoba|cba|capital)\b/.test(t))) return { tipo: "capital" };
   // 27/12 (Gladys, «¿llegan a Alta Gracia?»): Gran Córdoba va en el viaje de Córdoba con su envío ($10.000 a $20.000,
   // envioCordobaPara), no por Vía Cargo. Alta Gracia, Jesús María, Colonia Caroya, Despeñaderos, Anisacate y Salsipuedes faltaban.
   if (GRAN_CBA.test(t)) return { tipo: "capital" };

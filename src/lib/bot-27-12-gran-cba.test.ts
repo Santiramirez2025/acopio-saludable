@@ -19,3 +19,8 @@ test("28/12 AS-00404: un «gracias, averiguo y te aviso» no es una dirección",
   assert.equal(tieneDireccion("Muchas gracias . Averiguo en Vía Cargo el valor y te aviso. Tengo la agencia en l esquina de mi casa."), false);
   assert.equal(tieneDireccion("Gracias! Es en San Martín 1327"), true);
 });
+test("28/12 AS-00386: «San Fernando» solo (celular 11) no es Córdoba; con «Córdoba» sí", () => {
+  assert.notDeepEqual(zonaDeLugar("Si quiero cuado puede ver San fernando"), { tipo: "capital" });
+  assert.deepEqual(zonaDeLugar("barrio San Fernando, Córdoba"), { tipo: "capital" });
+  assert.deepEqual(zonaDeLugar("Villa Adela"), { tipo: "capital" });
+});
