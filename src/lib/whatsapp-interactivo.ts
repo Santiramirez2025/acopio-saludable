@@ -607,6 +607,9 @@ export function tieneDireccion(texto: string): boolean {
     const q = limpio(texto);
     // 28/12 (AS-00399): «Te envío la ubicación donde voy a estar a 2 de la ruta 38» es una promesa, no la dirección.
     if (/^(te|les?) (envio|mando|paso|envi[oó]|voy a (mandar|enviar|pasar))\b.*\b(ubicacion|direccion)\b/.test(q) && /\b(donde voy|donde va a|cuando|despues|mas tarde|en un rato|luego|en la semana)\b/.test(q)) return false;
+    // 28/12 (Carlos, AS-00404): «Muchas gracias. Averiguo en Vía Cargo el valor y te aviso. Tengo la agencia en la esquina
+    // de mi casa» se tomó como domicilio por «esquina». Un gracias / te aviso / averiguo sin ningún número no es una dirección.
+    if (/\b(gracias|te aviso|averiguo|lo pienso|despues te|luego te|cualquier cosa)\b/.test(q) && !/\d/.test(q)) return false;
     if (/\b(me interesa|cuanto|que traen|que otras|puedo vender|emprendimiento|flete)\b/.test(q) && !/\b(calle|avenida|av\.|esquina|barrio|b°|manzana|lote|depto|departamento|piso|n°|nro)\b/.test(q)) return false;
   }
   // 17/11 (Al Meyui, AS-114): «Seguro estoy 18 :30» es un horario, no un domicilio. Contaba como «palabra + número»

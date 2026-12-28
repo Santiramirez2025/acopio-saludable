@@ -15,3 +15,7 @@ test("28/12 AS-00399: «Te envío la ubicación donde voy a estar…» no es una
   assert.equal(tieneDireccion("Te envío la ubicación donde voy a estar a 2  de la ruta 38"), false);
   assert.equal(tieneDireccion("Ruta 38 km 2, Estancia Vieja"), true);
 });
+test("28/12 AS-00404: un «gracias, averiguo y te aviso» no es una dirección", () => {
+  assert.equal(tieneDireccion("Muchas gracias . Averiguo en Vía Cargo el valor y te aviso. Tengo la agencia en l esquina de mi casa."), false);
+  assert.equal(tieneDireccion("Gracias! Es en San Martín 1327"), true);
+});
