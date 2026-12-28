@@ -83,6 +83,9 @@ import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from ".
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
+import { textoCiudadSinIA } from "./ciudad-sin-ia";
+import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
+import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
 import { diaPedidoPorCliente, entregaCortaPedida, horaSalidaPactada, respaldoReparto, textoSalidaRepartoPedida } from "./salida-reparto";
 import { montoPagandoAntes, montoTransferenciaAlRecibir, respuestaTransferencia, textoDatosSinApuro, textoTransferirAlRecibir } from "./transferencia-zona";
@@ -1833,6 +1836,20 @@ export async function pensar(c: {
           return { salientes, respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
         }
       }
+    }
+    // 28/12: «¿De qué ciudad sos?» → «Cba capital» / «Catamarca capital» ya no espera a la IA: total con envío y pedido
+    // de dirección, o Vía Cargo con pago antes. Con la IA sin crédito eran 8 de cada 10 «En un rato te escribimos».
+    if (!c.negocio) {
+      const cfgCiudad = await leerConfig();
+      const texto = textoCiudadSinIA({
+        texto: c.texto,
+        historial: c.historial,
+        nombre: primerNombre(c.nombre) || null,
+        envioPropia: (lugar) => envioPropiaSinIA(cfgCiudad, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0),
+        pesos,
+      });
+      const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
+      if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }
     // «¿Dónde están? Vamos a buscarlo» y «El de 22.000» después del combo, sin esperar a nadie (14/11). La charla igual pasa a Santiago.
     if (!c.negocio) {
