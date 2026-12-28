@@ -1180,7 +1180,24 @@ export function quiereRetirar(texto: string): boolean {
   return /\b(retirar|retiro|lo retiro|paso a buscar|voy a buscar|vamos a buscar|ir a buscar|lo busco|voy personalmente|voy yo|vamos nosotros|pasar a buscar|pasamos a buscar|pasa a buscar|para buscarl[oa]|a buscarl[oa]|paso por el (negocio|local)|pasar por el (negocio|local))\b/.test(t);
 }
 
-export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: number; envioZona?: number; pesos: (n: number) => string; texto?: string }): string {
+/**
+ * 28/12 (Blanca 11, Susana 11): «Presio donde están» desde Buenos Aires recibía «En Carlos Paz el envío cuesta $5.000 y lo
+ * pagás al recibir» → «No se entiende la respuesta». Un celular de fuera de la provincia de Córdoba (característica que no
+ * empieza con 35) no recibe el texto del reparto: se le dice que va por Vía Cargo con pago antes y se le pregunta la localidad.
+ */
+export function celularFueraDeCordoba(telefono?: string | null): boolean {
+  const d = String(telefono ?? "").replace(/\D/g, "");
+  if (!d.startsWith("549") || d.length < 12) return false;
+  return !d.slice(3).startsWith("35");
+}
+
+export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: number; envioZona?: number; pesos: (n: number) => string; texto?: string; telefono?: string | null }): string {
+  if (celularFueraDeCordoba(c.telefono)) {
+    return [
+      `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba: acá el reparto lo hacemos nosotros, y al resto del país lo mandamos por Vía Cargo.`,
+      `Por Vía Cargo se paga antes por transferencia y el envío lo abonás cuando lo retirás en la sucursal. ¿De qué localidad sos?`,
+    ].join("\n");
+  }
   if (c.texto && quiereRetirar(c.texto)) {
     return [
       `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba y el reparto lo hacemos nosotros, de lunes a sábado desde el mediodía. Local a la calle todavía no tenemos.`,
@@ -1189,7 +1206,7 @@ export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: 
   }
   return [
     `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba y el reparto lo hacemos nosotros, de lunes a sábado desde el mediodía.`,
-    `${c.envioZona ? `En Carlos Paz el envío cuesta ${c.pesos(c.envioZona)} y lo pagás al recibir` : `En Carlos Paz va sin cargo desde ${c.pesos(c.sinCargoDesde)}`} (localidades vecinas, con un cargo de envío). ¿Me pasás calle, número y barrio así te lo agendo?`,
+    `${c.envioZona ? `En Córdoba Capital y Carlos Paz el envío cuesta ${c.pesos(c.envioZona)} y lo pagás al recibir` : `En Carlos Paz va sin cargo desde ${c.pesos(c.sinCargoDesde)}`} (localidades vecinas, con un cargo de envío; al resto del país, por Vía Cargo). ¿De qué ciudad sos? Si sos de acá, pasame calle, número y barrio así te lo agendo.`,
   ].join("\n");
 }
 
