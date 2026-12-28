@@ -25,7 +25,7 @@ export function mensajeDespacho(p: Pick<Order, "id" | "nombre" | "medioPago" | "
         : `Queda pendiente el pago de ${pesos(Number(p.total))}.`;
   // No «ya salió» (no sabe a qué hora le llega): va en el reparto de hoy y el repartidor le escribe antes.
   // 9/12 (Jorge): «durante el día» le hizo esperar desde la mañana; el reparto sale a la tarde: se dice «desde las 16».
-  return `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Tu pedido ${numeroPedido(p.id)} va en el reparto de hoy a la tarde, desde las 16. El cadete te escribe por acá antes de llegar. ${pago}`;
+  return `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Tu pedido ${numeroPedido(p.id)} va en el reparto de hoy desde el mediodía. El cadete te escribe por acá antes de llegar. ${pago}`;
 }
 
 /**

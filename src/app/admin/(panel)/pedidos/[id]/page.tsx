@@ -193,7 +193,7 @@ export default async function PedidoAdmin({ params, searchParams }: { params: Pr
               <div><label className="etiqueta" htmlFor="ciudad">Ciudad</label><input className="campo" id="ciudad" name="ciudad" defaultValue={pedido.ciudad} /></div>
               <div><label className="etiqueta" htmlFor="provincia">Provincia</label><input className="campo" id="provincia" name="provincia" defaultValue={pedido.provincia} /></div>
             </div>
-            <div><label className="etiqueta" htmlFor="entrega">Día y horario de entrega</label><input className="campo" id="entrega" name="entrega" maxLength={120} defaultValue={(pedido.notas ?? "").split(" · ").find((x) => /^horario:/i.test(x.trim()))?.trim().replace(/^horario:\s*/i, "") ?? ""} placeholder="martes 15/12 desde las 16" /></div>
+            <div><label className="etiqueta" htmlFor="entrega">Día y horario de entrega</label><input className="campo" id="entrega" name="entrega" maxLength={120} defaultValue={(pedido.notas ?? "").split(" · ").find((x) => /^horario:/i.test(x.trim()))?.trim().replace(/^horario:\s*/i, "") ?? ""} placeholder="martes 15/12 desde el mediodía" /></div>
             <div><label className="etiqueta" htmlFor="motivo">Motivo (obligatorio)</label><input className="campo" id="motivo" name="motivo" required maxLength={300} placeholder="Lo acordado en el chat el 14/12" /></div>
             <button className="btn w-full">Guardar corrección</button>
             <p className="text-xs text-stone-600">No le avisa nada al cliente y no cambia el estado. Queda en el historial con el motivo.</p>

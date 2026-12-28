@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aceptaPresupuesto, cierraPresupuestoAlRecibir } from "./presupuesto-aceptado";
 
-const previo = "Dale, te lo llevamos mañana lunes desde las 16. Son $34.900 y lo pagás cuando te llega.";
+const previo = "Dale, te lo llevamos mañana lunes desde el mediodía. Son $34.900 y lo pagás cuando te llega.";
 
 test("«Mándame lo porfavor» es un sí", () => {
   assert.equal(aceptaPresupuesto("Mándame lo porfavor", previo), true);

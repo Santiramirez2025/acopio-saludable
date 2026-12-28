@@ -11,5 +11,5 @@ test("27/12: la pregunta de cierre normal sigue confirmando", () => {
 });
 test("27/12: si le dijimos Vía Cargo, es fuera de zona", () => {
   assert.equal(yaLeDijimosQueVaPorCorreo([{ de: "yo", texto: "Soy de ishuaia tdf." }, { de: "acopio", texto: "Dale, a Ushuaia va por Vía Cargo. El Trío sale $29.900" }]), true);
-  assert.equal(yaLeDijimosQueVaPorCorreo([{ de: "acopio", texto: "Te lo llevamos mañana en el reparto de las 16" }]), false);
+  assert.equal(yaLeDijimosQueVaPorCorreo([{ de: "acopio", texto: "Te lo llevamos mañana en el reparto del mediodía" }]), false);
 });

@@ -726,7 +726,7 @@ test("whatsapp: productos van en lista para tocar, pedido con botón a la web, s
   const cp = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-despensa*1", renglones: ["Despensa — $ 35.268"], total: "$ 35.268", conTransferencia: "$ 32.447", falta: null, envio: { lugar: "Carlos Paz", costo: 0, detalle: "x", propia: true, alRecibir: true, totalConEnvio: "$ 35.268", transferenciaConEnvio: "$ 32.447" } });
   assert.equal(cp[0].tipo, "texto");
   const cpCuerpo = (cp[0] as { texto: string }).texto;
-  assert.doesNotMatch(cpCuerpo, /Pagando antes|8% menos|antes de las 15/);
+  assert.doesNotMatch(cpCuerpo, /Pagando antes|8% menos|antes de las 11/);
   assert.match(cpCuerpo, /Lo pagás cuando te lo llevamos/);
   // Fuera de la zona (Vía Cargo): tampoco web. Se ofrecen los datos para transferir.
   const via = planWhatsapp({ texto: "Listo." }, { camino: "/carrito?p=c-trio-de-frutos-secos*1", renglones: ["Trío — $ 24.000"], total: "$ 24.000", conTransferencia: null, falta: null, envio: { lugar: "Pilar", costo: 0, detalle: "Vía Cargo", totalConEnvio: "$ 24.000" } });
@@ -1214,7 +1214,7 @@ import { mensajeDespacho, mensajesGracias } from "./despacho-texto";
 test("despacho sin referidos; gracias corto con el súper y sin el 5% (15/12)", () => {
   const base = { id: 17, nombre: "Lidia Charra", medioPago: "AL_RECIBIR" as const, pagadoAt: null, total: 15400 as unknown as never, token: "abc123" };
   const d = mensajeDespacho(base);
-  assert.match(d, /Hola Lidia! 😊 Tu pedido AS-00017 va en el reparto de hoy a la tarde, desde las 16/);
+  assert.match(d, /Hola Lidia! 😊 Tu pedido AS-00017 va en el reparto de hoy desde el mediodía/);
   assert.match(d, /Lo pagás cuando te llega/);
   assert.doesNotMatch(d, /5%|recomend/i);
   const [g] = mensajesGracias(base, "https://www.acopiosaludable.com");
@@ -2168,12 +2168,12 @@ test("promo semanal: baja de promos y vigencia", async () => {
   assert.ok(!p.promoVigente({ ...base, hasta: "2026-11-25", creada: "2026-11-25T20:00:00Z" }, hoy));
 });
 
-test("20/11: video reenviado no es lista; al recibir no recibe la regla de pagar antes de las 15", async () => {
+test("20/11: video reenviado no es lista; al recibir no recibe la regla de pagar antes de las 11", async () => {
   const { listaDeProductos } = await import("./whatsapp-interactivo");
   assert.deepEqual(listaDeProductos("[video·1937769007597736] Así armamos tu mix de frutos secos, a mano y el mismo día · Mix clásico con cajú $12.500 el kilo"), []);
   const r = await import("./atencion-reglas");
-  assert.doesNotMatch(r.notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz", "AL_RECIBIR"), /pag[aá]s antes de las 15[^»]/);
-  assert.match(r.notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz", "TRANSFERENCIA"), /antes de las 15/);
+  assert.doesNotMatch(r.notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz", "AL_RECIBIR"), /pag[aá]s antes de las 11[^»]/);
+  assert.match(r.notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz", "TRANSFERENCIA"), /antes de las 11/);
 });
 
 test("20/11 Rossana: «pasame el aluas» (alias con error de tipeo) pide los datos para transferir", () => {
@@ -2191,7 +2191,7 @@ test("Comprobante en la charla: ya pagó aunque el pedido diga al recibir (Migue
 test("envío cotizado en la charla: Bialet $3.000 no se pierde al cerrar al recibir (Liliana, AS-152)", async () => {
   const { envioCotizadoEnCharla } = await import("./pedido-charla");
   const h = (de: "yo" | "acopio", texto: string) => ({ de, texto });
-  assert.equal(envioCotizadoEnCharla([h("yo", "Bialet Massé"), h("acopio", "Dale, Liliana. Con el envío a Bialet Massé ($3.000) queda en $27.000. Te lo llevamos mañana lunes desde las 16. ¿Te lo dejamos listo?\n\n• Trío — $ 24.000\nTotal: $ 24.000\nEnvío: $ 3.000\nTotal con envío: $ 27.000")]), 3000);
+  assert.equal(envioCotizadoEnCharla([h("yo", "Bialet Massé"), h("acopio", "Dale, Liliana. Con el envío a Bialet Massé ($3.000) queda en $27.000. Te lo llevamos mañana lunes desde el mediodía. ¿Te lo dejamos listo?\n\n• Trío — $ 24.000\nTotal: $ 24.000\nEnvío: $ 3.000\nTotal con envío: $ 27.000")]), 3000);
   assert.equal(envioCotizadoEnCharla([h("acopio", "Con el Trío de $24.000 va sin cargo en Carlos Paz.")]), 0);
   assert.equal(envioCotizadoEnCharla([h("acopio", "El Trío sale $24.000. ¿De qué barrio sos?")]), null);
   assert.equal(envioCotizadoEnCharla([h("acopio", "Envío a Tanti: $4.000")]), 4000);
@@ -2234,7 +2234,7 @@ test("23/11 (Jorge): «Pasame el domicilio» pide NUESTRA dirección, no es que 
 
 test("24/11 (Ricardo, AS-173): «Si por supuesto» a un mensaje que ya promete la entrega con pago al recibir confirma el pedido", async () => {
   const { asienteAlCierre } = await import("./whatsapp-interactivo");
-  const prev = "Anotado, Ricardo: después de las 17 hasta las 20. Te lo llevamos mañana martes en el reparto de las 16 y lo pagás cuando te llega. ¿Te queda bien que el cadete te escriba cuando esté cerca?";
+  const prev = "Anotado, Ricardo: después de las 17 hasta las 20. Te lo llevamos mañana martes en el reparto del mediodía y lo pagás cuando te llega. ¿Te queda bien que el cadete te escriba cuando esté cerca?";
   for (const t of ["Si por supuesto.", "Sí", "dale", "Claro que sí", "Ok 👍"]) assert.ok(asienteAlCierre(t, prev), t);
   // Un «no», una pregunta o un «gracias» solo no confirman.
   for (const t of ["No, mejor el jueves", "¿Y a qué hora llega?", "Ok gracias", "Si pero cambio la dirección"]) assert.ok(!asienteAlCierre(t, prev), t);
@@ -2260,7 +2260,7 @@ test("24/11 (Ricardo AS-153): con la venta cerrada no se termina con una pregunt
   const { sinPreguntaDeCortesia, soloAcuse } = await import("./atencion-reglas");
   assert.equal(sinPreguntaDeCortesia("Dale, Ricardo. Tu pedido queda agendado en Güemes 735, y lo pagás cuando lo recibís. ¿Te queda alguna duda?"), "Dale, Ricardo. Tu pedido queda agendado en Güemes 735, y lo pagás cuando lo recibís.");
   assert.equal(sinPreguntaDeCortesia("Dale, María, anotado. El cadete te escribe cuando esté cerca. ¿Hay algo más que necesites?"), "Dale, María, anotado. El cadete te escribe cuando esté cerca.");
-  assert.equal(sinPreguntaDeCortesia("Te lo llevamos hoy desde las 16. ¿Te queda bien ese horario? [Botones: Sí · No]"), "Te lo llevamos hoy desde las 16.");
+  assert.equal(sinPreguntaDeCortesia("Te lo llevamos hoy desde el mediodía. ¿Te queda bien ese horario? [Botones: Sí · No]"), "Te lo llevamos hoy desde el mediodía.");
   // Lo que pide un dato que falta para entregar no se toca.
   assert.match(sinPreguntaDeCortesia("Anotado, Mar. ¿Me pasás calle y número?"), /calle y número\?$/);
   assert.ok(soloAcuse("Si lo espero"));
@@ -2352,8 +2352,8 @@ test("16/12 (Clara, AS-00310): pidió el viernes porque «mañana no hay nadie»
   const charla = [
     h("acopio", "Dale, en efectivo está bien: lo pagás cuando te lo llevamos, $34.900 en total."),
     h("yo", "Puede ser para el viernes por la mañana?"),
-    h("acopio", "Dale, el viernes 18/12 te lo llevamos. El reparto sale desde las 16, así que te llega a la tarde y el cadete te escribe antes de llegar."),
-    h("acopio", "Entendido, entonces el viernes. El reparto sale desde las 16 y el cadete te escribe antes de llegar."),
+    h("acopio", "Dale, el viernes 18/12 te lo llevamos. El reparto sale desde el mediodía, así que te llega a la tarde y el cadete te escribe antes de llegar."),
+    h("acopio", "Entendido, entonces el viernes. El reparto sale desde el mediodía y el cadete te escribe antes de llegar."),
   ];
   // 25/12: Córdoba y Carlos Paz pagan lo mismo ($34.900); el total solo ya no distingue Córdoba.
   assert.ok(!cotizamosViajeCordoba(charla));

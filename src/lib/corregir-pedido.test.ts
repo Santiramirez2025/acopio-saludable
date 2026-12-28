@@ -16,7 +16,7 @@ const base = (o: Partial<PedidoParaCorregir> = {}): PedidoParaCorregir => ({
   calle: "A confirmar",
   ciudad: "Córdoba Capital",
   provincia: "Córdoba",
-  notas: "Horario: lunes 14/12 desde las 16 · Venta por WhatsApp",
+  notas: "Horario: lunes 14/12 desde el mediodía · Venta por WhatsApp",
   items: [
     { id: 1, codigo: "ALACENA", producto: "Alacena", presentacion: "", cantidad: 1, precioUnitario: 44_000, costoUnitario: 32_000 },
     { id: 2, codigo: "TG-NUEZ", producto: "Nuez", presentacion: "1 kg", cantidad: 1, precioUnitario: 24_500, costoUnitario: 18_000 },
@@ -66,16 +66,16 @@ test("ciudad, envío y forma de pago (Norma por correo, AS-282)", () => {
 });
 
 test("el día de entrega reemplaza el Horario de las notas, que es lo que lee la hoja de reparto", () => {
-  const r = planCorreccion(base(), { entrega: "martes 15/12 desde las 16", motivo: "no salió el lunes" });
+  const r = planCorreccion(base(), { entrega: "martes 15/12 desde el mediodía", motivo: "no salió el lunes" });
   assert.ok(r.ok);
-  assert.equal(r.plan.data.notas, "Horario: martes 15/12 desde las 16 · Venta por WhatsApp");
+  assert.equal(r.plan.data.notas, "Horario: martes 15/12 desde el mediodía · Venta por WhatsApp");
   assert.equal(r.plan.data.total, undefined, "cambiar el día no toca la plata");
   assert.equal(notasConHorario(null, "jueves"), "Horario: jueves");
 });
 
 test("lo que queda igual no es una corrección", () => {
   const p = base();
-  const r = planCorreccion(p, { cantidades: { 1: 1, 2: 1 }, precios: { 1: 44_000 }, envioCobrado: 10_900, ciudad: p.ciudad, entrega: "lunes 14/12 desde las 16", medioPago: "AL_RECIBIR", motivo: "nada" });
+  const r = planCorreccion(p, { cantidades: { 1: 1, 2: 1 }, precios: { 1: 44_000 }, envioCobrado: 10_900, ciudad: p.ciudad, entrega: "lunes 14/12 desde el mediodía", medioPago: "AL_RECIBIR", motivo: "nada" });
   assert.equal(r.ok, false);
 });
 

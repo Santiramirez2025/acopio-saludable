@@ -13,10 +13,10 @@ test("26/11 María Ilda: en la zona «te transfiero» no manda el CVU ni pide pa
   assert.equal(respuestaTransferencia({ zona: null, pidioDatos: false }), "datos");
   const t = textoTransferirAlRecibir({ quien: ", María", monto: "$ 27.000", pedido: "AS-00180" });
   assert.match(t, /cuando te lo llevamos/);
-  assert.doesNotMatch(t, /CVU|alias:|antes de las 15|comprobante/i);
+  assert.doesNotMatch(t, /CVU|alias:|antes de las 11|comprobante/i);
   const d = textoDatosSinApuro({ quien: "", monto: "$ 27.000", pedido: "AS-00180", datos: "Alias: x" });
   assert.match(d, /Alias: x/);
-  assert.doesNotMatch(d, /antes de las 15|Mandame el comprobante/);
+  assert.doesNotMatch(d, /antes de las 11|Mandame el comprobante/);
 });
 
 test("26/11 Ester y Teresita: el video de los dátiles solo cuando viene al caso", () => {

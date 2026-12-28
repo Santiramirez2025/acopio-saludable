@@ -4,8 +4,8 @@ import { proximoViajeCordoba as proximoViajeCordobaFecha, SIN_VIAJE_CORDOBA, via
 // salvo domingo. Lo que se paga antes de las 15 sale ese mismo día; lo que se paga después, en el reparto siguiente.
 // Es la misma regla que usa el vendedor de WhatsApp (notaPlazoEntrega): la web y el bot dicen lo mismo.
 
-export const HORA_LIMITE_PAGO = 15;
-export const HORA_REPARTO = 16;
+export const HORA_LIMITE_PAGO = 11; // 27/12 (Santiago): el reparto sale desde el mediodía; lo cerrado antes de las 11 entra hoy
+export const HORA_REPARTO = 12;
 const AR_MS = 3 * 3_600_000; // Argentina, UTC−3 sin horario de verano
 
 export type AvisoReparto = {
@@ -55,7 +55,7 @@ export function siguienteRepartoTexto(ahoraMs: number): string {
  * decirle»): ya no se promete «sale hoy» seguro. Se dice en la misma charla, al cerrar, sin mensajes aparte.
  */
 export function textoHoySiEntra(ahoraMs: number): string {
-  return `intentamos que vaya en el reparto de hoy de las 16; si no, sale ${siguienteRepartoTexto(ahoraMs)}`;
+  return `intentamos que vaya en el reparto de hoy del mediodía; si no, sale ${siguienteRepartoTexto(ahoraMs)}`;
 }
 
 /**
@@ -116,10 +116,10 @@ export function notaRepartoDeHoy(ahoraMs: number): string {
   const hora = `${String(local.getUTCHours()).padStart(2, "0")}:${String(local.getUTCMinutes()).padStart(2, "0")}`;
   const a = avisoReparto(ahoraMs);
   if (a.dia === "hoy")
-    return `(REPARTO, solo Carlos Paz y la zona: hoy es ${hoy}, son las ${hora}. Lo que se cierra antes de las 15 lo intentamos llevar en el reparto de hoy de las 16; si no entra, sale ${siguienteRepartoTexto(ahoraMs)}. No prometas «hoy» seguro ni «hoy lo tenés»: al cerrar decí «intentamos que vaya en el reparto de hoy; si no, te lo llevo ${siguienteRepartoTexto(ahoraMs)}», en el mismo mensaje y sin avisos aparte.)`;
+    return `(REPARTO, solo Carlos Paz y la zona: hoy es ${hoy}, son las ${hora}. Lo que se cierra antes de las 11 lo intentamos llevar en el reparto de hoy del mediodía; si no entra, sale ${siguienteRepartoTexto(ahoraMs)}. No prometas «hoy» seguro ni «hoy lo tenés»: al cerrar decí «intentamos que vaya en el reparto de hoy; si no, te lo llevo ${siguienteRepartoTexto(ahoraMs)}», en el mismo mensaje y sin avisos aparte.)`;
   const nombre = DIAS[(local.getUTCDay() + (a.dia === "mañana" ? 1 : 2)) % 7];
   const motivo = local.getUTCDay() === 0 ? "los domingos no hay reparto" : !hayReparto(ahoraMs, 0) ? "hoy no hay reparto (feriado)" : "ya pasaron las 15";
-  return `(REPARTO, solo Carlos Paz y la zona: hoy es ${hoy}, son las ${hora} y ${motivo}. Lo próximo sale ${a.dia === "mañana" ? `mañana ${nombre}` : a.dia} desde las 16. No digas «hoy lo tenés», «sale hoy», «en el reparto de hoy» ni «si pagás antes de las 15»: decí «te lo llevo ${a.dia === "mañana" ? `mañana ${nombre}` : a.dia} desde las 16».${motivo === "ya pasaron las 15" ? " ESTO VALE SOLO PARA PEDIDOS NUEVOS: si en la charla ya le avisamos HOY que su pedido (código AS) sale en el reparto de hoy, o el cadete le escribió que está llegando, NO le cambies el día ni digas «mañana»: su pedido sale HOY, el cadete está repartiendo y le escribe antes de llegar." : ""})`;
+  return `(REPARTO, solo Carlos Paz y la zona: hoy es ${hoy}, son las ${hora} y ${motivo}. Lo próximo sale ${a.dia === "mañana" ? `mañana ${nombre}` : a.dia} desde el mediodía. No digas «hoy lo tenés», «sale hoy», «en el reparto de hoy» ni «si pagás antes de las 11»: decí «te lo llevo ${a.dia === "mañana" ? `mañana ${nombre}` : a.dia} desde el mediodía».${motivo === "ya pasaron las 15" ? " ESTO VALE SOLO PARA PEDIDOS NUEVOS: si en la charla ya le avisamos HOY que su pedido (código AS) sale en el reparto de hoy, o el cadete le escribió que está llegando, NO le cambies el día ni digas «mañana»: su pedido sale HOY, el cadete está repartiendo y le escribe antes de llegar." : ""})`;
 }
 
 /** Cierre del mensaje con el alias (Carlos Paz y la zona): «sale hoy en el reparto de las 16» o «sale mañana lunes desde las 16». */
@@ -127,7 +127,7 @@ export function textoSalidaReparto(ahoraMs: number): string {
   const a = avisoReparto(ahoraMs);
   if (a.dia === "hoy") return textoHoySiEntra(ahoraMs);
   const dia = new Date(ahoraMs - AR_MS).getUTCDay();
-  return `sale ${a.dia === "mañana" ? `mañana ${DIAS[(dia + 1) % 7]}` : a.dia} en el reparto de las 16`;
+  return `sale ${a.dia === "mañana" ? `mañana ${DIAS[(dia + 1) % 7]}` : a.dia} en el reparto del mediodía`;
 }
 
 /**
@@ -188,7 +188,7 @@ function saltoRepartoPedido(ahoraMs: number, pedido: number): number {
 
 /** Recibo (15/12): «Hoy si entra, si no mañana miércoles 16/12, desde las 16 h». */
 export function entregaHoySiEntra(ahoraMs: number): string {
-  return `Hoy si entra, si no ${siguienteRepartoTexto(ahoraMs)}, desde las 16 h`;
+  return `Hoy si entra, si no ${siguienteRepartoTexto(ahoraMs)}, desde el mediodía`;
 }
 
 /** Para el recibo en imagen (15/12): «Jueves 17/12, desde las 16 h» con el día pedido; null sin día pedido. */
@@ -197,7 +197,7 @@ export function entregaCortaPedida(ahoraMs: number, pedido: number | null): stri
   const salto = saltoRepartoPedido(ahoraMs, pedido);
   if (salto === 0) return entregaHoySiEntra(ahoraMs);
   const f = fechaCorta(ahoraMs, salto);
-  return `${salto === 1 ? "Mañana " : ""}${salto === 1 ? f : f.charAt(0).toUpperCase() + f.slice(1)}, desde las 16 h`;
+  return `${salto === 1 ? "Mañana " : ""}${salto === 1 ? f : f.charAt(0).toUpperCase() + f.slice(1)}, desde el mediodía`;
 }
 
 export function textoSalidaRepartoPedida(ahoraMs: number, pedido: number | null): string {
@@ -205,7 +205,7 @@ export function textoSalidaRepartoPedida(ahoraMs: number, pedido: number | null)
   const salto = saltoRepartoPedido(ahoraMs, pedido);
   if (salto === 0) return textoHoySiEntra(ahoraMs);
   const cuando = salto === 1 ? `mañana ${fechaCorta(ahoraMs, 1)}` : `el ${fechaCorta(ahoraMs, salto)}`;
-  return `sale ${cuando} en el reparto de las 16`;
+  return `sale ${cuando} en el reparto del mediodía`;
 }
 
 /** Nota para el vendedor (IA) con el día que pidió el cliente: manda sobre la nota del reparto de hoy (15/12). */
@@ -220,15 +220,15 @@ export function notaDiaPedido(ahoraMs: number, pedido: number | null): string {
  * por defecto (o está vacío), se dice el día real; si Santiago escribió otro en el panel, manda el suyo.
  */
 export function plazoZonaPropia(guardado: string | undefined, ahoraMs: number): string {
-  if (guardado && !/24\s*a\s*48|reparto de las 16/i.test(guardado)) return guardado;
+  if (guardado && !/24\s*a\s*48|reparto del mediodía/i.test(guardado)) return guardado;
   const a = avisoReparto(ahoraMs);
   const dia = new Date(ahoraMs - AR_MS).getUTCDay();
   const nombre = (salto: number) => DIAS[(dia + salto) % 7];
   if (a.dia === "hoy") {
     const sig = proximoRepartoTrasHoy(ahoraMs);
-    return `el reparto de hoy a las 16 si se pide antes de las 15 (si no, ${sig === "mañana" ? `mañana ${nombre(1)}` : sig} desde las 16)`;
+    return `el reparto de hoy al mediodía si se pide antes de las 11 (si no, ${sig === "mañana" ? `mañana ${nombre(1)}` : sig} desde el mediodía)`;
   }
-  return `el reparto de ${a.dia === "mañana" ? `mañana ${nombre(1)}` : a.dia} desde las 16`;
+  return `el reparto de ${a.dia === "mañana" ? `mañana ${nombre(1)}` : a.dia} desde el mediodía`;
 }
 
 /** «2 h 10 min», «45 min». */

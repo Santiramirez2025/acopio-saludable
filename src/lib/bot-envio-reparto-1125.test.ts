@@ -35,7 +35,7 @@ test("a un pedido nuevo se le suma el envío; lo viejo se respeta", () => {
 
 test("el reparto es de lunes a sábado, nunca «todos los días»", () => {
   assert.doesNotMatch(prompt, /[^«]sale todos los días/);
-  assert.match(prompt, /de lunes a sábado a las 16:00/);
+  assert.match(prompt, /de lunes a sábado desde el mediodía/);
   const pendiente = notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz", "TRANSFERENCIA");
   assert.doesNotMatch(pendiente, /sale todos los días/);
   assert.match(pendiente, /de lunes a sábado/);

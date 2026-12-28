@@ -7,7 +7,7 @@ import { lugarDelHistorial } from "./pedido-charla";
 import { zonaDeLugar } from "./envio-zona";
 
 test("15/11: las ofertas reales de pago al recibir se siguen reconociendo", () => {
-  assert.ok(aceptamosAlRecibir("Te lo llevo en el reparto de las 16. Lo pagás cuando te lo llevo, en efectivo o transferencia 🙌 ¿Te lo dejo listo?"));
+  assert.ok(aceptamosAlRecibir("Te lo llevo en el reparto del mediodía. Lo pagás cuando te lo llevo, en efectivo o transferencia 🙌 ¿Te lo dejo listo?"));
   assert.ok(aceptamosAlRecibir("Anotamos Santo Cabral 212, y pagás en efectivo al recibir. ¿Lo dejamos listo?"));
   assert.ok(aceptamosAlRecibir("En Carlos Paz no hay compra mínima. Lo pagás cuando te lo llevo, en efectivo o transferencia. ¿Te lo dejo listo?"));
 });

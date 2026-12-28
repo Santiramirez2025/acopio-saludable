@@ -58,7 +58,7 @@ test("kit: las cuentas no pierden plata", () => {
 test("kit: llega el mismo día o al siguiente, también a Córdoba (4/12)", () => {
   // Viernes 4/12 a las 10:20 → hoy.
   assert.match(entregaKit("cba", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 a la tarde$/);
-  assert.match(entregaKit("vcp", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 desde las 16$/);
+  assert.match(entregaKit("vcp", ms("2026-12-04T13:20:00Z")).frase, /^hoy viernes 4\/12 desde el mediodía$/);
   // Viernes a las 15 → mañana sábado (el viernes 11, con el sábado libre).
   assert.match(entregaKit("cba", ms("2026-12-11T18:00:00Z")).frase, /^mañana sábado 12\/12 a la tarde$/);
   // El sábado 5/12 está completo (4/12): un kit nuevo del viernes a la tarde pasa al lunes 7.
@@ -66,7 +66,7 @@ test("kit: llega el mismo día o al siguiente, también a Córdoba (4/12)", () =
   // Sábado a las 15 → domingo no hay → lunes.
   assert.match(entregaKit("cba", ms("2026-12-05T18:00:00Z")).frase, /^el lunes 7\/12 a la tarde$/);
   // Domingo a la mañana → lunes.
-  assert.match(entregaKit("vcp", ms("2026-12-06T13:00:00Z")).frase, /^mañana lunes 7\/12 desde las 16$/);
+  assert.match(entregaKit("vcp", ms("2026-12-06T13:00:00Z")).frase, /^mañana lunes 7\/12 desde el mediodía$/);
   // Jueves a las 23:30 → mañana viernes.
   assert.match(entregaKit("cba", ms("2026-12-04T02:30:00Z")).frase, /^mañana viernes 4\/12/);
   // Nunca nombra el viaje de martes y viernes.
@@ -92,7 +92,7 @@ test("kit: el presupuesto dice el total y el día; nunca un nombre propio ni pro
   const b = planPresupuestoKit("vcp", ms("2026-12-04T02:30:00Z")).find((s) => s.tipo === "botones");
   assert.ok(b && b.tipo === "botones");
   assert.match(b.cuerpo, /Total: \$\s?104\.000/);
-  assert.match(b.cuerpo, /mañana viernes 4\/12 desde las 16/);
+  assert.match(b.cuerpo, /mañana viernes 4\/12 desde el mediodía/);
   const todo = [...planPresentaKit(null), ...planPresupuestoKit("cba"), ...planTraeKit(null), ...planOtraCiudadKit()].map((s) => JSON.stringify(s)).join(" ") + textoPideDireccionKit({ zona: "cba", caja: true }) + notasKit({ zona: "vcp", caja: false });
   assert.ok(!/santiago|granja|marcilli|nico\b/i.test(todo));
   assert.match(textoPideDireccionKit({ zona: "cba", caja: true }), /109\.000/);

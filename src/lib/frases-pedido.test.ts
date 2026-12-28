@@ -22,7 +22,7 @@ test("las preguntas quedan", () => {
 });
 
 test("«quedó separado» y «te lo anoté» al principio y en el medio", () => {
-  assert.equal(sinPedidoDadoPorHecho("Quedó separado. Te lo llevamos en el reparto de las 16.", false), "Te lo llevamos en el reparto de las 16.");
+  assert.equal(sinPedidoDadoPorHecho("Quedó separado. Te lo llevamos en el reparto del mediodía.", false), "Te lo llevamos en el reparto del mediodía.");
   assert.equal(sinPedidoDadoPorHecho("Genial, Martha. Te lo anoté y te paso el total: $24.000.", false), "Genial, Martha. Te paso el total: $24.000.");
 });
 

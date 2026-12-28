@@ -58,7 +58,7 @@ export function plantillasWa(d: DatosPedido): PlantillaWa[] {
   return [
     { id: "llego15", etiqueta: "Llego en 15 min", texto: con(`${hola}, soy el repartidor de Acopio. Llego en 15 minutos con tu pedido.`) + " ¡Gracias!" },
     { id: "afuera", etiqueta: "Estoy afuera", texto: `${hola}, soy el repartidor de Acopio. Estoy afuera con tu pedido.` },
-    { id: "hoy", etiqueta: "Va hoy", texto: con(`${hola}, te escribimos de Acopio: hoy salimos con tu pedido, te llega desde las 16 y te aviso antes de llegar.`) },
+    { id: "hoy", etiqueta: "Va hoy", texto: con(`${hola}, te escribimos de Acopio: hoy salimos con tu pedido, te llega desde el mediodía y te aviso antes de llegar.`) },
     { id: "ubicacion", etiqueta: "Pedir ubicación", texto: `${hola}, soy el repartidor de Acopio. ¿Me mandás tu ubicación por acá para llegar bien con tu pedido?` },
     ...(d.kit ? [guiaKit(d.nombre)] : []),
   ];

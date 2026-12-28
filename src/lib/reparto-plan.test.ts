@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { planReparto, telefonosReparto, TOPE_REPARTO } from "./reparto-plan";
 
-const T = "Hola, tu pedido sale hoy en el reparto de las 16. Son $24.000 al recibir.";
+const T = "Hola, tu pedido sale hoy en el reparto del mediodía. Son $24.000 al recibir.";
 
 test("reparto: no le escribe a un cliente bloqueado o con baja", () => {
   const lista = [

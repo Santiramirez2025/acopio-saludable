@@ -187,7 +187,7 @@ export default async function Producto({ params }: Props) {
             <BotonCompartir etiqueta="Compartir" texto={`Mirá ${p.producto} ${p.presentacion} en Acopio Saludable:`} ruta={`/producto/${encodeURIComponent(p.codigo)}`} className="btn-sec mt-2 w-full" />
             {!sinStock && (p.encargo ? (
               <p className="mt-3 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900" role="note">
-                <b>Por encargo:</b> no lo tenemos en el depósito. Lo pedimos con tu compra y te llega en 24 a 48 hs, en el reparto de las 16.
+                <b>Por encargo:</b> no lo tenemos en el depósito. Lo pedimos con tu compra y te llega en 24 a 48 hs, en el reparto del mediodía.
               </p>
             ) : <AvisoRepartoHoy className="mt-3" />)}
             <p className="mt-3 text-xs text-stone-600">{lineaCompraMinima(cfg)}</p>

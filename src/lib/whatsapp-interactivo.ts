@@ -1178,12 +1178,12 @@ export function quiereRetirar(texto: string): boolean {
 export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: number; envioZona?: number; pesos: (n: number) => string; texto?: string }): string {
   if (c.texto && quiereRetirar(c.texto)) {
     return [
-      `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Villa Carlos Paz y el reparto lo hacemos nosotros, de lunes a sábado desde las 16. Local a la calle todavía no tenemos.`,
+      `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba y el reparto lo hacemos nosotros, de lunes a sábado desde el mediodía. Local a la calle todavía no tenemos.`,
       `Te lo llevamos a tu casa o a donde estés en Carlos Paz${c.envioZona ? ` (envío ${c.pesos(c.envioZona)})` : ""} y lo pagás cuando te llega. ¿Me pasás calle y número?`,
     ].join("\n");
   }
   return [
-    `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Villa Carlos Paz y el reparto lo hacemos nosotros, de lunes a sábado desde las 16.`,
+    `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba y el reparto lo hacemos nosotros, de lunes a sábado desde el mediodía.`,
     `${c.envioZona ? `En Carlos Paz el envío cuesta ${c.pesos(c.envioZona)} y lo pagás al recibir` : `En Carlos Paz va sin cargo desde ${c.pesos(c.sinCargoDesde)}`} (localidades vecinas, con un cargo de envío). ¿Me pasás calle, número y barrio así te lo agendo?`,
   ].join("\n");
 }
