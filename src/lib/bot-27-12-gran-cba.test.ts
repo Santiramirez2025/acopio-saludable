@@ -11,3 +11,7 @@ test("27/12 AS-00395: una consulta por el kit no es una dirección", () => {
   assert.equal(tieneDireccion("Me interesa  el que tiene balanza es para separar y regalar o vender que frutas secas traen la oferta y que otras ofertas tienen me interesa puedo vender como micro emprendimiento cuanto debo pagar X el flete de 100 000 pesos contado"), false);
   assert.equal(tieneDireccion("Colón 350 barrio centro"), true);
 });
+test("28/12 AS-00399: «Te envío la ubicación donde voy a estar…» no es una dirección", () => {
+  assert.equal(tieneDireccion("Te envío la ubicación donde voy a estar a 2  de la ruta 38"), false);
+  assert.equal(tieneDireccion("Ruta 38 km 2, Estancia Vieja"), true);
+});
