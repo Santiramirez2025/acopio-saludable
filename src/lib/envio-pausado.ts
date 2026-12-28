@@ -5,10 +5,10 @@ import type { Saliente } from "./whatsapp-interactivo";
 
 export const LARGO_PARA_PARTIR = 300;
 const MAX_PARTES = 3;
-export const PAUSA_MIN_MS = 2000;
-export const PAUSA_MAX_MS = 4000;
+export const PAUSA_MIN_MS = 3500; // 28/12: entre mensajes de una tanda, como alguien que escribe el siguiente
+export const PAUSA_MAX_MS = 6000;
 /** Tope de todas las pausas entre mensajes de una misma tanda, para no acercarse al límite de la función. */
-export const PAUSAS_TOPE_MS = 12000;
+export const PAUSAS_TOPE_MS = 16000;
 
 const grupo = (m: Saliente) => (m.tipo === "texto" ? 0 : m.tipo === "imagen" || m.tipo === "video" ? 1 : 2);
 

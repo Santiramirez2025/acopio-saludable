@@ -3,8 +3,8 @@
 // nada más. Tope fijo de 6 s, así nunca se acerca al límite de la función. Puro.
 
 // 18/12: nunca menos de 3 s, ni a un «hola».
-export const DEMORA_MIN_MS = 3000;
-export const DEMORA_MAX_MS = 6000;
+export const DEMORA_MIN_MS = 4000; // 28/12 (Santiago: «contestamos rápido, ponemos nerviosa a la gente, no tenés timing»): más pausado
+export const DEMORA_MAX_MS = 9000;
 const CORTO = 40; // hasta acá, 3 s
 const LARGO = 400; // desde acá, 6 s
 
