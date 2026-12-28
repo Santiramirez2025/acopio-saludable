@@ -2176,6 +2176,40 @@ export async function retomarCharla(clave: string): Promise<boolean> {
  * cliente y lleva más de 20 minutos sin respuesta vuelve al vendedor, que contesta en el acto. De 8 a 21 y con la
  * ventana de 24 h abierta. Un «gracias», un «ok» o un emoji no se contestan: solo vuelve al vendedor.
  */
+/**
+ * 28/12 (Santiago: «el del kit pasó toda la info y lo dejamos ahí esperando»; Nico Nicolas AS-00403 confirmó con la
+ * dirección y nadie le contestó; Martín «<<si>>»; Blanca, Roque, Susana): charlas que tiene el BOT donde el último mensaje
+ * es del cliente y quedó sin respuesta. Cada 15 min (cron radar), de 8 a 22, entre 6 y 60 minutos después del mensaje:
+ * se vuelve a pensar la respuesta. Las que tiene una persona no se tocan (eso es rescate-mudas, apagado).
+ */
+export async function rescatarBotMudo(ahora = new Date()): Promise<{ revisadas: number; contestadas: number }> {
+  const hora = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Cordoba", hour: "numeric", hour12: false }).format(ahora)) % 24;
+  if (hora < 8 || hora >= 22) return { revisadas: 0, contestadas: 0 };
+  const mudas = await prisma.$queryRaw<{ telefono: string; texto: string }[]>`
+    SELECT c."telefono", m."texto"
+    FROM "WhatsappConversacion" c
+    JOIN LATERAL (
+      SELECT "de", "texto", "fecha" FROM "WhatsappMensaje"
+      WHERE "telefono" = c."telefono" AND "texto" NOT LIKE '[reacción%' AND "texto" NOT LIKE '[sacó la reacción%'
+      ORDER BY "fecha" DESC LIMIT 1
+    ) m ON true
+    WHERE c."estado" = 'bot' AND COALESCE(c."baja", false) = false
+      AND c."telefono" NOT LIKE 'fb.%' AND c."telefono" NOT LIKE 'ig.%'
+      AND m."de" = 'cliente' AND m."fecha" < now() - interval '6 minutes' AND m."fecha" > now() - interval '60 minutes'
+    LIMIT 10`;
+  let contestadas = 0;
+  for (const c of mudas) {
+    if (soloAgradece(c.texto) || c.texto.trim().length < 2 || /^\[(sticker|foto|audio)/i.test(c.texto)) continue;
+    const ok = await retomarCharla(c.telefono).catch((e) => {
+      console.error("rescate de bot mudo falló", cola(c.telefono), e);
+      return false;
+    });
+    if (ok) contestadas++;
+    else await avisarSantiago("Charla sin respuesta", `💬 El bot no le contestó a ${cola(c.telefono)}: «${c.texto.slice(0, 120)}». Contestale desde el panel: https://www.acopiosaludable.com/admin/whatsapp`, { mail: false }).catch(() => false);
+  }
+  return { revisadas: mudas.length, contestadas };
+}
+
 export async function rescatarCharlasMudas(ahora = new Date()): Promise<{ revisadas: number; contestadas: number }> {
   const hora = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Cordoba", hour: "numeric", hour12: false }).format(ahora)) % 24;
   if (hora < 8 || hora >= 21) return { revisadas: 0, contestadas: 0 };
