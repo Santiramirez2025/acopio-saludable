@@ -10,7 +10,7 @@ test("detecta el monto que perdió el $ y el primer dígito en bash", () => {
 test("deja pasar los montos con signo", () => {
   assert.equal(montoSinSigno("Sale $24.000, o $22.000 pagando antes por transferencia."), null);
   assert.equal(montoSinSigno("Envío $ 3.000 si no llega a $20.000"), null);
-  assert.equal(montoSinSigno("Pedido AS-00141 para el lunes desde las 16"), null);
+  assert.equal(montoSinSigno("Pedido AS-00141 para el lunes desde el mediodía"), null);
 });
 
 test("no confunde pesos de mercadería ni distancias", () => {

@@ -197,8 +197,8 @@ export function entregaKit(zona: ZonaKit, ahoraMs = Date.now(), elegido: number 
   const d = dia();
   const f = `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
   const cuando = salto === 0 ? `hoy ${f}` : salto === 1 ? `mañana ${f}` : `el ${f}`;
-  const hora = zona === "vcp" ? "desde las 16" : "a la tarde";
-  return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, ${zona === "vcp" ? "desde las 16 h" : "a la tarde"}`, frase: `${cuando} ${hora}`, hoy: salto === 0 };
+  const hora = zona === "vcp" ? "desde el mediodía" : "a la tarde";
+  return { corta: `${f.charAt(0).toUpperCase()}${f.slice(1)}, ${zona === "vcp" ? "desde el mediodía" : "a la tarde"}`, frase: `${cuando} ${hora}`, hoy: salto === 0 };
 }
 
 /**

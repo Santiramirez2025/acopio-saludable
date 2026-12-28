@@ -124,7 +124,7 @@ export const PLAZO_CORREO = " ENVÍO FUERA DE LA ZONA (15/12, Santiago, manda so
 export function instruccionCostoEnvio(envio: EnvioCotizado): string {
   if (envio.zonaPropia)
     return `${envio.detalle} Es zona de reparto propio: no hay compra mínima, no le hables de mínimo, de correo ni de sumar productos para llegar. Decíselo en una frase y, si ya eligió algo, decile que abajo le quedan los botones para pagar. No vuelvas a agregar el pedido: ya está guardado.`;
-  const plazo = ` No le digas «sale hoy» ni «si pagás antes de las 15»: eso es solo para Carlos Paz y la zona.${PLAZO_CORREO}`;
+  const plazo = ` No le digas «sale hoy» ni «si pagás antes de las 11»: eso es solo para Carlos Paz y la zona.${PLAZO_CORREO}`;
   if (envio.faltaMinimo && envio.compraMinima)
     return `${envio.detalle} Decile en UN mensaje el costo del envío Y la compra mínima de ${pesos(envio.compraMinima)} (nunca el envío solo: sin el mínimo el checkout no lo deja pagar). Proponé UNA forma concreta de llegar con lo que ya eligió, sumando lo que más deja (nuez o mix con cajú; precios de buscar_productos de este turno), con el total, y preguntá si se lo armás así. No le digas que abajo están los botones para pagar todavía.${plazo}`;
   return `${envio.detalle} Decíselo en una frase y, si ya eligió algo, decile que abajo le quedan los botones para pagar. No vuelvas a agregar el pedido: ya está guardado.${plazo}`;

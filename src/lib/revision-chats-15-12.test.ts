@@ -15,13 +15,13 @@ const LUNES_NOCHE = Date.parse("2026-12-14T23:00:00Z");
 const LUNES_MANANA = Date.parse("2026-12-14T13:00:00Z");
 
 test("1. «Sale mañana martes» aunque pidió el jueves: manda el día que pidió el cliente", () => {
-  assert.equal(textoSalidaReparto(LUNES_NOCHE), "sale mañana martes en el reparto de las 16");
+  assert.equal(textoSalidaReparto(LUNES_NOCHE), "sale mañana martes en el reparto del mediodía");
   const pidio = diaPedidoPorCliente(["Hola", "me lo podés traer el jueves?"], LUNES_NOCHE);
   assert.equal(pidio, 3);
-  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, pidio), "sale el jueves 17/12 en el reparto de las 16");
+  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, pidio), "sale el jueves 17/12 en el reparto del mediodía");
   assert.doesNotMatch(textoSalidaRepartoPedida(LUNES_NOCHE, pidio), /mañana|martes/);
   // El recibo en imagen dice el mismo día.
-  assert.equal(entregaCortaPedida(LUNES_NOCHE, pidio), "Jueves 17/12, desde las 16 h");
+  assert.equal(entregaCortaPedida(LUNES_NOCHE, pidio), "Jueves 17/12, desde el mediodía");
   assert.equal(entregaCortaPedida(LUNES_NOCHE, null), null);
 });
 
@@ -29,11 +29,11 @@ test("1b. Sin día pedido queda el de siempre; un día imposible pasa al primero
   assert.equal(diaPedidoPorCliente(["quiero el trío", "soy de Carlos Paz"], LUNES_NOCHE), null);
   assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, null), textoSalidaReparto(LUNES_NOCHE));
   // Pidió «hoy» a las 20 h: no hay más reparto hoy → mañana martes, con fecha.
-  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, diaPedidoPorCliente(["lo necesito para hoy"], LUNES_NOCHE)), "sale mañana martes 15/12 en el reparto de las 16");
+  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, diaPedidoPorCliente(["lo necesito para hoy"], LUNES_NOCHE)), "sale mañana martes 15/12 en el reparto del mediodía");
   // Pidió el domingo: no hay reparto → lunes 21/12.
-  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, diaPedidoPorCliente(["mejor el domingo"], LUNES_NOCHE)), "sale el lunes 21/12 en el reparto de las 16");
+  assert.equal(textoSalidaRepartoPedida(LUNES_NOCHE, diaPedidoPorCliente(["mejor el domingo"], LUNES_NOCHE)), "sale el lunes 21/12 en el reparto del mediodía");
   // «Pasado mañana» el lunes a la mañana → miércoles 16/12.
-  assert.equal(textoSalidaRepartoPedida(LUNES_MANANA, diaPedidoPorCliente(["pasado mañana está bien"], LUNES_MANANA)), "sale el miércoles 16/12 en el reparto de las 16");
+  assert.equal(textoSalidaRepartoPedida(LUNES_MANANA, diaPedidoPorCliente(["pasado mañana está bien"], LUNES_MANANA)), "sale el miércoles 16/12 en el reparto del mediodía");
   // «la semana que viene… el viernes» → el viernes 25/12, no el 18.
   assert.equal(diaPedidoPorCliente(["la semana que viene", "el viernes"], LUNES_NOCHE), 11);
 });

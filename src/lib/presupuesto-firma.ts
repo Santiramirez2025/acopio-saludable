@@ -26,8 +26,8 @@ const AR_MS = 3 * 3_600_000;
 export function entregaCorta(ms: number): string {
   const a = avisoReparto(ms);
   if (a.dia === "hoy") return entregaHoySiEntra(ms);
-  if (a.dia === "mañana") return `Mañana ${DIAS[(new Date(ms - AR_MS).getUTCDay() + 1) % 7]}, desde las 16 h`;
-  return `${a.dia.charAt(0).toUpperCase()}${a.dia.slice(1)}, desde las 16 h`;
+  if (a.dia === "mañana") return `Mañana ${DIAS[(new Date(ms - AR_MS).getUTCDay() + 1) % 7]}, desde el mediodía`;
+  return `${a.dia.charAt(0).toUpperCase()}${a.dia.slice(1)}, desde el mediodía`;
 }
 
 /**

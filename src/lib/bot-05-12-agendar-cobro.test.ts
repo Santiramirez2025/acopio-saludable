@@ -16,7 +16,7 @@ test("5/12 Mariza y Claudio: la despedida «cuando tengas la plata… lo dejamos
 });
 
 test("5/12: cuando el pedido de verdad queda agendado, la foto de cómo llega sigue saliendo", () => {
-  const f = fotosOportunas({ entrante: "Rivadavia 364", respuesta: "Listo, queda agendado: te lo llevamos el viernes 11/12 desde las 16.", historial: [] as never });
+  const f = fotosOportunas({ entrante: "Rivadavia 364", respuesta: "Listo, queda agendado: te lo llevamos el viernes 11/12 desde el mediodía.", historial: [] as never });
   assert.ok(f.some((x) => /real-asi-llega/.test(x.url)));
 });
 

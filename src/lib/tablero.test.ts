@@ -11,8 +11,8 @@ test("la hora y el día salen en hora de Córdoba", () => {
 });
 
 test("el día de entrega se lee del horario como en la hoja de Reparto", () => {
-  const n = leerNotas("Horario: Miércoles 16/12 desde las 16 · Venta por WhatsApp · Avisar al llegar, no anda el portero");
-  assert.equal(n.horario, "Miércoles 16/12 desde las 16");
+  const n = leerNotas("Horario: Miércoles 16/12 desde el mediodía · Venta por WhatsApp · Avisar al llegar, no anda el portero");
+  assert.equal(n.horario, "Miércoles 16/12 desde el mediodía");
   assert.deepEqual(n.resto, ["Avisar al llegar, no anda el portero"]);
   assert.equal(diaDeHorario(n.horario, "martes"), "miércoles");
   assert.equal(diaDeHorario("hoy a la tarde", "martes"), "martes");
@@ -51,7 +51,7 @@ test("la línea de un pedido trae número, cliente, total, lo que lleva y la dir
     { producto: "Dátiles con carozo", presentacion: "x 1 kg", cantidad: 1 },
   ]);
   assert.equal(lleva, "Mix Clásico con cajú y girasol x 1 kg ×2 · Dátiles con carozo x 1 kg ×1");
-  const l = lineaTexto({ numero: 291, cliente: "Silvio", dia: "miércoles", horario: "Miércoles 16/12 desde las 16", lleva, total: 47900, envio: 10900, cobro: "al recibir", direccion: "Santiago del Estero 38, 2° A, Córdoba", mapa: null, panel: "", whatsapp: "https://wa.me/5493515320069?text=x", nota: "Avisar al llegar" });
+  const l = lineaTexto({ numero: 291, cliente: "Silvio", dia: "miércoles", horario: "Miércoles 16/12 desde el mediodía", lleva, total: 47900, envio: 10900, cobro: "al recibir", direccion: "Santiago del Estero 38, 2° A, Córdoba", mapa: null, panel: "", whatsapp: "https://wa.me/5493515320069?text=x", nota: "Avisar al llegar" });
   assert.match(l, /📲 https:\/\/wa\.me\/5493515320069/);
   assert.match(l, /^291 Silvio · \$47\.900 al recibir · Mix/);
   assert.match(l, /Santiago del Estero 38/);
@@ -59,11 +59,11 @@ test("la línea de un pedido trae número, cliente, total, lo que lleva y la dir
 
 test("una fecha en el horario manda sobre el nombre del día (Sonia 229: «Martes 22» no es hoy martes 15)", () => {
   const ahora = new Date("2026-12-15T18:00:00Z");
-  assert.equal(diaDelMes("Martes 22 desde las 16 (cobra el 21)"), 22);
-  assert.equal(diaDelMes("Miércoles 16/12 desde las 16"), 16);
+  assert.equal(diaDelMes("Martes 22 desde el mediodía (cobra el 21)"), 22);
+  assert.equal(diaDelMes("Miércoles 16/12 desde el mediodía"), 16);
   assert.equal(diaDelMes("a la tarde"), null);
-  assert.equal(grupoReparto("Martes 22 desde las 16", ahora), "otro");
-  assert.equal(grupoReparto("Miércoles 16/12 desde las 16", ahora), "manana");
+  assert.equal(grupoReparto("Martes 22 desde el mediodía", ahora), "otro");
+  assert.equal(grupoReparto("Miércoles 16/12 desde el mediodía", ahora), "manana");
   assert.equal(grupoReparto("hoy a la tarde", ahora), "hoy");
   assert.equal(grupoReparto("martes 15/12, de 14 a 18", ahora), "hoy");
   assert.equal(grupoReparto("", ahora), "sin-dia");
@@ -71,8 +71,8 @@ test("una fecha en el horario manda sobre el nombre del día (Sonia 229: «Marte
 
 test("el día sale del primer día nombrado y de toda la nota (Juana 286, Cristina 279, Norma 284)", () => {
   const ahora = new Date("2026-12-15T18:00:00Z");
-  assert.equal(grupoReparto("miércoles desde las 16 (mañana martes no está)", ahora), "manana");
-  assert.equal(grupoReparto("Entregar el día que pidió la clienta (de lunes a sábado), desde las 16", ahora), "sin-dia");
+  assert.equal(grupoReparto("miércoles desde el mediodía (mañana martes no está)", ahora), "manana");
+  assert.equal(grupoReparto("Entregar el día que pidió la clienta (de lunes a sábado), desde el mediodía", ahora), "sin-dia");
   assert.equal(grupoReparto("", ahora, "KIT REGALO · armar: 4 kg · Martes 15/12, a la tarde"), "hoy");
   assert.equal(grupoReparto("Lunes 14/12, puede recibir a cualquier hora", ahora), "otro");
   assert.equal(grupoReparto("Cualquier horario", ahora, "Venta por WhatsApp"), "sin-dia");

@@ -1,6 +1,6 @@
 import { SIN_STOCK_HOY } from "./stock-dia";
 // 13/11: fuera de Carlos Paz y la zona el bot decía «envío $15.000» sin el mínimo de $60.000 y mandaba
-// el video «si pagás antes de las 15, hoy lo tenés» a clientes de Córdoba Capital (Luis, Graciela).
+// el video «si pagás antes de las 11, hoy lo tenés» a clientes de Córdoba Capital (Luis, Graciela).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { conMinimoFueraDeZona, hablaDeFueraDeZona, instruccionCostoEnvio } from "./envio-zona";
@@ -46,11 +46,11 @@ test("hablaDeFueraDeZona", () => {
   assert.ok(!hablaDeFueraDeZona("cuándo llega?"));
 });
 
-test("notaPlazoEntrega: pedido de Córdoba Capital sin «antes de las 15»", () => {
+test("notaPlazoEntrega: pedido de Córdoba Capital sin «antes de las 11»", () => {
   const n = notaPlazoEntrega("PENDIENTE_PAGO", "Córdoba Capital (correo)");
   assert.match(n, /24 a 48 h hábiles/);
   assert.doesNotMatch(n, /sale ese mismo día/);
-  assert.match(notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz"), /antes de las 15, sale ese mismo día/);
+  assert.match(notaPlazoEntrega("PENDIENTE_PAGO", "Villa Carlos Paz"), /antes de las 11, sale ese mismo día/);
 });
 
 test("el video del reparto en el día no sale si el envío es a Córdoba Capital", () => {
@@ -61,7 +61,7 @@ test("el video del reparto en el día no sale si el envío es a Córdoba Capital
   assert.ok(!zona.some((f) => f.url.includes("repartimos-cada-dia"))); // 21/11: el video se dio de baja
 });
 
-test("domingo o pasadas las 15 no sale el video «si pagás antes de las 15, hoy lo tenés» (15/11, Nanci)", () => {
+test("domingo o pasadas las 15 no sale el video «si pagás antes de las 11, hoy lo tenés» (15/11, Nanci)", () => {
   const vacio: never[] = [];
   const pregunta = { entrante: "cuándo me llega?", respuesta: "Te lo llevamos sin cargo", historial: vacio };
   const domingo = fotosOportunas({ ...pregunta, ahoraMs: new Date("2026-11-15T11:00:00-03:00").getTime() });
@@ -120,7 +120,7 @@ test("26/11 María Ilda: «Te confirmo 2 trios» con el pedido tomado es un camb
 
 import { asienteAlCierre, confirmaPedido } from "./whatsapp-interactivo";
 test("26/11 Bety: «Ok» a «¿Lo dejamos confirmado? [Botones…]» confirma el pedido", () => {
-  const prev = "Gracias, Oliva Beatriz. Mañana viernes desde las 16 te llevamos el Trío y lo pagás al recibir: $27.000 con envío. ¿Lo dejamos confirmado? [Botones: Sí, confirmalo · Tengo una duda]";
+  const prev = "Gracias, Oliva Beatriz. Mañana viernes desde el mediodía te llevamos el Trío y lo pagás al recibir: $27.000 con envío. ¿Lo dejamos confirmado? [Botones: Sí, confirmalo · Tengo una duda]";
   assert.equal(asienteAlCierre("Ok", prev), true);
   assert.equal(confirmaPedido("Sí, confirmalo"), true);
   assert.equal(asienteAlCierre("Ok gracias", prev), false);
@@ -223,11 +223,11 @@ test("pulso: un «gracias» al final no es una charla trabada", async () => {
 import { esAgradecimiento } from "./whatsapp-interactivo";
 
 test("«Ok» a una pregunta nuestra es un sí, no un gracias; «gracias» sigue siendo gracias", () => {
-  assert.equal(esAgradecimiento(["Ok"], "Dale, Margarita, anoto el cambio: solo mix y pasas. ¿Lo pasamos así al reparto de hoy a las 16?"), false);
+  assert.equal(esAgradecimiento(["Ok"], "Dale, Margarita, anoto el cambio: solo mix y pasas. ¿Lo pasamos así al reparto de hoy al mediodía?"), false);
   assert.equal(esAgradecimiento(["Ok"], "[Reactivación] Hola Liliana… ¿Te paso los precios por kilo de hoy? [Botones: Sí, pasame precios · No, gracias]"), false);
   assert.equal(esAgradecimiento(["👍"], "¿Te lo dejo armado? [Botones: Sí · Tengo una duda]"), false);
   assert.equal(esAgradecimiento(["Ok gracias"], "¿Lo pasamos así al reparto de hoy?"), true);
-  assert.equal(esAgradecimiento(["Ok"], "Listo, queda para hoy desde las 16. El cadete te escribe al llegar."), true);
+  assert.equal(esAgradecimiento(["Ok"], "Listo, queda para hoy desde el mediodía. El cadete te escribe al llegar."), true);
   assert.equal(esAgradecimiento(["Gracias"], "Te paso el resumen."), true);
   assert.equal(esAgradecimiento(["ok, y el envío?"], "Te paso el resumen."), false);
 });
@@ -466,7 +466,7 @@ test("pulso: dirección + transferencia o comprobante sin pedido es «quiere_com
 test("6/12 calidad (Toti, Tomás): del anuncio del Trío, la primera respuesta lleva la foto del Trío aunque pregunte dónde estamos", () => {
   const trio = { slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos · mix con cajú, dátiles y pasas (3 kg)" };
   for (const entrante of ["Hola. ¿Puedo obtener más información sobre esto? Donde esran", "Hola dónde venden los productos"]) {
-    const f = fotosOportunas({ entrante, respuesta: "Somos de Villa Carlos Paz y el reparto lo hacemos nosotros. ¿De qué barrio o ciudad sos?", historial: [], comboAnuncio: trio, faltantes: [] });
+    const f = fotosOportunas({ entrante, respuesta: "Somos de Córdoba y el reparto lo hacemos nosotros. ¿De qué barrio o ciudad sos?", historial: [], comboAnuncio: trio, faltantes: [] });
     assert.equal(f.length, 1);
     assert.match(f[0].url, /combo-trio-de-frutos-secos/);
     assert.match(f[0].pie, /^Trío de frutos secos .*\{combo:trio-de-frutos-secos\}$/);

@@ -85,7 +85,7 @@ export function placaCaja(c: Caja, ahoraMs = Date.now()): string | null {
     precioCaja: pesos(c.precio),
     envio: c.envio === null ? "Por correo (se cotiza)" : pesos(c.envio),
     total: pesos(c.total),
-    entrega: c.envio === null ? "Por correo a tu casa" : "En el reparto, desde las 16 h",
+    entrega: c.envio === null ? "Por correo a tu casa" : "En el reparto, desde el mediodía",
     pago: c.envio === null ? "Transferencia antes del despacho" : "Pagás cuando te llega",
   });
 }
