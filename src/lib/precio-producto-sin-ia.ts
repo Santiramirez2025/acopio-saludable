@@ -19,11 +19,13 @@ export function productoPreguntado(texto: string, historial: { de: string; texto
   const t = norm(texto).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 90 || AJENO.test(t)) return null;
   const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay|quiero|quisiera|queria|busco|necesito|preguntar|interesan?|gustaria|comprar)\b/.test(t);
+  // 29/12 (Rosa): «Nueces ?» es la pregunta entera.
+  const suelta = /\?\s*$/.test(texto) && t.split(" ").length <= 3;
   // «Fruta abrillantada» suelto vale solo si el cliente venía preguntando precios (uno de sus dos mensajes anteriores).
   const venia = historial.filter((h) => h.de === "yo").slice(-2).some((h) => productoPreguntado(h.texto) !== null);
   const palabras = t.split(" ").filter((p) => p.length > 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
   if (!palabras.length || palabras.length > 4) return null;
-  if (!pregunta && !(venia && t.split(" ").length <= 4)) return null;
+  if (!pregunta && !suelta && !(venia && t.split(" ").length <= 4)) return null;
   return palabras.map(raiz);
 }
 

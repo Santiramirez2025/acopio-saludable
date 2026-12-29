@@ -162,3 +162,9 @@ test("29/12 (Bautista, Oscar): origen de los dátiles, costo del envío afuera y
   for (const t of ["Gracias por la información estoy de viaje llego y me comunico", "Ya me fijo y te aviso"]) assert.match(r(t, [trio])!.texto, /Cuando quieras/, t);
   assert.equal(preguntaDondeEstan("De donde son?"), true);
 });
+
+test("29/12 (Rosa): «Nueces ?» pregunta el precio", () => {
+  const productos = [{ producto: "Nuez Mariposa blanca light", presentacion: "x 1 kg", precio: 24500, contenido: 1, unidad: "kg", categoria: "a" }];
+  assert.match(textoPrecioProductoSinIA({ texto: "Nueces ?", historial: [trio], productos, pesos })!, /24\.500/);
+  for (const t of ["Rosario?", "Hoy?", "Nico?"]) assert.equal(textoPrecioProductoSinIA({ texto: t, historial: [trio], productos, pesos }), null, t);
+});
