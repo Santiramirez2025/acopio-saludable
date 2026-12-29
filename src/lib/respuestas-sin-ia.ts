@@ -112,7 +112,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   }
   if (/\b(solo|nada mas|unicamente)\b.*\b(tenes|tienen|tienes|venden|esos?|eso)\b/.test(t)) return { texto: "Tenemos mucho más: semillas, cereales, granolas, harinas y legumbres. Decime qué estás buscando y te paso el precio." };
   if (/\b(hasta cuando|cuanto tiempo|cuando (termina|vence))\b/.test(t)) return r(`La oferta no tiene fecha de cierre: hoy el Trío está ${c.pesos(precio)}.`);
-  if (/\b(estamos|estoy|queda|es|son|muy) (muy |re )?lejos\b|^(no gracias|gracias igual|gracias igualmente|olvidalo)\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
+  if (/\b(estamos|estoy|queda|es|son|muy) (muy |re )?lejos\b|^(no gracias|gracias igual|gracias igualmente|olvidalo)\b|\b(igual gracias|mas cerca)\b|^no me conviene\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
   if (/\b(pasame|mandame|me pasas|pasas) (el |los |un |tu )?(alias|cbu|cvu|datos)\b/.test(t) || (/^(si|dale|quiero|lo quiero|dale lo quiero|si quiero|si dale|preparalo|si preparalo|lo compro)( gracias| por favor)?$/.test(t) && e.tipo === "afuera")) {
     if (e.tipo === "afuera") return { texto: `¡Genial! Son ${c.pesos(precio)} por transferencia, y el envío va a tu cargo. ${/alias|cbu|cvu|datos/.test(t) ? "Tocá acá y te llega el alias 👇" : "Tocá el botón y te paso los datos 👇"}`, botones: datos };
     if (e.tipo === "local") return r("No hace falta que transfieras ahora: lo pagás cuando te llega, y el cadete te pasa el alias ahí.");
@@ -121,7 +121,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
 }
 
 /** «Ok muchas gracias», «Gracias!!!!»: solo agradece. Con cualquier otra palabra («gracias, ¿cuánto sale?») ya no. */
-export function soloAgradece(texto: string): boolean {
+export function graciasSuelto(texto: string): boolean {
   const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/[?¿\d]/.test(t)) return false;
   return /^(ok|oka|okey|bueno|listo|perfecto|genial|dale|buenisimo|muchas|muchisimas|mil|igual|igualmente|nico|\s)*gracias(\s|nico|igual|igualmente)*$/.test(t.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim());

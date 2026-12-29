@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { respuestaSinIA, SIGUE_DIRECCION, soloAgradece } from "./respuestas-sin-ia";
+import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
 import { pesos } from "./precios";
@@ -81,6 +81,11 @@ test("29/12: la duda por estafa no es un reclamo; el reclamo sí", () => {
 });
 
 test("29/12: un gracias suelto no recibe «En un rato te escribimos»", () => {
-  for (const t of ["Ok muchas gracias", "Gracias!!!!", "Gracias 🙏", "Perfecto, gracias Nico"]) assert.ok(soloAgradece(t), t);
-  for (const t of ["Gracias, cuánto sale?", "Dale", "Gracias, quiero uno", "Río Cuarto", "Gracias soy de Alta Gracia"]) assert.ok(!soloAgradece(t), t);
+  for (const t of ["Ok muchas gracias", "Gracias!!!!", "Gracias 🙏", "Perfecto, gracias Nico"]) assert.ok(graciasSuelto(t), t);
+  for (const t of ["Gracias, cuánto sale?", "Dale", "Gracias, quiero uno", "Río Cuarto", "Gracias soy de Alta Gracia"]) assert.ok(!graciasSuelto(t), t);
+});
+
+test("29/12 (Mabel, Azul; Norma, Río Grande): se despide y no recibe «En un rato te escribimos»", () => {
+  for (const t of ["Hola....no...pensé eran de más cerca....igual gracias...se ven tentadores !!", "No me conviene, gracias por tu tiempo"])
+    assert.match(crudo(t, [trio])!.texto, /^¡Gracias por escribirnos! Cualquier cosa, acá estamos\.$/, t);
 });
