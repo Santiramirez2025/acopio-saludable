@@ -243,3 +243,8 @@ test("29/12 (Cristina y Dani): «C.A.B.A», «Feliz año nuevo», «soy de Río 
   assert.match(r("Ok. FELIZ AÑO NUEVO")?.texto ?? "", /felices fiestas/);
   assert.match(r("Cobran envío?", [])?.texto ?? "", /5\.000.*34\.000/);
 });
+
+test("29/12 (Salta): «Ok. Gracias por la info» no recibe una espera", () => {
+  assert.ok(graciasSuelto("Ok. Gracias por la info"));
+  assert.ok(!graciasSuelto("Gracias por la info, quiero uno"));
+});

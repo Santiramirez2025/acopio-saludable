@@ -152,7 +152,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
 export function graciasSuelto(texto: string): boolean {
   const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/[?¿\d]/.test(t)) return false;
-  return /^(ok|oka|okey|bueno|listo|perfecto|genial|dale|buenisimo|muchas|muchisimas|mil|igual|igualmente|nico|\s)*gracias(\s|nico|igual|igualmente)*$/.test(t.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim());
+  return /^(ok|oka|okey|bueno|listo|perfecto|genial|dale|buenisimo|muchas|muchisimas|mil|igual|igualmente|nico|\s)*gracias(\s|nico|igual|igualmente|por (la|tu|toda la|su) (info|informacion|respuesta|atencion)|por todo|por (avisar|responder|contestar))*$/.test(t.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim());
 }
 
 export const RESPUESTA_SALUDO = "¡Hola! Contame qué estás buscando y te paso el precio. Tenemos frutos secos, dátiles, pasas, semillas, granola y combos armados.";
