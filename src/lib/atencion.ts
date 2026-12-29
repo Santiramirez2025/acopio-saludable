@@ -84,6 +84,7 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
+import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
@@ -1401,11 +1402,14 @@ export async function atender(e: Entrada): Promise<void> {
     // Si llegaron dos mensajes juntos, contesta solo el último (sin esto salían dos esperas iguales).
     const ultimo = await ultimoDelCliente(e.clave).catch(() => null);
     if (ultimo && ultimo !== e.idMensaje) return;
+    // 28/12: la espera ya mandada frena otra espera, no una respuesta concreta (precio, ciudad): Fany preguntó el kilo de nuez
+    // después de la espera y no le contestó nadie.
+    const esEspera = /en un rato te escrib/i.test(p.respuesta.texto ?? "");
     const [atendida] = await prisma.$queryRaw<{ n: number }[]>`
       SELECT count(*)::int AS n FROM "WhatsappMensaje"
       WHERE "telefono" = ${e.clave} AND (
         ("de" = 'persona' AND "fecha" > now() - interval '24 hours') OR
-        ("de" = 'bot' AND "texto" ILIKE '%en un rato te escrib%' AND "fecha" > now() - interval '24 hours')
+        (${esEspera} AND "de" = 'bot' AND "texto" ILIKE '%en un rato te escrib%' AND "fecha" > now() - interval '24 hours')
       )`.catch(() => [{ n: 1 }]);
     const conPedido = Boolean(guardado?.startsWith("orden:"));
     if (p.respuesta.texto && !atendida?.n && !conPedido) await responder(e.clave, p.respuesta.texto);
@@ -1860,6 +1864,12 @@ export async function pensar(c: {
         : preguntaDondeEstan(c.texto)
           ? textoDondeEstanSinIA({ nombre: primerNombre(c.nombre) || null, sinCargoDesde: cfgZona.compraMinimaPropia, envioZona: envioPropioPara(cfgZona, 1) || undefined, pesos, texto: c.texto, telefono: c.telefono })
           : textoPideDireccionSinIA(primerNombre(c.nombre) || null);
+      if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+    }
+    // 28/12 (Fany): «El kilo de nuez cuánto está» → el precio de la lista, sin esperar a nadie. Lo que no está en la lista no se inventa.
+    if (!c.negocio) {
+      const texto = textoPrecioProductoSinIA({ texto: c.texto, historial: c.historial, productos: await catalogo(), pesos });
+      const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }
     const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && /en un rato te escrib/i.test(h.texto));
