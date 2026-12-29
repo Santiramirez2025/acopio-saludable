@@ -1183,6 +1183,8 @@ export function preguntaDondeEstan(texto: string): boolean {
     /\b(de|d|desde) ?donde (son|sos|es|venden|envian|despachan|mandan|me escriben)\b|\bde que (provincia|ciudad|localidad|lugar|parte|zona) (son|sos)\b|^\W*de que provincia\W*$/.test(t) ||
     /\badonde (estan|quedan)\b|\bestan ubicad[oa]s\b|\b(tienen|tenes|hay) (un |algun )?(lugar|local) fisico\b/.test(t) ||
     /\b(tienen|hay) local\b/.test(t) ||
+    // 29/12: «¡En qué lugar se encuentran» recibía la espera genérica.
+    /\ben que (lugar|parte|ciudad|provincia|zona|localidad|barrio) (se encuentran|estan|quedan|se ubican|se encuentra|esta|queda)\b|\bdonde se (ubican|encuentra)\b/.test(t) ||
     // 22/11 (cristinalorca52, AS-162): «Hola, quiero la dirección. Gracias» pedía NUESTRA dirección «para ver si quiero
     // verlo personalmente»; contaba como domicilio y el bot creó un pedido al recibir «Va a quiero la dirección».
     // Lo mismo «Dirección x favor» (Naty, 22/11).

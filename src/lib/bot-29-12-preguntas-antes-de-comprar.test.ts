@@ -1,3 +1,4 @@
+import { preguntaDondeEstan } from "./whatsapp-interactivo";
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -119,4 +120,8 @@ test("29/12 (Noe, dátiles): pregunta por un producto y después «¿Cuáles tie
   for (const t of ["Quiero el Trío de 3 kilos", "Me interesa", "Quiero uno", "Quiero comprar"]) assert.equal(f(t), null, t);
   for (const t of ["¡Hola! buenas tardes", "Hola", "Buen día"]) assert.ok(saludoSuelto(t), t);
   assert.ok(!saludoSuelto("Hola quiero el Trío"));
+});
+
+test("29/12: «¡En qué lugar se encuentran» pregunta dónde estamos", () => {
+  for (const t of ["¡En qué lugar se encuentran", "En qué ciudad están?", "Dónde se ubican?"]) assert.ok(preguntaDondeEstan(t), t);
 });
