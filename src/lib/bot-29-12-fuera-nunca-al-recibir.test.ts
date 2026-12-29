@@ -45,3 +45,9 @@ test("29/12 (Alejandro, Elsa, Ana María): la ciudad después de la lista por ki
   assert.equal(textoCiudadSinIA({ texto: "A Carlos paz voy en febrero", historial: [trio], nombre: null, envioPropia, pesos }), null);
   assert.match(textoCiudadSinIA({ texto: "Carlos Paz", historial: [trio], nombre: null, envioPropia, pesos })!, /Son \$29\.900 \+ \$5\.000 de envío = \$34\.900/);
 });
+
+test("29/12 (Elsa, Stella): preguntar el precio del Trío no dispara la lista por kilo", async () => {
+  const { pidePreciosPorKilo } = await import("./whatsapp-interactivo");
+  for (const t of ["¡Hola! Quiero el Trío de 3 kilos cual es el precio  final?", "Hola el trio de 3 kilos precio"]) assert.equal(pidePreciosPorKilo(t), false, t);
+  for (const t of ["Quiero precios de frutos secos por kilo", "pasame la lista de precios", "cuanto sale el kilo de nuez"]) assert.equal(pidePreciosPorKilo(t), true, t);
+});
