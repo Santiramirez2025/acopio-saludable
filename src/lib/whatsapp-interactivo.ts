@@ -1124,6 +1124,8 @@ export function textoComboSinIA(c: {
   envioZona?: number;
   sitio: string;
   pesos: (n: number) => string;
+  /** 28/12 (Alejandro: «Para retirar dónde están?», Nely: «De dónde son?»): lo que escribió, para contestar eso en el mismo mensaje. */
+  texto?: string;
 }): string | null {
   // 8/12 (Silvia …2361, Roxii …6841, Elena, Guadi): sin IA el Trío salía a $30.000 (precio web) con el anuncio «3 kilos
   // por $24.000». En el chat el Trío lleva el precio del anuncio (PRECIO_CHAT), igual que la foto y el pedido.
@@ -1136,7 +1138,8 @@ export function textoComboSinIA(c: {
   const precio = conTransferencia ? `${c.pesos(conTransferencia)} pagando antes por transferencia, o ${c.pesos(combo.precio)} al recibir` : c.pesos(combo.precio);
   // 28/12 (Santiago: «no me gustan los links, te dije imágenes y botones»): sin link al carrito. El pedido se arma en el
   // chat: zona con un toque, dirección y listo. Córdoba y Carlos Paz van juntas (la base ahora es Córdoba).
-  const zona = c.envioZona ? `En Córdoba y Carlos Paz te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}) y lo pagás cuando te llega.` : "En Córdoba y Carlos Paz te lo llevamos nosotros y lo pagás cuando te llega.";
+  const llevamos = c.envioZona ? `te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}) y lo pagás cuando te llega.` : "te lo llevamos nosotros y lo pagás cuando te llega.";
+  const zona = c.texto && preguntaDondeEstan(c.texto) ? `Somos de Córdoba y no tenemos local para retirar: en Córdoba y Carlos Paz ${llevamos}` : `En Córdoba y Carlos Paz ${llevamos}`;
   return [
     `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! El ${nombreCombo}${listaTrae ? ` trae ${listaTrae}` : ""}: ${precio}.`,
     zona,

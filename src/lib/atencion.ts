@@ -1872,6 +1872,7 @@ export async function pensar(c: {
           envioZona: envioPropioPara(cfg, elegido.precio) || undefined,
           sitio: urlSitio(),
           pesos,
+          texto: c.texto,
         });
         if (texto) {
           const foto = fotoComboSinIA({ slug: elegido.slug, nombre: elegido.nombre, precioTexto: pesos(precioEnChat(elegido.slug, elegido.precio)), historial: c.historial });
