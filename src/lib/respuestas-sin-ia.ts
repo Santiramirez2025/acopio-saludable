@@ -10,8 +10,9 @@ type Turno = { de: string; texto: string };
 
 const limpio = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!¡¿?()"]/g, " ").replace(/\s+/g, " ").trim();
 
+// Ojo: pesos() escribe «$ 29.900» con espacio duro (U+00A0). Por eso \s y no un espacio: con « ?» no se reconocía nunca.
 /** Lo que dice el bot al cotizar con reparto propio. Con cantidad si son más de uno. Lo lee direccion-sin-ia.ts. */
-export const COTIZO = /Son (?:(\d+) Tríos: )?\$ ?[\d.]+ \+ \$ ?([\d.]+) de envío = \$ ?[\d.]+, y lo pagás cuando te llega\. ¿Me pasás calle, número y barrio\?/;
+export const COTIZO = /Son (?:(\d+) Tríos: )?\$\s?[\d.]+ \+ \$\s?([\d.]+) de envío = \$\s?[\d.]+, y lo pagás cuando te llega\. ¿Me pasás calle, número y barrio\?/;
 /** Cierre de estas respuestas cuando ya se cotizó: vuelve a pedir la dirección, y la dirección crea el pedido. */
 export const SIGUE_DIRECCION = "Para dejártelo agendado, ¿me pasás calle, número y barrio?";
 
@@ -109,10 +110,11 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
     return r("El Trío viene armado y no le podemos cambiar los productos, por eso sale este precio. Si querés sumar otro producto aparte, decime cuál y te paso el precio.");
   }
+  if (/\b(solo|nada mas|unicamente)\b.*\b(tenes|tienen|tienes|venden|esos?|eso)\b/.test(t)) return { texto: "Tenemos mucho más: semillas, cereales, granolas, harinas y legumbres. Decime qué estás buscando y te paso el precio." };
   if (/\b(hasta cuando|cuanto tiempo|cuando (termina|vence))\b/.test(t)) return r(`La oferta no tiene fecha de cierre: hoy el Trío está ${c.pesos(precio)}.`);
   if (/\b(estamos|estoy|queda|es|son|muy) (muy |re )?lejos\b|^(no gracias|gracias igual|gracias igualmente|olvidalo)\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
   if (/\b(pasame|mandame|me pasas|pasas) (el |los |un |tu )?(alias|cbu|cvu|datos)\b/.test(t) || (/^(si|dale|quiero|lo quiero|dale lo quiero|si quiero|si dale|preparalo|si preparalo|lo compro)( gracias| por favor)?$/.test(t) && e.tipo === "afuera")) {
-    if (e.tipo === "afuera") return { texto: `¡Genial! Son ${c.pesos(precio)} por transferencia, y el envío va a tu cargo. Tocá el botón y te paso los datos 👇`, botones: datos };
+    if (e.tipo === "afuera") return { texto: `¡Genial! Son ${c.pesos(precio)} por transferencia, y el envío va a tu cargo. ${/alias|cbu|cvu|datos/.test(t) ? "Tocá acá y te llega el alias 👇" : "Tocá el botón y te paso los datos 👇"}`, botones: datos };
     if (e.tipo === "local") return r("No hace falta que transfieras ahora: lo pagás cuando te llega, y el cadete te pasa el alias ahí.");
   }
   return null;
