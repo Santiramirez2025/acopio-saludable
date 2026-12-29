@@ -18,6 +18,9 @@ export function lineaAviso(t: string): string {
   return t.replace(/\s*\n+\s*/g, " · ").replace(/\s{4,}/g, "   ").slice(0, 900);
 }
 
+/** El último rechazo de Meta al aviso (28/12: Santiago dejó de recibir los avisos y no había dónde ver por qué). */
+export let ultimoErrorAviso = "";
+
 async function plantillaAviso(resumen: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
@@ -33,7 +36,10 @@ async function plantillaAviso(resumen: string): Promise<boolean> {
     }),
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
-  if (!res?.ok) console.error("aviso: plantilla rechazada", res?.status, res ? (await res.text()).slice(0, 300) : "sin respuesta");
+  if (!res?.ok) {
+    ultimoErrorAviso = `${res?.status ?? "sin respuesta"} ${res ? (await res.text()).slice(0, 400) : ""}`;
+    console.error("aviso: plantilla rechazada", ultimoErrorAviso);
+  } else ultimoErrorAviso = "";
   return Boolean(res?.ok);
 }
 
