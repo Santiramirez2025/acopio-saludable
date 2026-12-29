@@ -1,0 +1,45 @@
+// 28/12: el camino completo del Trío sin IA. Después de «Son $29.900 + $5.000 de envío = $34.900, y lo pagás cuando
+// te llega. ¿Me pasás calle, número y barrio?» (ciudad-sin-ia.ts), si el cliente manda la dirección, el pedido se crea
+// solo, al recibir. Antes, con la IA sin crédito, la dirección recibía «En un rato te escribimos» y la venta se enfriaba.
+
+import { ciudadDicha } from "./ciudad-sin-ia";
+import { soloDireccion, tieneDireccion } from "./whatsapp-interactivo";
+
+export const CAMINO_TRIO = "/carrito?p=c-trio-de-frutos-secos*1";
+
+// Solo el mensaje del bot sin IA, tal cual lo escribe: lo que escribe una persona no dispara un pedido.
+const PIDIO = /Son \$ ?[\d.]+ \+ \$ ?([\d.]+) de envío = \$ ?[\d.]+, y lo pagás cuando te llega\. ¿Me pasás calle, número y barrio\?/;
+
+const titulo = (s: string) => s.replace(/\b[a-zñáéíóú]/g, (l, i: number, t: string) => (i === 0 || /[\s.]/.test(t[i - 1]) ? l.toUpperCase() : l));
+
+export type CierreTrio = { direccion: string; costo: number; lugar: string };
+
+/** Si el bot acaba de pedir la dirección del Trío y esto es una dirección: qué pedido crear. null, y sigue el camino de siempre. */
+export function cierreTrioPorDireccion(texto: string, historial: { de: string; texto: string }[], envioPropia: (lugar: string) => number): CierreTrio | null {
+  // El mensaje que llega puede estar ya guardado como último del historial: se mira lo anterior.
+  const previo = historial.length && historial[historial.length - 1].de === "yo" && historial[historial.length - 1].texto.trim() === texto.trim() ? historial.slice(0, -1) : historial;
+  const i = previo.map((h) => h.de).lastIndexOf("acopio");
+  if (i < 0) return null;
+  const m = previo[i].texto.match(PIDIO);
+  if (!m) return null;
+  // Entre la pregunta y esto, a lo sumo otro mensaje del cliente («ya te paso»).
+  if (previo.length - 1 - i > 1) return null;
+  if (!tieneDireccion(texto)) return null;
+  // «Soy de Rosario, San Martín 450»: no es para el reparto.
+  if (ciudadDicha(texto, envioPropia)?.tipo === "correo") return null;
+  const direccion = soloDireccion(texto).trim();
+  if (direccion.length < 6 || direccion.length > 140 || !/\d/.test(direccion) || /\?/.test(direccion)) return null;
+  const costo = Number(m[1].replace(/\./g, ""));
+  if (!(costo > 0)) return null;
+  // La ciudad es la que dijo antes de la pregunta.
+  let lugar = "";
+  for (const h of previo.slice(0, i).reverse()) {
+    if (h.de !== "yo") continue;
+    const z = ciudadDicha(h.texto, envioPropia);
+    if (!z || z.tipo === "correo") continue;
+    const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim();
+    lugar = z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : titulo(dicho).slice(0, 60);
+    break;
+  }
+  return { direccion, costo, lugar: lugar || "Córdoba Capital" };
+}
