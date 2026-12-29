@@ -117,6 +117,8 @@ export function textoCiudadSinIA(c: {
   // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
   if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
   const z = ciudadDicha(c.texto, c.envioPropia);
+  // 29/12 (Gra Esmeralda, celular de Buenos Aires): «A no soy de capital». Puede ser cualquiera de las dos: se pregunta.
+  if (!z && !/\d/.test(c.texto) && /\b(de|en|a) (la )?capital$|^capital$/.test(limpio(c.texto))) return "¿De cuál Capital sos: Córdoba Capital o Capital Federal?";
   if (!z) return null;
   const trio = ofrecioTrio(c.historial) ? (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) : 0;
   const hola = c.nombre ? `${c.nombre}, ` : "";

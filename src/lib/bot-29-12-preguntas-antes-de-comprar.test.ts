@@ -133,3 +133,11 @@ test("29/12 (Jorge, Juan): quieren pagar al recibir desde afuera", () => {
   assert.ok(!esReclamoParaPersona("Me estafaron tantas veces que solo compro si lo pago cuando llega."));
   assert.ok(esReclamoParaPersona("Me estafaron, transferí y no llegó mi pedido"));
 });
+
+test("29/12 (Gra): «soy de capital» se pregunta cuál, y las dos respuestas siguen la venta", () => {
+  const f = (texto: string, historial = [trio]) => textoCiudadSinIA({ texto, historial, nombre: null, envioPropia, pesos });
+  assert.match(f("A no soy de capital")!, /Córdoba Capital o Capital Federal/);
+  const h = [trio, { de: "yo", texto: "soy de capital" }, { de: "acopio", texto: "¿De cuál Capital sos: Córdoba Capital o Capital Federal?" }];
+  assert.match(f("Capital Federal", h)!, /A Buenos Aires te lo mandamos/);
+  assert.match(f("Córdoba Capital", h)!, /calle, número y barrio/);
+});
