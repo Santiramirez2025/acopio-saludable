@@ -1161,6 +1161,10 @@ export function preguntaDondeEstan(texto: string): boolean {
     /\b(tu|su) direccion\b|\bdame (la|tu) direccion\b|\bdireccion del (local|negocio)\b/.test(t) ||
     /\b(me )?(pasa|pasas|pasame|pasan|mandame|mandas|decime|me das|me decis|cual es|me podes pasar|me pasarias) (la |el |tu |su )?(direccion|ubicacion|domicilio)\b/.test(t) ||
     /\bvoy yo\b|\bvamos nosotros\b/.test(t) ||
+    // 28/12 (Talita, La Plata): «Hola de donde son?», «D donde son», «De que provincia», «Adonde estan ustedes», «tenes un lugar físico»
+    // recibían la espera genérica con la IA sin crédito.
+    /\b(de|d|desde) ?donde (son|sos|es|venden|envian|despachan|mandan|me escriben)\b|\bde que (provincia|ciudad|localidad|lugar|parte|zona) (son|sos)\b|^\W*de que provincia\W*$/.test(t) ||
+    /\badonde (estan|quedan)\b|\bestan ubicad[oa]s\b|\b(tienen|tenes|hay) (un |algun )?(lugar|local) fisico\b/.test(t) ||
     /\b(tienen|hay) local\b/.test(t) ||
     // 22/11 (cristinalorca52, AS-162): «Hola, quiero la dirección. Gracias» pedía NUESTRA dirección «para ver si quiero
     // verlo personalmente»; contaba como domicilio y el bot creó un pedido al recibir «Va a quiero la dirección».
