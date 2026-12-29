@@ -87,8 +87,8 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
-import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { graciasSuelto, respuestaSinIA } from "./respuestas-sin-ia";
+import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
+import { graciasSuelto, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -1674,7 +1674,7 @@ export async function pensar(c: {
     return { salientes, respuesta: { texto: textoParaPanel(salientes[0]) }, derivar: false, conIA: false };
   }
   // «Ver los productos»: se muestran, sin preguntar ni gastar el modelo. Primero los que vendemos, después por precio.
-  if (quiereVer(c.texto) && !BUSCA_UN_TIPO.test(c.texto)) {
+  if (quiereVer(c.texto) && !BUSCA_UN_TIPO.test(c.texto) && !(preguntaCorta(c.texto) && productoPendiente(c.historial, c.texto))) {
     const cfgArg = await leerConfig();
     const combos = ordenarParaVer((await combosTienda({ activo: true, tipo: "COMBO" })).filter((x) => x.disponible))
       .map((x) => ({ slug: x.slug, nombre: x.nombre, precio: pesos(precioEnChat(x.slug, x.precio)), argumento: argumentoCombo(x, cfgArg.descuentoTransferenciaPct, pesos).corto }));
@@ -1970,6 +1970,9 @@ export async function pensar(c: {
           ? textoDondeEstanSinIA({ nombre: primerNombre(c.nombre) || null, sinCargoDesde: cfgZona.compraMinimaPropia, envioZona: envioPropioPara(cfgZona, 1) || undefined, pesos, texto: c.texto, telefono: c.telefono })
           : textoPideDireccionSinIA(primerNombre(c.nombre) || null);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+    }
+    if (!c.negocio && saludoSuelto(c.texto) && !c.historial.some((h) => h.de === "acopio")) {
+      return { salientes: [{ tipo: "texto" as const, texto: RESPUESTA_SALUDO }], respuesta: { texto: RESPUESTA_SALUDO }, derivar: true, conIA: false, sinIA: true };
     }
     const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && /en un rato te escrib/i.test(h.texto));
     const texto = c.negocio

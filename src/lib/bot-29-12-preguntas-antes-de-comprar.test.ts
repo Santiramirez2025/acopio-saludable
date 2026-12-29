@@ -1,7 +1,7 @@
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto } from "./respuestas-sin-ia";
+import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
 import { pesos } from "./precios";
@@ -105,4 +105,18 @@ test("29/12 (Pedro, Capilla del Monte): la localidad y dos productos juntos", ()
   ];
   const t = textoPrecioProductoSinIA({ texto: "Nueces y almendras también venden", historial: [], productos, pesos })!;
   assert.match(t, /Nuez Mariposa/); assert.match(t, /Almendras Guara/);
+});
+
+test("29/12 (Noe, dátiles): pregunta por un producto y después «¿Cuáles tienen?»", () => {
+  const productos = [
+    { producto: "Dátiles con carozo", presentacion: "x 1 kg", precio: 14000, contenido: 1, unidad: "kg", categoria: "f" },
+    { producto: "Dátiles con carozo", presentacion: "x 500 g", precio: 7200, contenido: 500, unidad: "g", categoria: "f" },
+  ];
+  const f = (texto: string, historial: { de: string; texto: string }[] = []) => textoPrecioProductoSinIA({ texto, historial, productos, pesos });
+  for (const t of ["Quiero preguntar por los dátiles", "Hola quiero dátiles", "Me interesan los dátiles"]) assert.match(f(t)!, /Dátiles con carozo x 1 kg/, t);
+  assert.match(f("Cuáles tienen ?", [{ de: "yo", texto: "Quiero preguntar por los dátiles" }])!, /Dátiles/);
+  assert.equal(f("Cuáles tienen ?", [{ de: "yo", texto: "dátiles?" }, { de: "acopio", texto: "Sí, tenemos: …" }]), null);
+  for (const t of ["Quiero el Trío de 3 kilos", "Me interesa", "Quiero uno", "Quiero comprar"]) assert.equal(f(t), null, t);
+  for (const t of ["¡Hola! buenas tardes", "Hola", "Buen día"]) assert.ok(saludoSuelto(t), t);
+  assert.ok(!saludoSuelto("Hola quiero el Trío"));
 });
