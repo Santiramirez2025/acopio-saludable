@@ -63,6 +63,8 @@ export function esReclamoParaPersona(texto: string): boolean {
   if (/\bno (me )?(llego|llegamos|alcanza|alcanzo)\b[^.?!]{0,25}\b(monto|plata|precio|presupuesto|dinero|pagar|tanto|bolsillo)\b/.test(t)) return false;
   // 29/12: «¿Es confiable? me da miedo que sea estafa» es una duda antes de comprar, no un reclamo.
   if (/\bestafa/.test(t) && /\b(miedo|confiable|desconfi\w*|no (sera|es|sea)|sera|que sea|es una estafa o)\b/.test(t) && !/\b(me estafaron|son unos|pague|pedido|transferi)\b/.test(t)) return false;
+  // 29/12 (Jorge, El Bolsón): «me estafaron tantas veces que solo compro si lo pago cuando llega» habla de otros, no de nosotros.
+  if (/\bestafaron\b/.test(t) && /\b(veces|una vez|otra vez|antes|ya me|solo compro|por internet|otros?)\b/.test(t) && !/\b(son unos|ustedes|mi pedido|transferi)\b/.test(t)) return false;
   return (
     /\bque paso (con|que)\b[^.?!]{0,40}\b(pedido|cadete|envio|repartidor|no)\b/.test(t) ||
     /\bno (me )?(lo |la )?(llego|llegaron|vino|vinieron|trajeron|trajo|aparecio|aparecieron|entregaron)\b[^.?!]{0,20}\b(pedido|cadete|repartidor|nadie|nada|el kit|la caja|mi compra)\b/.test(t) ||
