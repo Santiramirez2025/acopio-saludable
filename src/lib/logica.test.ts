@@ -1879,7 +1879,7 @@ test("sin IA: «Quiero precios de frutos secos por kilo» recibe la lista de hoy
   assert.match(t, /Pasas de uva \$\s?7\.800/);
   assert.match(t, /Despensa de 4 kilos \(Mix Clásico con cajú y girasol, Dátiles/);
   assert.match(t, /\$\s?35\.500, \$\s?32\.700 por transferencia/);
-  assert.match(t, /se paga antes del reparto/);
+  assert.match(t, /lo pagás cuando te llega/);
   assert.ok(!/al recibir|recién ahí|ves antes de pagar/i.test(t));
   assert.ok(!t.includes("500 g"));
   assert.equal(textoPreciosPorKilo(productos, null, 8, pesosAR, transfAR), null);
