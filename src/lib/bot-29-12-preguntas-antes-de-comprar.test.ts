@@ -203,3 +203,8 @@ test("29/12 (Armando y Arminda): el flete antes de decir la zona, y la despedida
   assert.match(r("Ok gracias. .no hago transferencias gracias x su tiempo", [{ de: "acopio", texto: "¡Genial! A Tucumán te lo mandamos" }])?.texto ?? "", /Gracias por escribirnos/);
   assert.equal(/Gracias por escribirnos/.test(r("No tengo transferencia, puedo pagar en efectivo? gracias")?.texto ?? ""), false);
 });
+
+test("29/12 (Walter): el norte cordobés va por correo", () => {
+  for (const t of ["Soy del norte cordobés llegan .. estoy en Simbolar pasando las peñas", "Ahí te pase soy del norte cordobés"]) assert.match(textoCiudadSinIA({ texto: t, historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /interior de Córdoba.*Correo Argentino/, t);
+  assert.doesNotMatch(textoCiudadSinIA({ texto: "Córdoba, zona norte", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /interior de Córdoba/);
+});
