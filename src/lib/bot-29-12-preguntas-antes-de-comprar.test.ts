@@ -125,3 +125,11 @@ test("29/12 (Noe, dátiles): pregunta por un producto y después «¿Cuáles tie
 test("29/12: «¡En qué lugar se encuentran» pregunta dónde estamos", () => {
   for (const t of ["¡En qué lugar se encuentran", "En qué ciudad están?", "Dónde se ubican?"]) assert.ok(preguntaDondeEstan(t), t);
 });
+
+test("29/12 (Jorge, Juan): quieren pagar al recibir desde afuera", () => {
+  const h = charla("Chajari Entre Rios");
+  for (const t of ["Cuando me llege", "Al recibirlo", "Me estafaron tantas veces que solo compro si lo pago cuando llega. No es mi intención ofenderte, solo quiero me comprendas. Muchas gracias. Un abrazo."])
+    assert.match(r(t, h)!.texto, /solo podemos hacerlo en Córdoba y Carlos Paz/, t);
+  assert.ok(!esReclamoParaPersona("Me estafaron tantas veces que solo compro si lo pago cuando llega."));
+  assert.ok(esReclamoParaPersona("Me estafaron, transferí y no llegó mi pedido"));
+});

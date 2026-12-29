@@ -38,7 +38,7 @@ export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boole
 
 export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n: number) => string }): RespuestaSinIA | null {
   const t = limpio(c.texto);
-  if (!t || t.length > 130) return null;
+  if (!t || t.length > 220) return null;
   // «Mandame también el kilo de avena… ¿cuándo llega?»: es un pedido, no una pregunta suelta.
   if (/\b(tambien|sumame|agregame|sumale|agregale)\b/.test(t)) return null;
 
@@ -81,6 +81,9 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
     return { texto: `¡Genial! ${n} Tríos son ${c.pesos(precio * n)}. ¿De qué ciudad sos, así te digo el envío?` };
   }
 
+  // 29/12 (Juan, Chajarí: «Cuando me llege»; Jorge, El Bolsón: «solo compro si lo pago cuando llega»): afuera no se puede, dicho claro y sin insistir.
+  if (e.tipo === "afuera" && ((!/[?¿]/.test(c.texto) && /^((prefiero |pago |quiero |lo pago |pagar |abono )+cuando (me |lo )?lleg\w*|(prefiero |pago |quiero |lo pago |pagar |abono )*(al (recib|entreg)\w*|cuando (me |lo )(lleg|recib|entreg)\w*|cuando (llegue|llege|reciba|recibo)))$/.test(t)) || /\bsolo (compro|pago)\b.*\b(cuando|al) (me |lo )?(lleg|recib|entreg)/.test(t)))
+    return { texto: "Te entiendo. Pagar al recibir solo podemos hacerlo en Córdoba y Carlos Paz, porque lo llevamos nosotros. Al resto del país va por transporte: se paga antes y te pasamos el número de guía para que lo sigas. ¿Te sirve así?" };
   if (/\b(estafa\w*|confiable|confianza|desconfi\w*|seguro que (llega|mandan)|es verdad|es real)\b|\bme da miedo\b/.test(t)) {
     if (e.tipo === "local") return r("Te entiendo. No pagás nada por adelantado: te lo llevamos a tu casa, lo ves y recién ahí pagás.");
     if (e.tipo === "afuera") return r("Te entiendo. Somos una dietética online de Córdoba. Cuando despachamos te pasamos el número de guía, así lo seguís vos.");
