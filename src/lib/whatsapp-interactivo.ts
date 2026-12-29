@@ -1134,13 +1134,25 @@ export function textoComboSinIA(c: {
   // 10/12: un solo precio en todos lados (Santiago: «todo tiene que estar alineado»).
   const conTransferencia: number | null = null;
   const precio = conTransferencia ? `${c.pesos(conTransferencia)} pagando antes por transferencia, o ${c.pesos(combo.precio)} al recibir` : c.pesos(combo.precio);
-  const zona = c.envioZona ? `En Carlos Paz te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}).` : combo.precio >= c.sinCargoDesde ? "En Carlos Paz te lo llevamos sin cargo." : "En Carlos Paz te lo llevamos nosotros.";
+  // 28/12 (Santiago: «no me gustan los links, te dije imágenes y botones»): sin link al carrito. El pedido se arma en el
+  // chat: zona con un toque, dirección y listo. Córdoba y Carlos Paz van juntas (la base ahora es Córdoba).
+  const zona = c.envioZona ? `En Córdoba y Carlos Paz te lo llevamos nosotros (envío ${c.pesos(c.envioZona)}) y lo pagás cuando te llega.` : "En Córdoba y Carlos Paz te lo llevamos nosotros y lo pagás cuando te llega.";
   return [
     `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! El ${nombreCombo}${listaTrae ? ` trae ${listaTrae}` : ""}: ${precio}.`,
-    `Lo dejás pedido acá 👉 ${c.sitio}/carrito?p=c-${combo.slug}*1&utm_source=whatsapp&utm_campaign=combo-sin-ia`,
-    `¿De qué ciudad sos? ${zona}`,
+    zona,
+    `¿De qué ciudad sos? ${MARCA_COMBO_SIN_IA} 👇`,
   ].join("\n");
 }
+
+/** Marca del primer mensaje del combo sin IA (para no mandarlo dos veces y saber que se ofreció). */
+export const MARCA_COMBO_SIN_IA = "Tocá tu zona";
+
+/** Los tres botones del primer mensaje: se atienden como si el cliente lo hubiera escrito (ciudad-sin-ia.ts). */
+export const BOTONES_ZONA_SIN_IA: Boton[] = [
+  { id: `${ID.opcion}Córdoba Capital`, titulo: "Córdoba Capital" },
+  { id: `${ID.opcion}Carlos Paz`, titulo: "Carlos Paz y zona" },
+  { id: `${ID.opcion}Otra ciudad`, titulo: "Otra ciudad" },
+];
 
 /**
  * Sin IA, después del Trío (sáb 14/11, anuncio «3 kilos, 3 recetas»): Carlos (Cabalango) escribió «¿Dónde están?
@@ -1217,12 +1229,14 @@ export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: 
 /** Respuesta corta que toma el combo que le acabamos de ofrecer con link: «lo quiero», «sí», «dale», «el de 22.000», «ese». */
 export function aceptaComboOfrecido(texto: string, historial: { de: string; texto: string }[]): boolean {
   const ultimoNuestro = [...historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
-  if (!/carrito\?p=c-/.test(ultimoNuestro)) return false;
+  if (!/carrito\?p=c-/.test(ultimoNuestro) && !ultimoNuestro.includes(MARCA_COMBO_SIN_IA)) return false;
   const t = sinTildes(texto).replace(/[!¡.?¿,]/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 40) return false;
   return /^(s+i+|si+ quiero|dale|lo quiero|quiero|lo tomo|me interesa|ese|esa|el de \$? ?[\d.]+|ese de \$? ?[\d.]+|ok|bueno|listo|joya|va)( .*)?$/.test(t) && !/\bno\b/.test(t);
 }
 
 export function textoPideDireccionSinIA(nombre: string | null): string {
-  return `¡Genial${nombre ? ` ${nombre}` : ""}! ¿Me pasás calle, número y barrio? En Carlos Paz y la zona te lo llevamos nosotros y así te lo dejo agendado.`;
+  // 28/12: «lo quiero» sin haber dicho la ciudad. Antes se pedía la dirección dando por hecho Carlos Paz; a los de otra
+  // provincia eso les prometía un reparto que no existe. Primero la ciudad.
+  return `¡Genial${nombre ? ` ${nombre}` : ""}! ¿De qué ciudad sos? En Córdoba y Carlos Paz te lo llevamos nosotros y lo pagás cuando te llega; al resto del país va por Vía Cargo o Correo Argentino.`;
 }

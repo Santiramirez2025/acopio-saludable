@@ -26,7 +26,7 @@ import { lineasConPrecioChat } from "./precio-chat";
 import { enviarSaliente, enviarTexto, marcarLeido, mostrarEscribiendo, paraWhatsapp } from "./whatsapp-cloud";
 import { faltaEsperarMs } from "./demora-humana";
 import { TRIO_SLUG, hablaDelTrio, instruccionTrioSinStock, reemplazarCombos } from "./trio-sin-stock";
-import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, hablaDeComoSePaga, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
+import { ordenarParaVer, primerNombre, leerToque, pagaAlRecibir, confirmaPedido, asienteAlCierre, aceptamosAlRecibir, hablaDeComoSePaga, pideDatosTransferencia, vaATransferir, ultimaEleccionPago, planDeNada, planSinApuro, soloAgradece, esAgradecimiento, tieneDireccion, soloDireccion, sinFrasePago, planTrae, planVer, planWhatsapp, postergaCompra, noPorAhora, CIERRE_NO_POR_AHORA, pidePreciosPorKilo, textoPreciosPorKilo, MARCA_PRECIOS_POR_KILO, esPrimerPedidoDePrecios, esToqueReactivacion, textoPrimeraListaPorKilo, OPCIONES_ZONA_PRIMERA_LISTA, quiereVer, textoParaPanel, sinRepreguntarCiudad, nombraElTrio, anuncioDelTrio, textoComboSinIA, MARCA_COMBO_SIN_IA, BOTONES_ZONA_SIN_IA, preguntaQueTraeElCombo, textoQueTraeSinIA, preguntaDondeEstan, textoDondeEstanSinIA, aceptaComboOfrecido, textoPideDireccionSinIA, type PedidoArmado, type Saliente, listaDeProductos } from "./whatsapp-interactivo";
 import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
@@ -1435,7 +1435,11 @@ export async function atender(e: Entrada): Promise<void> {
       WHERE "telefono" = ${e.clave} AND "fecha" > now() - interval '24 hours'`.catch(() => [{ persona: 1, espera: 1 }]);
     const atendida = { n: (vistos?.persona ?? 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
     const conPedido = Boolean(guardado?.startsWith("orden:"));
-    if (p.respuesta.texto && !atendida?.n && !conPedido) await responder(e.clave, p.respuesta.texto);
+    // 28/12: si la respuesta trae foto o botones (el Trío con sus zonas), sale tal cual; antes sin IA solo salía el texto.
+    if (p.respuesta.texto && !atendida?.n && !conPedido) {
+      if (canal === "whatsapp" && p.salientes.some((x) => x.tipo !== "texto")) await responderWhatsapp(e.clave, p.salientes);
+      else await responder(e.clave, p.respuesta.texto);
+    }
     // A Santiago, un aviso por charla por día (no uno por mensaje).
     if (await primeraVezHoy(`sin-ia-${e.clave}`)) {
       await avisarSantiago("Charla sin IA para vos", `⏳ ${e.nombre ?? "Alguien"} (${e.clave}) escribió y el bot está sin IA.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`, { mail: false });
@@ -1857,7 +1861,7 @@ export async function pensar(c: {
     // El Trío (o el combo del anuncio) con precio y link, sin esperar a nadie (14/11). La charla igual pasa a Santiago.
     if (!c.negocio && !anuncioDatiles5kg(textoAnuncio) && (combo || nombraElTrio(c.texto) || anuncioDelTrio(textoAnuncio))) {
       const elegido = combo ?? (await combosTienda({ slug: "trio-de-frutos-secos" })).find((d) => d.disponible) ?? null;
-      if (elegido && !c.historial.some((h) => h.de === "acopio" && h.texto.includes(`c-${elegido.slug}*`))) {
+      if (elegido && !c.historial.some((h) => h.de === "acopio" && (h.texto.includes(`c-${elegido.slug}*`) || h.texto.includes(MARCA_COMBO_SIN_IA)))) {
         const cfg = await leerConfig();
         const pct = pctTransferenciaCombo(elegido.slug, cfg.descuentoTransferenciaPct);
         const texto = textoComboSinIA({
@@ -1871,7 +1875,8 @@ export async function pensar(c: {
         });
         if (texto) {
           const foto = fotoComboSinIA({ slug: elegido.slug, nombre: elegido.nombre, precioTexto: pesos(precioEnChat(elegido.slug, elegido.precio)), historial: c.historial });
-          const salientes: Saliente[] = [...(foto ? [{ tipo: "imagen" as const, url: `${urlSitio()}${foto.url}`, pie: foto.pie }] : []), { tipo: "texto" as const, texto }];
+          // 28/12: un solo mensaje: la foto arriba, el texto y los tres botones de zona. Sin link.
+          const salientes: Saliente[] = [{ tipo: "botones" as const, cuerpo: texto, botones: BOTONES_ZONA_SIN_IA, ...(foto ? { imagen: `${urlSitio()}${foto.url}` } : {}) }];
           return { salientes, respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
         }
       }

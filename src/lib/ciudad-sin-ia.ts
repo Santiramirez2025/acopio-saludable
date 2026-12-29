@@ -56,7 +56,7 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
 
 /** ¿Le acabamos de preguntar la ciudad (o de ofrecer el Trío con el link)? */
 export function esperaCiudad(historial: { de: string; texto: string }[]): boolean {
-  return historial.slice(-6).some((h) => h.de === "acopio" && /de que (ciudad|localidad) sos|carrito\?p=c-/i.test(h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+  return historial.slice(-6).some((h) => h.de === "acopio" && /de que (ciudad|localidad|provincia) sos|carrito\?p=c-/i.test(h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
 }
 
 const ofrecioTrio = (historial: { de: string; texto: string }[]) => historial.slice(-8).some((h) => h.de === "acopio" && /c-trio-de-frutos-secos|\bTr[ií]o\b/.test(h.texto));
@@ -73,6 +73,10 @@ export function textoCiudadSinIA(c: {
   pesos: (n: number) => string;
 }): string | null {
   if (!esperaCiudad(c.historial)) return null;
+  // 28/12: el botón «Otra ciudad» del primer mensaje. Se dice cómo se manda y se pregunta cuál, una sola vez.
+  if (/^\s*otra (ciudad|localidad|provincia)\s*$/i.test(c.texto)) {
+    return "Al resto del país lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo.\n¿De qué ciudad y provincia sos?";
+  }
   const z = ciudadDicha(c.texto, c.envioPropia);
   if (!z) return null;
   const trio = ofrecioTrio(c.historial) ? (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) : 0;
