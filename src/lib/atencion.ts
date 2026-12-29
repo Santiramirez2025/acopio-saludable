@@ -1808,6 +1808,11 @@ export async function pensar(c: {
         sinIA: true,
       };
     }
+    // 28/12 (Yris): un 👍 recibió «En un rato te escribimos con los precios». Una reacción, un sticker o un emoji suelto
+    // no pide nada: no se contesta ni pasa a nadie.
+    if (/^\s*\[(reacci[oó]n|sticker)[^\]]*\]\s*$/i.test(c.texto) || (c.texto.trim().length <= 12 && !/[\p{L}\p{N}]/u.test(c.texto))) {
+      return { salientes: [], respuesta: { texto: "" }, derivar: false, conIA: false, sinIA: true };
+    }
     // «Quiero precios de frutos secos por kilo» (el anuncio): la lista de hoy y la Despensa, sin esperar a nadie.
     // La charla igual pasa a Santiago para el cierre.
     if (!c.negocio && pidePreciosPorKilo(c.texto) && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.includes(MARCA_PRECIOS_POR_KILO))) {
@@ -1841,6 +1846,13 @@ export async function pensar(c: {
       if (!c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto === texto)) {
         return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
       }
+    }
+    // 28/12 (Fany): «El kilo de nuez cuánto está» → el precio de la lista, sin esperar a nadie. Lo que no está en la lista no se inventa.
+    // Va antes del Trío: quien llega por el anuncio y pregunta por otro producto recibe ese precio, no el Trío.
+    if (!c.negocio && !nombraElTrio(c.texto)) {
+      const texto = textoPrecioProductoSinIA({ texto: c.texto, historial: c.historial, productos: await catalogo(), pesos });
+      const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
+      if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }
     // El Trío (o el combo del anuncio) con precio y link, sin esperar a nadie (14/11). La charla igual pasa a Santiago.
     if (!c.negocio && !anuncioDatiles5kg(textoAnuncio) && (combo || nombraElTrio(c.texto) || anuncioDelTrio(textoAnuncio))) {
@@ -1887,12 +1899,6 @@ export async function pensar(c: {
         : preguntaDondeEstan(c.texto)
           ? textoDondeEstanSinIA({ nombre: primerNombre(c.nombre) || null, sinCargoDesde: cfgZona.compraMinimaPropia, envioZona: envioPropioPara(cfgZona, 1) || undefined, pesos, texto: c.texto, telefono: c.telefono })
           : textoPideDireccionSinIA(primerNombre(c.nombre) || null);
-      if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
-    }
-    // 28/12 (Fany): «El kilo de nuez cuánto está» → el precio de la lista, sin esperar a nadie. Lo que no está en la lista no se inventa.
-    if (!c.negocio) {
-      const texto = textoPrecioProductoSinIA({ texto: c.texto, historial: c.historial, productos: await catalogo(), pesos });
-      const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }
     const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && /en un rato te escrib/i.test(h.texto));
