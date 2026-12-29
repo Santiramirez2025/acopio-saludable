@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { respuestaSinIA, SIGUE_DIRECCION } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
+import { pesos } from "./precios";
+import { esReclamoParaPersona } from "./espejo";
 
-const pesos = (n: number) => `$ ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 const envioPropia = () => 5000;
 const trio = { de: "acopio", texto: "¡Hola! El Trío de frutos secos trae…: $ 29.900.\n¿De qué ciudad sos? Tocá tu zona 👇" };
 const charla = (ciudad: string) => [trio, { de: "yo", texto: ciudad }, { de: "acopio", texto: textoCiudadSinIA({ texto: ciudad, historial: [trio], nombre: null, envioPropia, pesos })! }];
-const r = (texto: string, historial = charla("Córdoba Capital")) => respuestaSinIA({ texto, historial, pesos });
+const comun = <T extends { texto: string } | null>(x: T): T => (x ? { ...x, texto: x.texto.replace(/\u00a0/g, " ") } : x);
+const crudo = (texto: string, historial = charla("Córdoba Capital")) => respuestaSinIA({ texto, historial, pesos });
+const r = (texto: string, historial = charla("Córdoba Capital")) => comun(crudo(texto, historial));
 
 test("29/12: cada pregunta de antes de comprar se contesta y vuelve a pedir la dirección", () => {
   const casos: [string, RegExp][] = [
@@ -26,8 +29,9 @@ test("29/12: cada pregunta de antes de comprar se contesta y vuelve a pedir la d
 test("29/12: después de preguntar, la dirección igual crea el pedido; con 2 Tríos, crea 2", () => {
   const h = [...charla("Córdoba Capital"), { de: "yo", texto: "Cuándo me llega?" }, { de: "acopio", texto: r("Cuándo me llega?")!.texto }];
   assert.equal(cierreTrioPorDireccion("Paysandú 1056 barrio América", h, envioPropia)?.cantidad, 1);
-  const dos = r("Quiero 2 tríos")!.texto;
-  assert.match(dos, /2 Tríos: \$ 59\.800 \+ \$ 5\.000 de envío = \$ 64\.800/);
+  const dos = crudo("Quiero 2 tríos")!.texto;
+  assert.ok(dos.includes("\u00a0"));
+  assert.match(dos.replace(/\u00a0/g, " "), /2 Tríos: \$ 59\.800 \+ \$ 5\.000 de envío = \$ 64\.800/);
   const c = cierreTrioPorDireccion("Alem 1012", [...charla("Carlos Paz"), { de: "yo", texto: "Quiero 2 tríos" }, { de: "acopio", texto: dos }], envioPropia);
   assert.deepEqual([c?.cantidad, c?.costo, c?.lugar], [2, 5000, "Carlos Paz"]);
   // Si en el medio escribió una persona con otro pedido (Alejandro), no se crea el Trío.
@@ -62,4 +66,16 @@ test("29/12: frases reales que confundían", () => {
   assert.equal(r("Ok", charla("Entre Ríos")), null);
   assert.equal(r("Si...mándame también el kg de avena......cuando me llega?"), null);
   assert.match(r("Las castañas de caju me caen mal. No sé pueden reemplazar?")!.texto, /no te lo recomendamos/);
+});
+
+test("29/12: con el precio tal como sale de verdad (espacio duro), la dirección crea el pedido y no se repregunta la ciudad", () => {
+  const h = charla("Córdoba Capital");
+  assert.ok(h[2].texto.includes("$\u00a029.900"));
+  assert.deepEqual(cierreTrioPorDireccion("Paysandú 1056 barrio Residencial América", h, envioPropia), { direccion: "Paysandú 1056 barrio Residencial América", costo: 5000, lugar: "Córdoba Capital", cantidad: 1 });
+  assert.doesNotMatch(r("Es caro")!.texto, /De qué ciudad/);
+});
+
+test("29/12: la duda por estafa no es un reclamo; el reclamo sí", () => {
+  assert.equal(esReclamoParaPersona("Es confiable? me da miedo que sea estafa"), false);
+  for (const t of ["Esto es una estafa", "me estafaron", "no me trajeron el pedido, son una estafa"]) assert.equal(esReclamoParaPersona(t), true, t);
 });

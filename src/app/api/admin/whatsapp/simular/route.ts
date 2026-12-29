@@ -14,6 +14,7 @@ import { pensar, planCobroLink } from "@/lib/atencion";
 import { leerToque, textoParaPanel } from "@/lib/whatsapp-interactivo";
 import { contextoProspecto } from "@/lib/whatsapp-plantillas";
 import type { Turno } from "@/lib/vendedor";
+import { cierreTrioPorDireccion } from "@/lib/direccion-sin-ia";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -45,6 +46,13 @@ export async function POST(req: Request) {
     }
     if (toque?.tipo === "transferencia") {
       salida.push({ entrada: texto || p.toque, cierre: "transferencia", camino: toque.camino, vio: ["[Total con descuento + datos para transferir; la charla pasa a una persona]"] });
+      break;
+    }
+    // 29/12: la dirección crea el pedido antes de pensar(); acá se muestra qué pedido saldría, sin crearlo.
+    const cierre = toque ? null : cierreTrioPorDireccion(texto, historial, () => 0);
+    if (cierre) {
+      const vio = [`[Crea pedido al recibir: ${cierre.cantidad} Trío(s) a ${cierre.direccion}, ${cierre.lugar}, envío ${cierre.costo}]`];
+      salida.push({ entrada: texto, cierre: "al-recibir", ...cierre, vio });
       break;
     }
     const r = await pensar({
