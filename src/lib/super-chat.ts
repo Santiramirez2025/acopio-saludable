@@ -95,6 +95,8 @@ export function leerToqueSuper(id: string | null | undefined): ToqueSuper {
 export function abreSuper(texto: string | null | undefined): boolean {
   const t = sinAcento(texto ?? "").replace(/[¡!¿?.,]/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 60) return false;
+  // 29/12 (Cris): «Buenas tardes, ¿tienen algún catálogo disponible?» recibía solo la oferta del Trío. El catálogo son las góndolas.
+  if (/\bcatalogos?\b/.test(t) && !/\b(mayorista|por mayor|revend\w*)\b/.test(t)) return true;
   return /^(hola )?(buenas )?(buen dia )?(quiero |quisiera |me gustaria )?(ver |entrar a(l)? |comprar en )?(el |las |al )?(super( saludable)?|gondolas?)( de acopio)?( por favor)?$/.test(t);
 }
 

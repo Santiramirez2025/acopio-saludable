@@ -1,3 +1,4 @@
+import { abreSuper } from "./super-chat";
 import { preguntaDondeEstan, pidePreciosPorKilo } from "./whatsapp-interactivo";
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
@@ -212,4 +213,9 @@ test("29/12 (Walter): el norte cordobés va por correo", () => {
 test("29/12 (io): «list de precios» es la lista", () => {
   assert.ok(pidePreciosPorKilo("¡Hola! Quiero list de precios"));
   assert.ok(!pidePreciosPorKilo("estoy listo"));
+});
+
+test("29/12 (Cris): pedir el catálogo abre las góndolas", () => {
+  assert.ok(abreSuper("Buenas tardes, tienen algun catálogo disponible?"));
+  assert.ok(!abreSuper("Tienen catálogo mayorista?"));
 });
