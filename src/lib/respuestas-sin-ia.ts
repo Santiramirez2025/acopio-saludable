@@ -49,6 +49,10 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\b(numero|nro|codigo) de (guia|seguimiento)\b|\bseguimiento del (envio|pedido)\b/.test(t)) return { texto: "Ya lo busco y te lo paso por acá.", persona: true };
   if (/\b(hablar|atienda|atender|comunicar\w*) (con )?(una persona|alguien|un humano|un asesor|una asesora|un vendedor)\b|\bsos un (robot|bot)\b/.test(t)) return { texto: "Dale, te escribe una persona del equipo por acá.", persona: true };
 
+  // 29/12 (Arminda, Tucumán): «Ok gracias, no hago transferencias, gracias x su tiempo» recibía «En un rato te escribimos con los precios».
+  if (!/[?¿]/.test(c.texto) && (/\bgracias\b.*\b(por|x) (su|tu|el) (tiempo|atencion)\b/.test(t) || /\bno (hago|uso|manejo|tengo) transferencias?\b.*\bgracias\b|\bgracias\b.*\bno (hago|uso|manejo|tengo) transferencias?\b/.test(t)))
+    return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
+
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
   // El resto, solo si ya le ofrecimos el Trío: al primer mensaje le contesta la oferta con foto y botones.
   if (!nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) return null;
@@ -70,6 +74,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\bdatil(es)?\b/.test(t) && /\b(de )?donde (son|vienen|los traen|salen)\b|\bque (origen|procedencia)\b|\bimportados?\b/.test(t)) return r("Los dátiles son importados, y el origen cambia según la partida.");
   // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
   // 29/12 (Chichina, General Deheza): «Ah no, a mi cargo no», «No sé lo que me cobrarían para enviarlos»: el bot quedó mudo.
+  // 29/12 (Armando, San Luis): «tenés idea del flete, cuánto sale?» antes de tocar la zona quedaba esperando.
+  if (e.tipo !== "local" && /\bfletes?\b/.test(t) && /\b(cuanto|sale|cuesta|precio|costo|valor|idea)\b/.test(t)) return r(e.tipo === "afuera" ? ENVIO_AFUERA_APROX : `En Córdoba y Carlos Paz son $ 5.000. Fuera de ahí lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000.`);
   if (e.tipo === "afuera" && (/\b(no\b.*\ba?h? ?mi cargo|a?h? ?mi cargo no)\b/.test(t) || /\b(cobr(an|arian|aran|a|aria)|sal(e|dria)|cuesta|costaria)\b.*\b(envi(ar|arlos?|arlas?|armelos?|o)|mandar(los?|las?|melos?)?|flete)\b/.test(t))) return r(ENVIO_AFUERA_APROX);
   if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(ENVIO_AFUERA_APROX);
   // «Estoy de viaje, llego y me comunico», «me fijo y te aviso».

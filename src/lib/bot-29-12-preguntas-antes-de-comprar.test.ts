@@ -197,3 +197,9 @@ test("29/12 (Chichina, General Deheza): el costo del envío afuera nunca queda s
   for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /ronda los \$ 34\.000/, t);
   assert.doesNotMatch(r("Cuándo me llega?", afuera)?.texto ?? "", /34\.000/);
 });
+
+test("29/12 (Armando y Arminda): el flete antes de decir la zona, y la despedida de quien no transfiere", () => {
+  assert.match(r("Mira yo soy de San Luis (cspotal) tenes idea del flete cuanto sale ? No vaya ser que arranquen la cabeza", [trio])?.texto ?? "", /5\.000.*34\.000/);
+  assert.match(r("Ok gracias. .no hago transferencias gracias x su tiempo", [{ de: "acopio", texto: "¡Genial! A Tucumán te lo mandamos" }])?.texto ?? "", /Gracias por escribirnos/);
+  assert.equal(/Gracias por escribirnos/.test(r("No tengo transferencia, puedo pagar en efectivo? gracias")?.texto ?? ""), false);
+});
