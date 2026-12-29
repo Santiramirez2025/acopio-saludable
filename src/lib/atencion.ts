@@ -83,7 +83,7 @@ import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from ".
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
-import { textoCiudadSinIA } from "./ciudad-sin-ia";
+import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { cierreTrioPorDireccion, CAMINO_TRIO } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
@@ -332,6 +332,15 @@ async function cerrarVenta(
   envio: { costo: number | null; lugar: string } | null,
   direccion?: string,
 ): Promise<void> {
+  // 29/12 (Ana, Berisso, AS-00416): ningún camino crea un pedido al recibir si la dirección nombra otra provincia.
+  // Fuera de Córdoba se paga antes: se le dice eso y la venta queda para que la sigamos, sin pedido.
+  const afuera = medio === "AL_RECIBIR" && direccion ? nombraOtraProvincia(direccion) : null;
+  if (afuera) {
+    console.log("chat: dirección de otra provincia, no se crea al recibir", cola(clave), afuera);
+    await responder(clave, `${primerNombre(nombre) ? `${primerNombre(nombre)}, a` : "A"} ${afuera} no llegamos con reparto propio, así que no se puede pagar al recibir. Te lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo. ¿Te lo preparo así?`);
+    await avisarSantiago("Quiso pagar al recibir desde otra provincia", `${nombre ?? clave} (${afuera}) mandó dirección para pagar al recibir. No se creó pedido; se le ofreció Vía Cargo o Correo con pago antes.\n${urlSitio()}/admin/whatsapp?c=${clave}`, { mail: false }).catch(() => undefined);
+    return;
+  }
   const cfg = await leerConfig();
   // 20/12: la localidad y el envío salen de la dirección real (Río Ceballos no es Córdoba Capital; nunca $0 afuera de la zona sin cargo).
   envio = envioSegunDireccion(envio, direccion);

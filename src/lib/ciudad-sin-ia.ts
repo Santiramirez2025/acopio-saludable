@@ -56,10 +56,40 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
 
 /** ¿Le acabamos de preguntar la ciudad (o de ofrecer el Trío con el link)? */
 export function esperaCiudad(historial: { de: string; texto: string }[]): boolean {
-  return historial.slice(-6).some((h) => h.de === "acopio" && /de que (ciudad|localidad|provincia) sos|carrito\?p=c-/i.test(h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+  return historial.slice(-6).some((h) => h.de === "acopio" && /de que (barrio|ciudad|localidad|provincia)( o (barrio|ciudad|localidad|provincia))? sos|carrito\?p=c-/i.test(h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
 }
 
-const ofrecioTrio = (historial: { de: string; texto: string }[]) => historial.slice(-8).some((h) => h.de === "acopio" && /c-trio-de-frutos-secos|\bTr[ií]o\b/.test(h.texto));
+// 29/12 (Alejandro): pidió nueces, castañas y miel por kilo, recibió la lista por kilo, dijo «Córdoba ciudad» y el bot le
+// cotizó el Trío y le pidió la dirección. El Trío vale solo si es lo último que se le ofreció (no después de la lista por kilo).
+const ofrecioTrio = (historial: { de: string; texto: string }[]) => {
+  const ult = historial.slice(-8).filter((h) => h.de === "acopio");
+  const iTrio = ult.map((h) => /c-trio-de-frutos-secos|\bTr[ií]o\b/.test(h.texto) && !/precios por kilo/i.test(h.texto)).lastIndexOf(true);
+  const iKilo = ult.map((h) => /precios por kilo|lista de precios/i.test(h.texto)).lastIndexOf(true);
+  return iTrio >= 0 && iTrio > iKilo;
+};
+
+/**
+ * 29/12 (Ana, Berisso, AS-00416): «Soy de berisso provincia de Buenos Aires calle 29 y 165 número 4106… pago en efectivo al
+ * recibir» creó un pedido al recibir. Si el texto nombra otra provincia o una ciudad de afuera, no hay reparto ni pago al recibir.
+ * «Santa Fe 450», «Entre Ríos 85», «Rosario de Santa Fe 450», «Av. La Rioja»: son calles, no provincias.
+ */
+export function nombraOtraProvincia(texto: string): string | null {
+  const t = limpio(texto);
+  if (!t) return null;
+  if (/\b(carlos paz|cordoba|cba)\b/.test(t) && !/\bprovincia de (?!cordoba)|\bpcia\.? (de )?(?!cordoba)/.test(t)) return null;
+  for (const [re, provincia] of OTRA_PROVINCIA) {
+    const g = new RegExp(re.source, "g");
+    for (let m = g.exec(t); m; m = g.exec(t)) {
+      const antes = t.slice(0, m.index);
+      const despues = t.slice(m.index + m[0].length);
+      if (/^\s*\d/.test(despues)) continue; // «Santa Fe 450»
+      if (/\b(calle|av|avda|avenida|bv|bulevar|boulevard|pasaje|pje|esquina|esq|y)\s*$/.test(antes)) continue; // «Av. La Rioja», «Colón y Tucumán»
+      if (m[0] === "rosario" && /^\s+de santa fe\b/.test(despues)) continue; // la calle Rosario de Santa Fe
+      return provincia;
+    }
+  }
+  return null;
+}
 
 /**
  * La respuesta sin IA cuando el cliente dice de dónde es. Un solo mensaje, con el total y la pregunta siguiente.
@@ -77,6 +107,8 @@ export function textoCiudadSinIA(c: {
   if (/^\s*otra (ciudad|localidad|provincia)\s*$/i.test(c.texto)) {
     return "Al resto del país lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo.\n¿De qué ciudad y provincia sos?";
   }
+  // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
+  if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
   const z = ciudadDicha(c.texto, c.envioPropia);
   if (!z) return null;
   const trio = ofrecioTrio(c.historial) ? (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) : 0;
@@ -88,6 +120,6 @@ export function textoCiudadSinIA(c: {
       `Si estás de vacaciones por Córdoba o Carlos Paz, te lo llevamos a donde te alojás y lo pagás cuando te llega. ¿Cómo preferís?`,
     ].join("\n");
   }
-  const total = trio ? ` Son ${c.pesos(trio)} + ${c.pesos(z.envio)} de envío = ${c.pesos(trio + z.envio)}` : ` El envío son ${c.pesos(z.envio)}`;
-  return `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} Ahí te lo llevamos nosotros.${total}, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?`;
+  if (!trio) return `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} Ahí te lo llevamos nosotros: el envío son ${c.pesos(z.envio)} y lo pagás cuando te llega. ¿Qué querés llevar?`;
+  return `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} Ahí te lo llevamos nosotros. Son ${c.pesos(trio)} + ${c.pesos(z.envio)} de envío = ${c.pesos(trio + z.envio)}, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?`;
 }
