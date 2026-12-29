@@ -69,6 +69,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 29/12 (Bautista): «Los dátiles de dónde son» recibía «Somos de Córdoba…». Sin nombrar variedad ni país (política de Santiago).
   if (/\bdatil(es)?\b/.test(t) && /\b(de )?donde (son|vienen|los traen|salen)\b|\bque (origen|procedencia)\b|\bimportados?\b/.test(t)) return r("Los dátiles son importados, y el origen cambia según la partida.");
   // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
+  // 29/12 (Chichina, General Deheza): «Ah no, a mi cargo no», «No sé lo que me cobrarían para enviarlos»: el bot quedó mudo.
+  if (e.tipo === "afuera" && (/\b(no\b.*\ba?h? ?mi cargo|a?h? ?mi cargo no)\b/.test(t) || /\b(cobr(an|arian|aran|a|aria)|sal(e|dria)|cuesta|costaria)\b.*\b(envi(ar|arlos?|arlas?|armelos?|o)|mandar(los?|las?|melos?)?|flete)\b/.test(t))) return r(ENVIO_AFUERA_APROX);
   if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(ENVIO_AFUERA_APROX);
   // «Estoy de viaje, llego y me comunico», «me fijo y te aviso».
   if (/\b(me comunico|(te|les|los) (aviso|escribo|confirmo|hablo|llamo)|me fijo y|lo pienso|lo voy a pensar)\b/.test(t) && !/[?¿]/.test(c.texto)) return { texto: "¡Dale! Cuando quieras nos escribís por acá 🙌" };

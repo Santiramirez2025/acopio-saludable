@@ -10,6 +10,15 @@ export const caminoTrio = (n: number) => `/carrito?p=c-trio-de-frutos-secos*${n}
 
 const titulo = (s: string) => s.replace(/\b[a-zñáéíóú]/g, (l, i: number, t: string) => (i === 0 || /[\s.]/.test(t[i - 1]) ? l.toUpperCase() : l));
 
+// 29/12 (Daniel, Carlos Paz): había dado la dirección antes de la cotización, el bot se la volvió a pedir y él contestó
+// «Ya se lo había enviado». Se toma la que ya mandó, no se le pide dos veces.
+const YA_LA_DIO = /\bya (te |se |les? )?(la|lo|las|los)? ?(habia |he )?(envi|mand|pas|di\b|dije|escrib|puse|deje)|\b(esta|figura|lo puse|la puse) (mas )?arriba\b/;
+export function direccionYaDada(texto: string, previo: { de: string; texto: string }[]): string | null {
+  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (t.length > 80 || t.includes("?") || !YA_LA_DIO.test(t)) return null;
+  return previo.slice().reverse().find((h) => h.de === "yo" && !h.texto.includes("?") && tieneDireccion(h.texto))?.texto ?? null;
+}
+
 export type CierreTrio = { direccion: string; costo: number; lugar: string; cantidad: number };
 
 /** Si el bot acaba de pedir la dirección del Trío y esto es una dirección: qué pedido crear. null, y sigue el camino de siempre. */
@@ -27,7 +36,11 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
   if (i < 0) return null;
   const m = previo[i].texto.match(COTIZO);
   if (!m) return null;
-  if (!tieneDireccion(texto)) return null;
+  if (!tieneDireccion(texto)) {
+    const dada = direccionYaDada(texto, previo);
+    if (!dada) return null;
+    texto = dada;
+  }
   // «Soy de Rosario, San Martín 450»: no es para el reparto.
   if (nombraOtraProvincia(texto)) return null;
   const direccion = soloDireccion(texto).trim();
@@ -40,7 +53,7 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
     if (h.de !== "yo") continue;
     const z = ciudadDicha(h.texto, envioPropia);
     if (!z || z.tipo === "correo") continue;
-    const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim();
+    const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim().replace(/ y zona$/, "");
     lugar = z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : titulo(dicho).slice(0, 60);
     break;
   }

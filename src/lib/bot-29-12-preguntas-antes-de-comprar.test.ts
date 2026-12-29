@@ -177,3 +177,23 @@ test("29/12 (Dioni y Ruta 26): «dactiles», «Hola, quiero» y «se paga al mom
   assert.ok(!esReclamoParaPersona("Yo no paga ante.sepaga al momento.por la estafa"));
   assert.ok(esReclamoParaPersona("Esto es una estafa, pagué y no llegó"));
 });
+
+test("29/12 (Daniel, Carlos Paz): «Ya se lo había enviado» usa la dirección que ya dio", () => {
+  const h = [
+    { de: "yo", texto: "Avda Libertad 370 5to \"B\" Carlos Paz." },
+    { de: "acopio", texto: "¡Genial, Daniel! Ahí te lo llevamos nosotros: el envío son $ 5.000 y lo pagás cuando te llega. ¿Qué querés llevar?" },
+    { de: "yo", texto: "Carlos Paz y zona" },
+    { de: "acopio", texto: "¡Genial, Daniel! Ahí te lo llevamos nosotros. Son $ 29.900 + $ 5.000 de envío = $ 34.900, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?" },
+  ];
+  const c = cierreTrioPorDireccion("Ya se lo había enviado.", h, () => 5000);
+  assert.match(c?.direccion ?? "", /Libertad 370/);
+  assert.equal(c?.lugar, "Carlos Paz");
+  assert.equal(cierreTrioPorDireccion("Ya te aviso", h, () => 5000), null);
+  assert.equal(cierreTrioPorDireccion("Ya se lo había enviado.", h.slice(2), () => 5000), null);
+});
+
+test("29/12 (Chichina, General Deheza): el costo del envío afuera nunca queda sin respuesta", () => {
+  const afuera = charla("General Deheza pcia Córdoba");
+  for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /ronda los \$ 34\.000/, t);
+  assert.doesNotMatch(r("Cuándo me llega?", afuera)?.texto ?? "", /34\.000/);
+});
