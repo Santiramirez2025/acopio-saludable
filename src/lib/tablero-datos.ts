@@ -5,7 +5,7 @@ import { linkWaListo, plantillasWa } from "./wa-listo";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { urlSitio } from "@/lib/sitio";
-import { linkVerEnMapa } from "@/lib/mapa";
+import { linkVerEnMapa, ubicacionExacta } from "@/lib/mapa";
 import { diaAR, diaDeHorario, grupoReparto, enQueEsta, esPreguntaDeCierre, fechaAR, leerNotas, lineaTexto, recortar, textoLleva, ultimoMontoDicho, type LineaPedido } from "@/lib/tablero";
 
 const n = (d: unknown) => Math.round(Number(d) || 0);
@@ -30,6 +30,7 @@ function linea(o: OrdenConItems, hoy: string): LineaPedido {
     cobro: o.pagadoAt ? "ya pagó" : o.medioPago === "AL_RECIBIR" ? "al recibir" : "espera transferencia",
     direccion: [o.calle, o.ciudad].filter(Boolean).join(", "),
     mapa: linkVerEnMapa(o.calle, o.ciudad, o.provincia, o.cp, o.ubicacion),
+    puntoExacto: ubicacionExacta(o.calle, o.ubicacion),
     panel: `${urlSitio()}/admin/pedidos/${o.id}`,
     whatsapp: linkWaListo(o.telefono, plantillasWa({ nombre: o.nombre, total: n(o.total), pagado: !!o.pagadoAt, alRecibir: o.medioPago === "AL_RECIBIR" })[0].texto),
     nota: [notas.referencia, ...notas.resto].filter(Boolean).join(" · "),

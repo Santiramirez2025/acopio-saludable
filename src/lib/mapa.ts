@@ -19,7 +19,7 @@ export function leerCoordenadas(texto: string | null | undefined): string | null
   const m =
     t.match(/!3d(-?\d{1,3}\.\d{3,})!4d(-?\d{1,3}\.\d{3,})/) ??
     t.match(/[@=/](-?\d{1,2}\.\d{3,})[,%](-?\d{1,3}\.\d{3,})/) ??
-    t.match(/(^|\s)(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})(\s|$)/);
+    t.match(/(^|[\s(])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})(?=[\s),]|$)/);
   if (!m) return null;
   const nums = m.slice(1).filter((x) => x && /^-?\d/.test(x));
   const [lat, lng] = [Number(nums[0]), Number(nums[1])];
@@ -61,6 +61,9 @@ export function limpiarCalle(calle: string | null | undefined): string | null {
 /** Localidades donde una dirección NO es de Carlos Paz aunque falte la ciudad. */
 const OTRA_LOCALIDAD = /\b(cordoba capital|ciudad de cordoba|capital|tanti|cosquin|la falda|bialet masse|santa maria|icho cruz|cuesta blanca|mayu sumaj|san antonio|tala huasi|villa del lago|san roque|santa cruz del lago|malagueno|la calera|villa allende|mendiolaza|rio ceballos|alta gracia|villa maria)\b/;
 
+/** Localidades pegadas a Capital que el cliente nombra aparte. Solo si el trozo es exactamente eso (hay barrios parecidos). */
+const VECINAS_DE_CAPITAL = /^(saldan|la calera|villa allende|mendiolaza|unquillo|rio ceballos|malagueno|alta gracia|villa carlos paz|carlos paz)$/;
+
 /** «Belgrano 123», «Villa Carlos Paz», «Córdoba», «5152» → «Belgrano 123, Villa Carlos Paz, Córdoba 5152, Argentina». */
 export function direccionCompleta(
   calle: string | null | undefined,
@@ -73,11 +76,16 @@ export function direccionCompleta(
   // Casi todo lo que repartimos es de Carlos Paz: sin ciudad y sin otra localidad en la calle, va Villa Carlos Paz.
   const sinCiudad = !String(ciudad ?? "").trim() || /a confirmar|la lleva|retira/i.test(String(ciudad));
   const otra = sin(String(calle ?? "")).match(OTRA_LOCALIDAD)?.[1];
-  const ciudadReal = !sinCiudad ? ciudad : otra ? otra.replace(/\b\w/g, (l) => l.toUpperCase()) : "Villa Carlos Paz";
+  // 29/12 (AS-00400): «Saldan Inchin 451, Saldán» con ciudad «Córdoba Capital» mandaba a Capital. La localidad que el
+  // cliente escribió aparte, después de la coma, le gana a la ciudad del pedido cuando esa es Capital.
+  const escrita = /capital/i.test(String(ciudad ?? "")) ? String(calle ?? "").split(/[,;\n]/).slice(1).map((x) => x.trim()).find((x) => VECINAS_DE_CAPITAL.test(sin(x))) : undefined;
+  // 29/12 (AS-00417, Graciela): «San Martín 690, Parque Siquiman» caía en otro San Martín. Google la conoce como Villa Parque Síquiman.
+  const ciudadReal = escrita ? escrita : !sinCiudad ? String(ciudad).replace(/^\s*(villa )?parque s[ií]quiman\s*$/i, "Villa Parque Síquiman") : otra ? otra.replace(/\b\w/g, (l) => l.toUpperCase()) : "Villa Carlos Paz";
   for (const p of [limpiarCalle(calle) ?? calle, ciudadReal, provincia || "Córdoba"]) {
     const t = String(p ?? "").trim();
     if (!t || /la lleva|retira|a confirmar/i.test(t)) continue;
-    if (partes.some((x) => sin(x).includes(sin(t)))) continue;
+    // La calle puede llevar el nombre de la localidad («Saldan Inchin 451»): solo cuenta como repetida si está al final.
+    if (partes.some((x, i) => (i === 0 ? sin(x).endsWith(sin(t)) : sin(x).includes(sin(t))))) continue;
     partes.push(t);
   }
   const postal = String(cp ?? "").trim();
@@ -98,7 +106,7 @@ export function linkMapa(
   cp?: string | null,
   ubicacion?: string | null,
 ): string | null {
-  const coord = leerCoordenadas(ubicacion);
+  const coord = leerCoordenadas(ubicacion) ?? leerCoordenadas(calle);
   if (coord) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coord)}&travelmode=driving`;
   if (!limpiarCalle(calle)) return null;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(direccionCompleta(calle, ciudad, provincia, cp))}&travelmode=driving`;
@@ -112,7 +120,7 @@ export function linkVerEnMapa(
   cp?: string | null,
   ubicacion?: string | null,
 ): string | null {
-  const coord = leerCoordenadas(ubicacion);
+  const coord = leerCoordenadas(ubicacion) ?? leerCoordenadas(calle);
   if (coord) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coord)}`;
   if (!limpiarCalle(calle)) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccionCompleta(calle, ciudad, provincia, cp))}`;
@@ -125,4 +133,14 @@ export function linkRuta(direcciones: string[]): string | null {
   const destino = ds[ds.length - 1];
   const paradas = ds.slice(0, -1);
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}${paradas.length ? `&waypoints=${encodeURIComponent(paradas.join("|"))}` : ""}&travelmode=driving`;
+}
+
+/** ¿El reparto va a un punto exacto, o solo a lo que el cliente escribió? */
+export const ubicacionExacta = (calle?: string | null, ubicacion?: string | null): boolean => !!(leerCoordenadas(ubicacion) ?? leerCoordenadas(calle));
+
+/** Adentro de la provincia de Córdoba (a grandes rasgos): una ubicación de otro lado no sirve para el reparto. */
+export function enCordoba(coord: string | null): boolean {
+  if (!coord) return false;
+  const [lat, lng] = coord.split(",").map(Number);
+  return lat < -29.4 && lat > -35.1 && lng < -61.7 && lng > -65.8;
 }

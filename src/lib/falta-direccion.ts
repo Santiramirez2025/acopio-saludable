@@ -60,3 +60,26 @@ export function direccionParaCargar(texto: string, c: { pideProductos: boolean; 
 export function textoDireccionCargada(p: { nombre: string | null; numero: string }): string {
   return `¡Listo${p.nombre ? `, ${p.nombre}` : ""}! Ya tengo tu dirección 📍 Tu pedido ${p.numero} queda confirmado ✅`;
 }
+
+// 29/12 (Santiago: «1 de cada 5 está mal… sin llenarlo de ansiedad»): el pedido ya está hecho y con la calle escrita; el
+// botón de ubicación va UNA vez, como ayuda y no como requisito. Si no puede o no quiere, no se insiste.
+
+const CUERPO_PUNTO = "¿Estás ahora en el lugar de entrega? Tocá este botón y el cadete llega directo a tu puerta 📍\n\nSi no, contame qué hay cerca o cómo es el frente.";
+export const pedidoDePunto = (): Saliente => ({ tipo: "ubicacion", cuerpo: CUERPO_PUNTO });
+const PIDIO_PUNTO = /el cadete llega directo a tu puerta/;
+
+/** Lo que contesta al botón de ubicación con texto. null: es otra cosa (pregunta, cambio, producto) y sigue el camino normal. */
+export function respuestaAlPunto(texto: string, ultimoNuestro: string): { respuesta: string; referencia: string | null } | null {
+  if (!PIDIO_PUNTO.test(ultimoNuestro)) return null;
+  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (!t || t.length > 200 || /[?¿]/.test(texto)) return null;
+  if (/\b(quiero|quisiera|agreg\w*|sum(a|ar|ame|o)|cancel\w*|suspend\w*|cambi\w*|precio|cuanto|cuando|trio|kit|kilos?|kg|pag(o|ar|ue)|transfer\w*|alias|caro|persona|estafa)\b/.test(t)) return null;
+  // «ok», «no puedo», «no sé cómo»: con la dirección alcanza.
+  if (/^(ok|oka|okey|dale|bueno|listo|si|perfecto|genial|gracias|muchas gracias|ok gracias|dale gracias)[\s.!👍🙏]*$/u.test(t) || /\b(no (puedo|se|entiendo|me (sale|deja|anda))|ahora no|despues|mas tarde|no estoy|estoy trabajando)\b/.test(t))
+    return { respuesta: "Tranqui, con la dirección ya está 👍 El cadete te escribe antes de llegar.", referencia: null };
+  if (!/[a-z]{2,}/.test(t)) return null;
+  return { respuesta: "¡Anotado! El cadete te escribe antes de llegar 🙌", referencia: texto.trim().slice(0, 140) };
+}
+
+/** Llegó el punto y el pedido ya tenía la dirección. */
+export const textoPuntoGuardado = (nombre: string | null) => `¡Buenísimo${nombre ? `, ${nombre}` : ""}! Con eso el cadete llega directo 📍`;
