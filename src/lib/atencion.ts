@@ -36,6 +36,8 @@ import { NOTA_LISTA_ENVIADA, listaPorVarios, pideListaDePrecios, planListaDeGrup
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
 import { leerCoordenadas, ubicacionExacta } from "./mapa";
+import { preguntaCuandoLlega, respuestaCuandoLlega } from "./cuando-llega";
+import { grupoReparto, leerNotas } from "./tablero";
 import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDePunto, pedidoDeUbicacion, respuestaAlPunto, textoPuntoGuardado, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, reemplazarOrden, sumarAOrden } from "./pedidos";
@@ -445,6 +447,18 @@ async function cerrarVenta(
   await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(pidePunto ? [pedidoDePunto()] : []), ...(direccion ? [] : [pedidoDeUbicacion()])]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
+}
+
+/** El pedido abierto del cliente que pregunta por la hora: en qué día va y si hoy quedan entregas en Córdoba antes. */
+async function cuandoLlegaElPedido(orden: number, texto: string): Promise<string | null> {
+  const ahora = new Date();
+  const dia = (o: { notas: string | null }) => grupoReparto(leerNotas(o.notas).horario, ahora, o.notas ?? "");
+  const o = await prisma.order.findUnique({ where: { id: orden }, select: { estado: true, notas: true, ciudad: true, provincia: true, medioPago: true } });
+  if (!o || ["ENTREGADO", "CANCELADO"].includes(o.estado) || !["propia", "capital"].includes(zonaDeLugar(o.ciudad, o.provincia)?.tipo ?? "")) return null;
+  const esCordoba = zonaDeLugar(o.ciudad, o.provincia)?.tipo === "capital";
+  const otros = await prisma.order.findMany({ where: { id: { not: orden }, estado: { notIn: ["ENTREGADO", "CANCELADO"] }, medioPago: "AL_RECIBIR" }, select: { notas: true, ciudad: true, provincia: true }, take: 100 });
+  const quedan = otros.filter((x: { notas: string | null; ciudad: string; provincia: string }) => zonaDeLugar(x.ciudad, x.provincia)?.tipo === "capital" && dia(x) === "hoy").length;
+  return respuestaCuandoLlega({ texto, dia: dia(o), hora: new Date(ahora.getTime() - 3 * 3_600_000).getUTCHours(), esCordoba, quedanEnCordoba: quedan });
 }
 
 /** 28/12: dirección después de «¿Me pasás calle, número y barrio?» del bot sin IA → pedido del Trío al recibir. true si cerró. */
@@ -1141,6 +1155,13 @@ export async function atender(e: Entrada): Promise<void> {
       }
       const orden = Number(g?.match(/^orden:(\d+)$/)?.[1]);
       if (orden && !ubic) {
+        // 29/12: «¿a qué hora llega?» con el pedido ya tomado: el motivo real de la demora, y le avisa a Santiago.
+        const llega = preguntaCuandoLlega(texto) ? await cuandoLlegaElPedido(orden, texto).catch(() => null) : null;
+        if (llega) {
+          await responder(e.clave, llega);
+          await avisarSantiago(`${numeroPedido(orden)} pregunta a qué hora llegás`, `${e.nombre ?? e.clave}: «${texto.slice(0, 120)}». Ya le contesté que el cadete le escribe 5 minutos antes.\n${urlSitio()}/admin/pedidos/${orden}`, { mail: false }).catch(() => undefined);
+          return;
+        }
         const nuestro = [...(await historialDe(e.clave, 8).catch(() => []))].reverse().find((h) => h.de === "acopio")?.texto ?? "";
         const r = respuestaAlPunto(texto, nuestro);
         if (r) {
