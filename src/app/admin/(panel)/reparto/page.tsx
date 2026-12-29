@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { pesos } from "@/lib/precios";
 import { linkMapa, direccionCompleta, ubicacionExacta } from "@/lib/mapa";
 import { telefonoWa } from "@/lib/telefono";
+import { vaAlReparto } from "@/lib/reparto-zona";
 import { numeroPedido } from "@/lib/pedido-calculos";
 import { ordenarParadas } from "@/lib/reparto";
 import { avisarCincoMinutos, avisarRepartoAMano, cambiarEstadoPedido, mensajeReparto } from "@/lib/acciones";
@@ -48,7 +49,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
   const manana = DIAS[(new Date(Date.now() - 3 * 3600_000).getUTCDay() + 1) % 7];
   type Parada = { o: (typeof os)[number]; zona: string; direccion: string | null; notas: ReturnType<typeof leerNotas> };
   const paradas = ordenarParadas<Parada>(
-    os.map((o): Parada => ({
+    os.filter(vaAlReparto).map((o): Parada => ({
       o,
       zona: o.ciudad,
       direccion: o.calle,
