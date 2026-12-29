@@ -116,7 +116,7 @@ export function textoCiudadSinIA(c: {
   if (z.tipo === "correo") {
     return [
       // 28/12 (Santiago): también despachamos por Correo Argentino; el envío, siempre a cargo del cliente (Irene, Olta: «Vía Cargo no llega acá»).
-      `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} A ${z.provincia} te lo mandamos por Vía Cargo o Correo Argentino${trio ? `: el Trío sale ${c.pesos(trio)}` : ""}. Se paga por transferencia antes de despachar y el envío va a tu cargo.`,
+      `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} ${z.provincia === "Córdoba" ? "Al interior de Córdoba" : `A ${z.provincia}`} te lo mandamos por Vía Cargo o Correo Argentino${trio ? `: el Trío sale ${c.pesos(trio)}` : ""}. Se paga por transferencia antes de despachar y el envío va a tu cargo.`,
       `Si estás de vacaciones por Córdoba o Carlos Paz, te lo llevamos a donde te alojás y lo pagás cuando te llega. ¿Cómo preferís?`,
     ].join("\n");
   }

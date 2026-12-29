@@ -399,6 +399,8 @@ export const CIERRE_NO_POR_AHORA = "¡Dale, gracias por avisar! Cuando quieras n
 export function pidePreciosPorKilo(texto: string): boolean {
   const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
   if (!t || t.length > 120) return false;
+  // 29/12 (Elsa, Stella): «Quiero el Trío de 3 kilos, ¿cuál es el precio final?» pregunta por el Trío, no por la lista por kilo.
+  if (nombraElTrio(texto) && !/\blista\b|\b(por|x|el|al) ?(kilo|kg)\b/.test(t)) return false;
   if (!/\bprecios?\b|\bcuanto (sale|esta|cuesta|vale)n?\b|\blista\b/.test(t)) return false;
   // «me mandás lista y precio», «pasame la lista de precios» (Celia 29/11: le contestaron solo el mix y se trabó la charla).
   if (/\blista\b/.test(t) && /\bprecios?\b/.test(t)) return true;
