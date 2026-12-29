@@ -56,5 +56,7 @@ export function textoPrecioProductoSinIA(o: {
   const hallados = productosQueCoinciden(palabras, o.productos).slice(0, 3);
   if (!hallados.length) return null;
   const renglon = (p: ProductoLista) => `• ${p.producto}${p.presentacion && !norm(p.producto).includes(norm(p.presentacion)) ? ` ${p.presentacion}` : ""}: ${o.pesos(p.precio)}`;
-  return `Sí, tenemos:\n${hallados.map(renglon).join("\n")}\n¿Te lo sumo al pedido?`;
+  // 29/12: sin ciudad dicha, «¿te lo sumo?» no llevaba a ningún lado («Córdoba capital» recibía la espera).
+  const cotizado = o.historial.slice(-8).some((h) => h.de === "acopio" && /de envío|Vía Cargo o Correo/.test(h.texto) && !/Tocá tu zona/.test(h.texto));
+  return `Sí, tenemos:\n${hallados.map(renglon).join("\n")}\n${cotizado ? "¿Te lo sumo al pedido?" : "¿De qué ciudad sos, así te digo el envío?"}`;
 }

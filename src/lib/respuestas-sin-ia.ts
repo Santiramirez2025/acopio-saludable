@@ -1,0 +1,119 @@
+// 29/12 (Santiago: bot gratis que convierta más). Prueba de punta a punta con el simulador: el primer mensaje y la zona
+// andaban, pero lo que se pregunta justo antes de comprar («¿cómo pago?», «¿cuándo llega?», «es caro», «quiero 2»)
+// recibía «En un rato te escribimos». Respuestas fijas y cortas, que terminan en el paso siguiente de la venta.
+// Solo cosas ciertas y vigentes: pago al recibir en Córdoba y Carlos Paz, pago antes afuera, reparto lunes a sábado.
+
+import { PRECIO_CHAT } from "./precio-chat";
+import type { Boton } from "./whatsapp-interactivo";
+
+type Turno = { de: string; texto: string };
+
+const limpio = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!¡¿?()"]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Lo que dice el bot al cotizar con reparto propio. Con cantidad si son más de uno. Lo lee direccion-sin-ia.ts. */
+export const COTIZO = /Son (?:(\d+) Tríos: )?\$ ?[\d.]+ \+ \$ ?([\d.]+) de envío = \$ ?[\d.]+, y lo pagás cuando te llega\. ¿Me pasás calle, número y barrio\?/;
+/** Cierre de estas respuestas cuando ya se cotizó: vuelve a pedir la dirección, y la dirección crea el pedido. */
+export const SIGUE_DIRECCION = "Para dejártelo agendado, ¿me pasás calle, número y barrio?";
+
+const AFUERA = /te lo mandamos por Vía Cargo o Correo Argentino/;
+
+export type Etapa = { tipo: "local"; costo: number; cantidad: number } | { tipo: "afuera"; lugar: string } | { tipo: "sin-ciudad" };
+
+export function etapaDeVenta(historial: Turno[]): Etapa {
+  for (let i = historial.length - 1; i >= Math.max(0, historial.length - 12); i--) {
+    const h = historial[i];
+    if (h.de !== "acopio") continue;
+    const m = h.texto.match(COTIZO);
+    if (m) return { tipo: "local", costo: Number(m[2].replace(/\./g, "")), cantidad: Number(m[1] ?? 1) };
+    if (AFUERA.test(h.texto)) {
+      const dijo = [...historial.slice(0, i)].reverse().find((x) => x.de === "yo")?.texto ?? "";
+      return { tipo: "afuera", lugar: dijo.replace(/[~|\n]/g, " ").trim().slice(0, 60) || "A confirmar" };
+    }
+  }
+  return { tipo: "sin-ciudad" };
+}
+
+export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boolean };
+
+export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n: number) => string }): RespuestaSinIA | null {
+  const t = limpio(c.texto);
+  if (!t || t.length > 130) return null;
+  // «Mandame también el kilo de avena… ¿cuándo llega?»: es un pedido, no una pregunta suelta.
+  if (/\b(tambien|sumame|agregame|sumale|agregale)\b/.test(t)) return null;
+
+  // Valen en cualquier momento.
+  if (/\b(numero|nro|codigo) de (guia|seguimiento)\b|\bseguimiento del (envio|pedido)\b/.test(t)) return { texto: "Ya lo busco y te lo paso por acá.", persona: true };
+  if (/\b(hablar|atienda|atender|comunicar\w*) (con )?(una persona|alguien|un humano|un asesor|una asesora|un vendedor)\b|\bsos un (robot|bot)\b/.test(t)) return { texto: "Dale, te escribe una persona del equipo por acá.", persona: true };
+
+  const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
+  // El resto, solo si ya le ofrecimos el Trío: al primer mensaje le contesta la oferta con foto y botones.
+  if (!nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) return null;
+  // Si lo último fue una lista por kilo, se habla de otra cosa.
+  if (/precios por kilo|^Sí, tenemos:/i.test(nuestros[nuestros.length - 1]?.texto ?? "")) return null;
+
+  const e = etapaDeVenta(c.historial);
+  const precio = PRECIO_CHAT["trio-de-frutos-secos"] ?? 0;
+  if (!precio) return null;
+  const sigue = e.tipo === "local" ? SIGUE_DIRECCION : e.tipo === "afuera" ? "¿Te lo preparo?" : "¿De qué ciudad sos?";
+  const datos: Boton[] | undefined =
+    e.tipo === "afuera" ? [{ id: `transf|/carrito?p=c-trio-de-frutos-secos*1~~${e.lugar}`, titulo: "Quiero, pasame datos" }] : undefined;
+  const r = (texto: string): RespuestaSinIA => ({ texto: `${texto} ${sigue}`, ...(datos ? { botones: datos } : {}) });
+
+  // «Muy caro, gracias»: se despidió. No se le insiste.
+  if (/\bgracias\w*$/.test(t) && /\bcar[oa]\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
+
+  // Salud primero: nunca se vende por encima de una alergia.
+  if (/\balergi\w*|\bcaen? mal\b|\bceliac\w*|\bsin tacc\b|\bgluten\b/.test(t)) {
+    return /celiac|tacc|gluten/.test(t)
+      ? { texto: "El Trío no tiene certificación sin TACC, así que si es para una persona celíaca no te lo recomendamos." }
+      : { texto: "Ojo: el mix del Trío lleva maní y castañas de cajú, y no podemos asegurar que los dátiles y las pasas estén libres de trazas. Si hay alergia, no te lo recomendamos." };
+  }
+  if (/\b(lleva|tiene|trae|viene con) mani\b/.test(t)) return r("Sí, el mix lleva maní, además de castañas de cajú y girasol. Los dátiles y las pasas vienen aparte, cada uno en su bolsa.");
+
+  const cant = t.match(/^(?:hola )?(?:quiero|quisiera|dame|mandame|serian|son|me llevo|llevo)? ?(2|3|4|5|dos|tres|cuatro|cinco) (?:trios?|combos?|promos?)\b/);
+  if (cant) {
+    const n = ({ dos: 2, tres: 3, cuatro: 4, cinco: 5 } as Record<string, number>)[cant[1]] ?? Number(cant[1]);
+    if (e.tipo === "local") return { texto: `¡Genial! Son ${n} Tríos: ${c.pesos(precio * n)} + ${c.pesos(e.costo)} de envío = ${c.pesos(precio * n + e.costo)}, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?` };
+    if (e.tipo === "afuera") {
+      return { texto: `¡Genial! ${n} Tríos son ${c.pesos(precio * n)} por transferencia, y el envío va a tu cargo. ¿Te los preparo?`, botones: [{ id: `transf|/carrito?p=c-trio-de-frutos-secos*${n}~~${e.lugar}`, titulo: "Quiero, pasame datos" }] };
+    }
+    return { texto: `¡Genial! ${n} Tríos son ${c.pesos(precio * n)}. ¿De qué ciudad sos, así te digo el envío?` };
+  }
+
+  if (/\b(estafa\w*|confiable|confianza|desconfi\w*|seguro que (llega|mandan)|es verdad|es real)\b|\bme da miedo\b/.test(t)) {
+    if (e.tipo === "local") return r("Te entiendo. No pagás nada por adelantado: te lo llevamos a tu casa, lo ves y recién ahí pagás.");
+    if (e.tipo === "afuera") return r("Te entiendo. Somos una dietética online de Córdoba. Cuando despachamos te pasamos el número de guía, así lo seguís vos.");
+    return r("Te entiendo. En Córdoba y Carlos Paz no pagás nada por adelantado: te lo llevamos, lo ves y recién ahí pagás.");
+  }
+  if (/\bno (quiero|voy a|puedo|me gusta) (pagar|transferir|depositar)\b.*\b(antes|adelantado|anticipad\w*)?|\bcontra ?(re)?(embolso|entrega)\b/.test(t) && e.tipo === "afuera") {
+    return { texto: "Te entiendo. Fuera de Córdoba solo podemos despachar con el pago antes. Si algún día venís para Córdoba o Carlos Paz, te lo llevamos donde estés y lo pagás al recibir." };
+  }
+  if (/\b(como|donde|cuando) (se |lo |te )?(pago|paga|pagar|abono|abona)\b|\b(pagar|pago|abonar|aceptan|acepta|tienen|reciben) (con |por |en )?(transferencia|efectivo|tarjeta|debito|credito|mercado ?pago|cuotas)\b|\b(medios?|formas?) de pago\b|\b(pago|abono|pagaria|abonaria|pagar)\b.*\b(cuando|al) (me )?(llega|llegue|recib\w*|entreg\w*)\b/.test(t)) {
+    const tarjeta = /tarjeta|debito|credito|cuotas/.test(t) ? "Con tarjeta no trabajamos en la entrega. " : "";
+    if (e.tipo === "afuera") return r("Se paga por transferencia antes de despachar, y el envío va a tu cargo.");
+    if (e.tipo === "local") return r(`${tarjeta}Lo pagás cuando te llega, en efectivo o por transferencia.`);
+    return r(`${tarjeta}En Córdoba y Carlos Paz lo pagás cuando te llega, en efectivo o por transferencia. Al resto del país, por transferencia antes de despachar.`);
+  }
+  if (/\benvio\b.*\bcaro\b|\bcaro\b.*\benvio\b|\bmucho (el |de )?envio\b/.test(t)) {
+    if (e.tipo === "local") return r(`El envío es uno solo por todo el pedido, hasta tu puerta: si sumás otro Trío, seguís pagando los mismos ${c.pesos(e.costo)}.`);
+    if (e.tipo === "afuera") return r("El envío lo cobra el transporte. Si llevás más kilos en el mismo paquete, te rinde más.");
+  }
+  if (/\b(es|esta|son|muy|re|medio|mas) (muy |re |medio |un poco )?(caro|cara)\b|^caro$|\bmucha plata\b/.test(t)) {
+    return r(`Son 3 kilos: te queda a menos de ${c.pesos(Math.ceil(precio / 3 / 1000) * 1000)} el kilo, y tenés frutos secos para varias semanas.`);
+  }
+  if (/\b(cuando|cuanto (tarda|demora)|en cuanto(s)? dias?|que dia|que horario|en que horario|a que hora|que hora)\b/.test(t) && /\b(llega|llegaria|tarda|demora|entregan?|entregarian|pasan?|traen?|mandan?|envian?|reparten|horario|hora|dias?)\b/.test(t)) {
+    if (e.tipo === "afuera") return r("Lo despachamos apenas se acredita la transferencia y te pasamos el número de guía. Los días de viaje dependen del transporte.");
+    if (e.tipo === "local") return r("Repartimos de lunes a sábado desde el mediodía. Si nos pasás la dirección antes de las 11, intentamos llevártelo hoy; si no, el próximo día de reparto. El cadete te avisa cuando va llegando.");
+    return r("En Córdoba y Carlos Paz repartimos de lunes a sábado desde el mediodía. Al resto del país despachamos apenas se acredita la transferencia.");
+  }
+  if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
+    return r("El Trío viene armado y no le podemos cambiar los productos, por eso sale este precio. Si querés sumar otro producto aparte, decime cuál y te paso el precio.");
+  }
+  if (/\b(hasta cuando|cuanto tiempo|cuando (termina|vence))\b/.test(t)) return r(`La oferta no tiene fecha de cierre: hoy el Trío está ${c.pesos(precio)}.`);
+  if (/\b(estamos|estoy|queda|es|son|muy) (muy |re )?lejos\b|^(no gracias|gracias igual|gracias igualmente|olvidalo)\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
+  if (/\b(pasame|mandame|me pasas|pasas) (el |los |un |tu )?(alias|cbu|cvu|datos)\b/.test(t) || (/^(si|dale|quiero|lo quiero|dale lo quiero|si quiero|si dale|preparalo|si preparalo|lo compro)( gracias| por favor)?$/.test(t) && e.tipo === "afuera")) {
+    if (e.tipo === "afuera") return { texto: `¡Genial! Son ${c.pesos(precio)} por transferencia, y el envío va a tu cargo. Tocá el botón y te paso los datos 👇`, botones: datos };
+    if (e.tipo === "local") return r("No hace falta que transfieras ahora: lo pagás cuando te llega, y el cadete te pasa el alias ahí.");
+  }
+  return null;
+}

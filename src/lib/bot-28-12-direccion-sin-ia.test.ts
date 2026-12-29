@@ -16,7 +16,7 @@ const charla = (ciudad: string) => {
 
 test("28/12: ciudad → dirección → pedido, con el mensaje que de verdad manda el bot sin IA", () => {
   const c = cierreTrioPorDireccion("Paysandú 1056 barrio Residencial América", charla("Cba capital"), envioPropia);
-  assert.deepEqual(c, { direccion: "Paysandú 1056 barrio Residencial América", costo: 5000, lugar: "Córdoba Capital" });
+  assert.deepEqual(c, { direccion: "Paysandú 1056 barrio Residencial América", costo: 5000, lugar: "Córdoba Capital", cantidad: 1 });
   const vcp = cierreTrioPorDireccion("Alem 1012", charla("Carlos Paz"), envioPropia);
   assert.equal(vcp?.lugar, "Carlos Paz");
   assert.equal(vcp?.costo, 5000);
@@ -45,5 +45,5 @@ test("28/12: atencion.ts cierra la venta por dirección antes de pensar, y no co
   assert.match(s, /await atenderDireccionTrioSinIA\(e, texto\)\)\) return;/);
   const f = s.slice(s.indexOf("async function atenderDireccionTrioSinIA"));
   assert.match(f.slice(0, 1500), /startsWith\("orden:"\)\) return false/);
-  assert.match(f.slice(0, 1500), /cerrarVenta\(e\.clave, e\.nombre, "AL_RECIBIR", CAMINO_TRIO/);
+  assert.match(f.slice(0, 1500), /cerrarVenta\(e\.clave, e\.nombre, "AL_RECIBIR", caminoTrio\(c.cantidad\)/);
 });
