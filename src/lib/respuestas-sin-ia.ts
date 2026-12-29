@@ -113,7 +113,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
     return r("El Trío viene armado y no le podemos cambiar los productos, por eso sale este precio. Si querés sumar otro producto aparte, decime cuál y te paso el precio.");
   }
-  if (/\b(solo|nada mas|unicamente)\b.*\b(tenes|tienen|tienes|venden|esos?|eso)\b/.test(t)) return { texto: "Tenemos mucho más: semillas, cereales, granolas, harinas y legumbres. Decime qué estás buscando y te paso el precio." };
+  if (/\b(solo|nada mas|unicamente)\b.*\b(tenes|tienen|tienes|venden)\b|^(y )?(solo|nada mas) (esos?|eso)$/.test(t)) return { texto: "Tenemos mucho más: semillas, cereales, granolas, harinas y legumbres. Decime qué estás buscando y te paso el precio." };
   if (/\b(hasta cuando|cuanto tiempo|cuando (termina|vence))\b/.test(t)) return r(`La oferta no tiene fecha de cierre: hoy el Trío está ${c.pesos(precio)}.`);
   if (/\b(estamos|estoy|queda|es|son|muy) (muy |re )?lejos\b|^(no gracias|gracias igual|gracias igualmente|olvidalo)\b|\b(igual gracias|mas cerca)\b|^no me conviene\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
   if (/\b(pasame|mandame|me pasas|pasas) (el |los |un |tu )?(alias|cbu|cvu|datos)\b/.test(t) || (/^(si|dale|quiero|lo quiero|dale lo quiero|si quiero|si dale|preparalo|si preparalo|lo compro)( gracias| por favor)?$/.test(t) && e.tipo === "afuera")) {
