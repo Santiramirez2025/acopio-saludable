@@ -141,3 +141,8 @@ test("29/12 (Gra): «soy de capital» se pregunta cuál, y las dos respuestas si
   assert.match(f("Capital Federal", h)!, /A Buenos Aires te lo mandamos/);
   assert.match(f("Córdoba Capital", h)!, /calle, número y barrio/);
 });
+
+test("29/12 (Isabel): «mi marido solo come eso» no pregunta qué más hay", () => {
+  assert.equal(r("Mi marido no come pan y solo come eso"), null);
+  for (const t of ["¿O sólo tenés esos?", "Solo eso?"]) assert.match(r(t)!.texto, /Tenemos mucho más/, t);
+});
