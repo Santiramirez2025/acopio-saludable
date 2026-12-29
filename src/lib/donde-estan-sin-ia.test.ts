@@ -35,10 +35,10 @@ test("acepta el combo que le acabamos de ofrecer con link", () => {
   assert.equal(aceptaComboOfrecido("El de 22.000", []), false);
 });
 
-test("el pedido de dirección no promete pago al recibir ni nombra a Santiago", () => {
+test("28/12: quien dice «lo quiero» sin ciudad recibe la pregunta de la ciudad, no un pedido de dirección; no nombra a Santiago", () => {
   const t = textoPideDireccionSinIA("Mary");
-  assert.match(t, /^¡Genial Mary! ¿Me pasás calle, número y barrio\?/);
-  assert.doesNotMatch(t, /perfecto|al recibir|antes de pagar|Santiago/i);
+  assert.match(t, /^¡Genial Mary! ¿De qué ciudad sos\?/);
+  assert.doesNotMatch(t, /perfecto|calle, número|antes de pagar|Santiago/i);
 });
 
 test("15/11 (Norma, AS-90): pedir NUESTRA dirección no es dar la suya", async () => {

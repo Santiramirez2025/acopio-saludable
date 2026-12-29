@@ -41,3 +41,20 @@ test("28/12: otra provincia recibe Vía Cargo con pago antes y la opción de vac
 test("28/12: sin pregunta de ciudad antes, no se mete", () => {
   assert.equal(textoCiudadSinIA({ texto: "Cba capital", historial: [{ de: "acopio", texto: "¡Gracias!" }], nombre: null, envioPropia, pesos }), null);
 });
+
+test("28/12: el primer mensaje sin link, y sus tres botones siguen solos (Córdoba, Carlos Paz, otra ciudad)", async () => {
+  const { textoComboSinIA, BOTONES_ZONA_SIN_IA } = await import("./whatsapp-interactivo");
+  const trio = { slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos", precio: 29900, items: [] };
+  const primero = textoComboSinIA({ combo: trio, conTransferencia: null, nombre: "Alfredo", sinCargoDesde: 0, envioZona: 5000, sitio: "https://x", pesos })!;
+  assert.doesNotMatch(primero, /https?:|carrito/);
+  assert.match(primero, /En Córdoba y Carlos Paz te lo llevamos nosotros \(envío \$5\.000\) y lo pagás cuando te llega\./);
+  const h = [{ de: "acopio", texto: `${primero}\n[Botones: Córdoba Capital · Carlos Paz y zona · Otra ciudad]` }];
+  const toca = (id: string) => textoCiudadSinIA({ texto: id.replace(/^op\|/, ""), historial: h, nombre: null, envioPropia, pesos });
+  assert.deepEqual(BOTONES_ZONA_SIN_IA.map((b) => b.titulo), ["Córdoba Capital", "Carlos Paz y zona", "Otra ciudad"]);
+  assert.match(toca(BOTONES_ZONA_SIN_IA[0].id)!, /Son \$29\.900 \+ \$5\.000 de envío = \$34\.900, y lo pagás cuando te llega\. ¿Me pasás calle, número y barrio\?/);
+  assert.match(toca(BOTONES_ZONA_SIN_IA[1].id)!, /¿Me pasás calle, número y barrio\?/);
+  assert.match(toca(BOTONES_ZONA_SIN_IA[2].id)!, /Vía Cargo o Correo Argentino.*\n¿De qué ciudad y provincia sos\?/);
+  // Después de «Otra ciudad», la provincia que diga sigue el camino de pago antes.
+  const h2 = [...h, { de: "yo", texto: "Otra ciudad" }, { de: "acopio", texto: toca(BOTONES_ZONA_SIN_IA[2].id)! }];
+  assert.match(textoCiudadSinIA({ texto: "Olta, La Rioja", historial: h2, nombre: null, envioPropia, pesos })!, /A La Rioja te lo mandamos/);
+});
