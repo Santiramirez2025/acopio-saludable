@@ -228,3 +228,8 @@ test("29/12 (Edelmira, Berta): «De done es», «Ok» y la espera cuando ya tien
   assert.doesNotMatch(esperaSinIA([trio], "En un rato"), /precios|http|En un rato/);
   assert.equal(esperaSinIA([], "En un rato"), "En un rato");
 });
+
+test("29/12 (Eduardo): «Lo pago contra entrega» después de «Otra ciudad»", () => {
+  const h = [trio, { de: "yo", texto: "Otra ciudad" }, { de: "acopio", texto: textoCiudadSinIA({ texto: "Otra ciudad", historial: [trio], nombre: null, envioPropia, pesos })! }];
+  assert.match(r("Lo pago contra entrega", h)?.texto ?? "", /Contra entrega solo podemos en Córdoba/);
+});

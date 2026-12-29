@@ -1480,7 +1480,7 @@ export async function atender(e: Entrada): Promise<void> {
     if (ultimo && ultimo !== e.idMensaje) return;
     // 28/12: la espera ya mandada frena otra espera, no una respuesta concreta (precio, ciudad): Fany preguntó el kilo de nuez
     // después de la espera y no le contestó nadie.
-    const esEspera = /en un rato te escrib/i.test(p.respuesta.texto ?? "");
+    const esEspera = ES_ESPERA_SIN_IA.test(p.respuesta.texto ?? "");
     const [vistos] = await prisma.$queryRaw<{ persona: number; espera: number }[]>`
       SELECT count(*) FILTER (WHERE "de" = 'persona')::int AS persona,
              count(*) FILTER (WHERE "de" = 'bot' AND ("texto" ILIKE '%en un rato te escrib%' OR "texto" ILIKE '%ya te contesto por ac%'))::int AS espera
