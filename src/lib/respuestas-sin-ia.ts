@@ -143,7 +143,7 @@ export function graciasSuelto(texto: string): boolean {
 export const RESPUESTA_SALUDO = "¡Hola! Contame qué estás buscando y te paso el precio. Tenemos frutos secos, dátiles, pasas, semillas, granola y combos armados.";
 /** 29/12 (Noe): «¡Hola! buenas tardes», sin anuncio ni nada antes, recibía «En un rato te escribimos». Va al final: quien llega por un anuncio recibe su oferta. */
 export function saludoSuelto(texto: string): boolean {
-  return /^((hola|holis|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|como estas|como andan)\s*)+$/.test(limpio(texto));
+  return /^((hola|holis|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|como estas|como andan)\s*)+(quiero|quisiera|una consulta|consulta)?$/.test(limpio(texto));
 }
 
 /** 29/12 (Armando): volvió a mandar «Quiero el Trío» y después «Quiero hacer un pedido», y quedó esperando. Ya vio la oferta: falta la ciudad. */

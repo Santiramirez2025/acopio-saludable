@@ -14,9 +14,13 @@ const VACIAS = new Set(
 // De esto se ocupan otras reglas (combo, envío, pago, ubicación): acá no se contesta.
 const AJENO = /\b(trio|kit|combo|despensa|envio|envios|enviar|mandan|llega|llegaria|demora|tarda|pago|pagar|transferencia|efectivo|tarjeta|alias|direccion|donde|ubicad|sucursal|local|horario|pedido|comprobante|factura|mayorista|por mayor|lista)\b/;
 
+/** 29/12 (Dioni: «Precio de dactiles?»): cómo escribe la gente los productos que más piden. */
+const comoSeEscribe = (t: string) =>
+  t.replace(/\bda(c|p|t)?til(es|ez)?\b|\bdatile\b/g, "datiles").replace(/\b(nuese[sz]|nuezes|nueses|nuece|nueses)\b/g, "nueces").replace(/\b(almendra[sz]|armendras|almendas)\b/g, "almendras").replace(/\b(castaña[sz]|castania[sz]?)\b/g, "castañas").replace(/\b(paza[sz]|pasaz)\b/g, "pasas");
+
 /** Las palabras del producto por el que preguntan, o null si el mensaje no es una pregunta de precio o de «¿tienen?». */
 export function productoPreguntado(texto: string, historial: { de: string; texto: string }[] = []): string[] | null {
-  const t = norm(texto).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
+  const t = comoSeEscribe(norm(texto)).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 90 || AJENO.test(t)) return null;
   const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay|quiero|quisiera|queria|busco|necesito|preguntar|interesan?|gustaria|comprar)\b/.test(t);
   // 29/12 (Rosa): «Nueces ?» es la pregunta entera.

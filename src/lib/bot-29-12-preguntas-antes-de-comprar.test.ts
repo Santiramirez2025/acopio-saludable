@@ -168,3 +168,12 @@ test("29/12 (Rosa): «Nueces ?» pregunta el precio", () => {
   assert.match(textoPrecioProductoSinIA({ texto: "Nueces ?", historial: [trio], productos, pesos })!, /24\.500/);
   for (const t of ["Rosario?", "Hoy?", "Nico?"]) assert.equal(textoPrecioProductoSinIA({ texto: t, historial: [trio], productos, pesos }), null, t);
 });
+
+test("29/12 (Dioni y Ruta 26): «dactiles», «Hola, quiero» y «se paga al momento, por la estafa»", () => {
+  assert.deepEqual(productoPreguntado("Precio de dactiles?"), ["datil"]);
+  assert.deepEqual(productoPreguntado("Cuanto las nueses"), ["nuez"]);
+  assert.ok(saludoSuelto("¡Hola! Quiero"));
+  assert.ok(!saludoSuelto("Quiero"));
+  assert.ok(!esReclamoParaPersona("Yo no paga ante.sepaga al momento.por la estafa"));
+  assert.ok(esReclamoParaPersona("Esto es una estafa, pagué y no llegó"));
+});
