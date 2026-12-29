@@ -397,12 +397,13 @@ export const CIERRE_NO_POR_AHORA = "¡Dale, gracias por avisar! Cuando quieras n
  * Sin IA (29/10) esa charla esperaba a una persona entre 6 y 33 minutos; la lista sale de la tienda.
  */
 export function pidePreciosPorKilo(texto: string): boolean {
-  const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  const t = texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\b(list|lisat|litsa|litas|lsita)\b/g, "lista").replace(/\s+/g, " ").trim();
   if (!t || t.length > 120) return false;
   // 29/12 (Elsa, Stella): «Quiero el Trío de 3 kilos, ¿cuál es el precio final?» pregunta por el Trío, no por la lista por kilo.
   if (nombraElTrio(texto) && !/\blista\b|\b(por|x|el|al) ?(kilo|kg)\b/.test(t)) return false;
   if (!/\bprecios?\b|\bcuanto (sale|esta|cuesta|vale)n?\b|\blista\b/.test(t)) return false;
   // «me mandás lista y precio», «pasame la lista de precios» (Celia 29/11: le contestaron solo el mix y se trabó la charla).
+  // 29/12 (io): «Quiero list de precios» recibía la oferta del Trío.
   if (/\blista\b/.test(t) && /\bprecios?\b/.test(t)) return true;
   if (/\b(mandame|mandas|me mandas|pasame|pasas|me pasas|me pasan|enviame|me envias)\b[^?]{0,25}\b(precios|lista)\b/.test(t)) return true;
   return /\b(por|x|el|al) ?(kilo|kg)\b|\bkilos?\b|\bfrutos secos\b/.test(t);

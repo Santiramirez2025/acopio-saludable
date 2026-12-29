@@ -1,4 +1,4 @@
-import { preguntaDondeEstan } from "./whatsapp-interactivo";
+import { preguntaDondeEstan, pidePreciosPorKilo } from "./whatsapp-interactivo";
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -207,4 +207,9 @@ test("29/12 (Armando y Arminda): el flete antes de decir la zona, y la despedida
 test("29/12 (Walter): el norte cordobés va por correo", () => {
   for (const t of ["Soy del norte cordobés llegan .. estoy en Simbolar pasando las peñas", "Ahí te pase soy del norte cordobés"]) assert.match(textoCiudadSinIA({ texto: t, historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /interior de Córdoba.*Correo Argentino/, t);
   assert.doesNotMatch(textoCiudadSinIA({ texto: "Córdoba, zona norte", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /interior de Córdoba/);
+});
+
+test("29/12 (io): «list de precios» es la lista", () => {
+  assert.ok(pidePreciosPorKilo("¡Hola! Quiero list de precios"));
+  assert.ok(!pidePreciosPorKilo("estoy listo"));
 });
