@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { preguntaCuandoLlega, respuestaCuandoLlega } from "./cuando-llega";
 
 test("reconoce la pregunta por la hora y no confunde pedidos", () => {
-  for (const t of ["Me podes decir a q hora llega", "A qué hora vienen?", "cuando llega mi pedido", "Falta mucho?", "Los estoy esperando", "Todavía no llegó", "vienen hoy?"]) assert.ok(preguntaCuandoLlega(t), t);
+  for (const t of ["Me podes decir a q hora llega", "A qué hora vienen?", "cuando llega mi pedido", "Falta mucho?", "Los estoy esperando", "Todavía no llegó", "vienen hoy?", "Lo traen hoy??", "Me lo entregan hoy?"]) assert.ok(preguntaCuandoLlega(t), t);
   for (const t of ["Ok", "Gracias los espero", "Quiero otro Trío, cuando llega?", "Cancelalo", "Cuánto sale?", "De 14hs a 18hs"]) assert.ok(!preguntaCuandoLlega(t), t);
 });
 

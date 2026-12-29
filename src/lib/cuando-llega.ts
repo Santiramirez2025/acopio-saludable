@@ -11,7 +11,7 @@ export function preguntaCuandoLlega(texto: string): boolean {
   if (/\b(quiero|agreg\w*|sumame|cancel\w*|suspend\w*|precio|cuanto sale|cuesta)\b/.test(t)) return false;
   return (
     /\b((a )?(que|q) hora|cuando|en cuanto|(que|q) horario)\b.*\b(lleg\w*|vien\w*|ven(is|dran)|pasa\w*|tra(en|es|igo)|entreg\w*|mandan|est(an|aran)|seria)\b/.test(t) ||
-    /\b(falta(n)? mucho|ya (vienen|salieron|salio|estan (viniendo|en camino|llegando))|van a venir|vienen hoy|siguen viniendo|sigo esperando|(los|te|lo) (estoy|sigo) esperando|todavia no (llego|vino|vinieron|paso|pasaron|llegaron)|no (llego|vino|vinieron|llegaron) (nadie|nada|todavia|el pedido))\b/.test(t)
+    /\b((me )?l[oa]s? (traen|entregan|mandan|llevan) hoy|hoy (me )?l[oa] (traen|entregan)|llega hoy|falta(n)? mucho|ya (vienen|salieron|salio|estan (viniendo|en camino|llegando))|van a venir|vienen hoy|siguen viniendo|sigo esperando|(los|te|lo) (estoy|sigo) esperando|todavia no (llego|vino|vinieron|paso|pasaron|llegaron)|no (llego|vino|vinieron|llegaron) (nadie|nada|todavia|el pedido))\b/.test(t)
   );
 }
 
