@@ -1173,7 +1173,9 @@ function sinTildes(texto: string): string {
 }
 
 export function preguntaDondeEstan(texto: string): boolean {
-  const t = sinTildes(texto);
+  // 29/12 (Edelmira): «De done es».
+  const t = sinTildes(texto).replace(/\b(done|dnde|dinde|dond|sonde)\b/g, "donde");
+  if (/^(hola )?(y )?(de|a) ?donde (es|sos|son)[?¿ ]*$/.test(t.trim())) return true;
   return (
     /\bdonde (estan|esta el (negocio|local)|quedan?|los encuentro|se encuentran|es el (negocio|local))\b/.test(t) ||
     /\b(tu|su) direccion\b|\bdame (la|tu) direccion\b|\bdireccion del (local|negocio)\b/.test(t) ||

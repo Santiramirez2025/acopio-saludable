@@ -1,3 +1,4 @@
+import { asentimientoSuelto, esperaSinIA } from "./respuestas-sin-ia";
 import { abreSuper } from "./super-chat";
 import { preguntaDondeEstan, pidePreciosPorKilo } from "./whatsapp-interactivo";
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
@@ -218,4 +219,12 @@ test("29/12 (io): «list de precios» es la lista", () => {
 test("29/12 (Cris): pedir el catálogo abre las góndolas", () => {
   assert.ok(abreSuper("Buenas tardes, tienen algun catálogo disponible?"));
   assert.ok(!abreSuper("Tienen catálogo mayorista?"));
+});
+
+test("29/12 (Edelmira, Berta): «De done es», «Ok» y la espera cuando ya tiene el precio", () => {
+  assert.ok(preguntaDondeEstan("De done es"));
+  assert.ok(asentimientoSuelto("Ok"));
+  assert.ok(!asentimientoSuelto("Ok, cuánto sale?"));
+  assert.doesNotMatch(esperaSinIA([trio], "En un rato"), /precios|http|En un rato/);
+  assert.equal(esperaSinIA([], "En un rato"), "En un rato");
 });

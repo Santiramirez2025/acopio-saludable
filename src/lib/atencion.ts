@@ -88,7 +88,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
+import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -1483,7 +1483,7 @@ export async function atender(e: Entrada): Promise<void> {
     const esEspera = /en un rato te escrib/i.test(p.respuesta.texto ?? "");
     const [vistos] = await prisma.$queryRaw<{ persona: number; espera: number }[]>`
       SELECT count(*) FILTER (WHERE "de" = 'persona')::int AS persona,
-             count(*) FILTER (WHERE "de" = 'bot' AND "texto" ILIKE '%en un rato te escrib%')::int AS espera
+             count(*) FILTER (WHERE "de" = 'bot' AND ("texto" ILIKE '%en un rato te escrib%' OR "texto" ILIKE '%ya te contesto por ac%'))::int AS espera
       FROM "WhatsappMensaje"
       WHERE "telefono" = ${e.clave} AND "fecha" > now() - interval '24 hours'`.catch(() => [{ persona: 1, espera: 1 }]);
     const atendida = { n: (vistos?.persona ?? 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
@@ -1977,12 +1977,12 @@ export async function pensar(c: {
     if (!c.negocio && saludoSuelto(c.texto) && !c.historial.some((h) => h.de === "acopio")) {
       return { salientes: [{ tipo: "texto" as const, texto: RESPUESTA_SALUDO }], respuesta: { texto: RESPUESTA_SALUDO }, derivar: true, conIA: false, sinIA: true };
     }
-    const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && /en un rato te escrib/i.test(h.texto));
+    const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && ES_ESPERA_SIN_IA.test(h.texto));
     const texto = c.negocio
       ? `¡Gracias! Te dejo la lista por mayor con fotos y precios: ${urlSitio()}/mayorista\nEn un rato te escribimos para armarte el pedido.`
-      : `¡Gracias por escribirnos! En un rato te escribimos por acá con los precios. Mientras, podés ver todo en ${urlSitio()}`;
+      : esperaSinIA(c.historial, `¡Gracias por escribirnos! En un rato te escribimos por acá con los precios. Mientras, podés ver todo en ${urlSitio()}`);
     return {
-      salientes: yaEspera ? [] : [{ tipo: "texto" as const, texto }],
+      salientes: yaEspera || (!c.negocio && asentimientoSuelto(c.texto)) ? [] : [{ tipo: "texto" as const, texto }],
       respuesta: { texto: yaEspera ? "" : texto },
       derivar: true,
       conIA: false,
