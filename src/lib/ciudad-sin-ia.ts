@@ -34,7 +34,7 @@ const OTRA_PROVINCIA: [RegExp, string][] = [
   [/\b(tierra del fuego|ushuaia|rio grande)\b/, "Tierra del Fuego"],
 ];
 
-const INTERIOR_LEJOS = /\b(capilla del monte|la cumbre|los cocos|san esteban|san marcos sierras?|san francisco|villa general belgrano|santa rosa de calamuchita|mina clavero|nono|(villa )?cura brochero|embalse|almafuerte|hernando|rio primero|general deheza|general cabrera|villa del totoral|villa de soto|jovita|oliva|tancacha|berrotaran|balnearia|brinkmann|las perdices)\b/;
+const INTERIOR_LEJOS = /\b(capilla del monte|la cumbre|los cocos|san esteban|san marcos sierras?|san francisco|villa general belgrano|santa rosa de calamuchita|mina clavero|nono|(villa )?cura brochero|embalse|almafuerte|hernando|rio primero|general deheza|general cabrera|villa del totoral|villa de soto|jovita|oliva|tancacha|berrotaran|balnearia|brinkmann|las perdices|simbolar|las pe[nñ]as|villa tulumba|san jose de la dormida|quilino|san francisco del chanar|sebastian elcano|(norte|sur|este|oeste) (cordobes|de cordoba)|interior (cordobes|de cordoba))\b/;
 
 export type CiudadSinIA = { tipo: "propia" | "capital"; envio: number } | { tipo: "correo"; provincia: string } | null;
 
@@ -50,6 +50,8 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
   // 29/12 (Carlos, Río Cuarto): el interior de Córdoba lejos de la capital va por transporte, no en el reparto. Con número es una calle.
   if (!/\d/.test(t) && /\b(rio cuarto|villa maria|bell ville|marcos juarez|villa dolores|rio tercero|arroyito|oncativo|cruz del eje|dean funes|laboulaye|la carlota|villa del rosario|las varillas|morteros|huinca renanco|corral de bustos|leones|vicuna mackenna)\b/.test(t)) return { tipo: "correo", provincia: "Córdoba" };
   const sinRelleno = t.replace(/\b(hola|buenas|buen dia|soy|somos|de|del|la|el|vivo|estoy|en|yo|provincia|pcia|ciudad|capital federal|gracias|desde|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim();
+  // 29/12 (Walter): «Soy del norte cordobés, en Simbolar pasando Las Peñas» quedaba esperando.
+  if (!/\d/.test(t) && /\b(norte|sur|este|oeste|interior) (cordobes|de (la provincia de )?cordoba)\b/.test(t) && !/\b(zona|barrio|capital)\b/.test(t)) return { tipo: "correo", provincia: "Córdoba" };
   if (/^(cordoba|cba)( capital| cptal| ciudad)?$/.test(sinRelleno) || /\b(cordoba|cba) (capital|cptal|ciudad)\b|\bcapital\b.*\b(cordoba|cba)\b/.test(t)) return { tipo: "capital", envio: envioCordobaPara("cordoba capital") };
   const z = zonaDeLugar(t);
   if (z?.tipo === "propia") return { tipo: "propia", envio: envioPropia(t) };
