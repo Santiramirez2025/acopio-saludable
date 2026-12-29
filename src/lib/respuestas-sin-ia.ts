@@ -53,6 +53,11 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (!/[?¿]/.test(c.texto) && (/\bgracias\b.*\b(por|x) (su|tu|el) (tiempo|atencion)\b/.test(t) || /\bno (hago|uso|manejo|tengo) transferencias?\b.*\bgracias\b|\bgracias\b.*\bno (hago|uso|manejo|tengo) transferencias?\b/.test(t)))
     return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
 
+  // 29/12 (Cristina): «Ok. FELIZ AÑO NUEVO» recibía una espera.
+  if (/\b(feliz (ano|navidad)|felices fiestas|feliz 2027|buen ano|prospero ano)\b/.test(t) && t.length < 80 && !/[?¿\d]/.test(c.texto.replace(/2027/g, ""))) return { texto: "¡Gracias, muy felices fiestas para vos también! 🥂" };
+  // 29/12 (Dani, Río Tercero): «¿Cobran envío?» sin nada antes.
+  if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: "En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000. ¿De qué ciudad sos?" };
+
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
   // El resto, solo si ya le ofrecimos el Trío: al primer mensaje le contesta la oferta con foto y botones.
   if (!nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) return null;

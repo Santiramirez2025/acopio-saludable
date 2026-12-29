@@ -7,7 +7,7 @@ import { zonaDeLugar } from "./envio-zona";
 import { envioCordobaPara } from "./cordoba-viaje";
 import { PRECIO_CHAT } from "./precio-chat";
 
-const limpio = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!¡¿?()]/g, " ").replace(/\s+/g, " ").trim();
+const limpio = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!¡¿?()\/]/g, " ").replace(/\s+/g, " ").trim().replace(/\bc a b a\b/g, "caba"); // 29/12 (Cristina): «C.A.B.A»
 
 const OTRA_PROVINCIA: [RegExp, string][] = [
   [/\b(bs ?as|buenos aires|caba|capital federal|gba|conurbano|la plata|mar del plata|pilar|moron|ituzaingo|quilmes|lanus|tigre)\b/, "Buenos Aires"],
@@ -27,7 +27,7 @@ const OTRA_PROVINCIA: [RegExp, string][] = [
   [/\b(formosa)\b/, "Formosa"],
   [/\b(entre rios|parana|concordia)\b/, "Entre Ríos"],
   [/\b(la pampa|santa rosa)\b/, "La Pampa"],
-  [/\b(neuquen|villa la angostura|san martin de los andes)\b/, "Neuquén"],
+  [/\b(neuquen|nqn|plottier|zapala|cutral co|centenario|villa la angostura|san martin de los andes)\b/, "Neuquén"],
   [/\b(rio negro|bariloche|cipolletti|general roca|viedma)\b/, "Río Negro"],
   [/\b(chubut|esquel|trelew|comodoro|puerto madryn)\b/, "Chubut"],
   [/\b(santa cruz|rio gallegos|calafate)\b/, "Santa Cruz"],
@@ -64,7 +64,9 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
 }
 
 /** ¿Le acabamos de preguntar la ciudad (o de ofrecer el Trío con el link)? */
-export function esperaCiudad(historial: { de: string; texto: string }[]): boolean {
+export function esperaCiudad(historial: { de: string; texto: string }[], texto = ""): boolean {
+  // 29/12 (Dani): «Hola soy de Río Tercero» como primer mensaje: ya dijo la ciudad, no hace falta habérsela preguntado.
+  if (!historial.some((h) => h.de === "acopio") && /^(hola |buenas |buen dia |buenas tardes |buenas noches )*(yo )?(soy|somos|vivo|estoy) (de|en) /.test(limpio(texto))) return true;
   return historial.slice(-6).some((h) => h.de === "acopio" && /de que (barrio|ciudad|localidad|provincia)( o (barrio|ciudad|localidad|provincia))? sos|carrito\?p=c-/i.test(h.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
 }
 
@@ -111,7 +113,7 @@ export function textoCiudadSinIA(c: {
   envioPropia: (lugar: string) => number;
   pesos: (n: number) => string;
 }): string | null {
-  if (!esperaCiudad(c.historial)) return null;
+  if (!esperaCiudad(c.historial, c.texto)) return null;
   // 28/12: el botón «Otra ciudad» del primer mensaje. Se dice cómo se manda y se pregunta cuál, una sola vez.
   if (/^\s*otra (ciudad|localidad|provincia)\s*$/i.test(c.texto)) {
     return "Al resto del país lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo.\n¿De qué ciudad y provincia sos?";

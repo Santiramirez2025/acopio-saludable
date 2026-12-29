@@ -233,3 +233,13 @@ test("29/12 (Eduardo): «Lo pago contra entrega» después de «Otra ciudad»", 
   const h = [trio, { de: "yo", texto: "Otra ciudad" }, { de: "acopio", texto: textoCiudadSinIA({ texto: "Otra ciudad", historial: [trio], nombre: null, envioPropia, pesos })! }];
   assert.match(r("Lo pago contra entrega", h)?.texto ?? "", /Contra entrega solo podemos en Córdoba/);
 });
+
+test("29/12 (Cristina y Dani): «C.A.B.A», «Feliz año nuevo», «soy de Río tercero» y «¿Cobran envío?» de entrada", () => {
+  const ciudad = (texto: string, historial: { de: string; texto: string }[] = [trio]) => textoCiudadSinIA({ texto, historial, nombre: null, envioPropia, pesos }) ?? "";
+  assert.match(ciudad("Estoy en C.A.B.A"), /A Buenos Aires te lo mandamos/);
+  assert.match(ciudad("No uo soy de plottier nqn"), /A Neuquén/);
+  assert.match(ciudad("Hola soy de Río tercero", []), /interior de Córdoba/);
+  assert.equal(ciudad("Hola quiero nueces", []), "");
+  assert.match(r("Ok. FELIZ AÑO NUEVO")?.texto ?? "", /felices fiestas/);
+  assert.match(r("Cobran envío?", [])?.texto ?? "", /5\.000.*34\.000/);
+});
