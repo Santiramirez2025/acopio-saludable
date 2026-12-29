@@ -119,3 +119,10 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   }
   return null;
 }
+
+/** «Ok muchas gracias», «Gracias!!!!»: solo agradece. Con cualquier otra palabra («gracias, ¿cuánto sale?») ya no. */
+export function soloAgradece(texto: string): boolean {
+  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/[?¿\d]/.test(t)) return false;
+  return /^(ok|oka|okey|bueno|listo|perfecto|genial|dale|buenisimo|muchas|muchisimas|mil|igual|igualmente|nico|\s)*gracias(\s|nico|igual|igualmente)*$/.test(t.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim());
+}

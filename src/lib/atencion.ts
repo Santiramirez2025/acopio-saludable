@@ -85,7 +85,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { respuestaSinIA } from "./respuestas-sin-ia";
+import { soloAgradece, respuestaSinIA } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -1836,6 +1836,8 @@ export async function pensar(c: {
         return { salientes, respuesta: { texto: f.texto }, derivar: true, conIA: false, sinIA: true };
       }
     }
+    // 29/12 (Río Cuarto): «Ok muchas gracias» recibió «En un rato te escribimos». Un gracias suelto no pide nada.
+    if (!c.negocio && soloAgradece(c.texto)) return { salientes: [], respuesta: { texto: "" }, derivar: false, conIA: false, sinIA: true };
     // «Quiero precios de frutos secos por kilo» (el anuncio): la lista de hoy y la Despensa, sin esperar a nadie.
     // La charla igual pasa a Santiago para el cierre.
     if (!c.negocio && pidePreciosPorKilo(c.texto) && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.includes(MARCA_PRECIOS_POR_KILO))) {

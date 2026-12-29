@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { respuestaSinIA, SIGUE_DIRECCION } from "./respuestas-sin-ia";
+import { respuestaSinIA, SIGUE_DIRECCION, soloAgradece } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
 import { pesos } from "./precios";
@@ -78,4 +78,9 @@ test("29/12: con el precio tal como sale de verdad (espacio duro), la dirección
 test("29/12: la duda por estafa no es un reclamo; el reclamo sí", () => {
   assert.equal(esReclamoParaPersona("Es confiable? me da miedo que sea estafa"), false);
   for (const t of ["Esto es una estafa", "me estafaron", "no me trajeron el pedido, son una estafa"]) assert.equal(esReclamoParaPersona(t), true, t);
+});
+
+test("29/12: un gracias suelto no recibe «En un rato te escribimos»", () => {
+  for (const t of ["Ok muchas gracias", "Gracias!!!!", "Gracias 🙏", "Perfecto, gracias Nico"]) assert.ok(soloAgradece(t), t);
+  for (const t of ["Gracias, cuánto sale?", "Dale", "Gracias, quiero uno", "Río Cuarto", "Gracias soy de Alta Gracia"]) assert.ok(!soloAgradece(t), t);
 });
