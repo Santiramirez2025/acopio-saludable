@@ -2,7 +2,7 @@ import { preguntaDondeEstan } from "./whatsapp-interactivo";
 import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto, saludoSuelto } from "./respuestas-sin-ia";
+import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto, saludoSuelto, quierePedir, PIDE_ZONA } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
 import { pesos } from "./precios";
@@ -145,4 +145,11 @@ test("29/12 (Gra): «soy de capital» se pregunta cuál, y las dos respuestas si
 test("29/12 (Isabel): «mi marido solo come eso» no pregunta qué más hay", () => {
   assert.equal(r("Mi marido no come pan y solo come eso"), null);
   for (const t of ["¿O sólo tenés esos?", "Solo eso?"]) assert.match(r(t)!.texto, /Tenemos mucho más/, t);
+});
+
+test("29/12 (Armando): repite que lo quiere y sigue la venta", () => {
+  for (const t of ["¡Hola! Quiero el Trío de 3 kilos", "Hola! Quiero hacer un pedido 🛒", "Quiero comprar"]) assert.ok(quierePedir(t), t);
+  for (const t of ["Quiero el Kit", "Quiero saber el envío", "Ok"]) assert.ok(!quierePedir(t), t);
+  const h = [trio, { de: "yo", texto: "Quiero hacer un pedido" }, { de: "acopio", texto: PIDE_ZONA }];
+  assert.match(textoCiudadSinIA({ texto: "Córdoba Capital", historial: h, nombre: null, envioPropia, pesos })!, /calle, número y barrio/);
 });

@@ -135,3 +135,10 @@ export const RESPUESTA_SALUDO = "¡Hola! Contame qué estás buscando y te paso 
 export function saludoSuelto(texto: string): boolean {
   return /^((hola|holis|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|como estas|como andan)\s*)+$/.test(limpio(texto));
 }
+
+/** 29/12 (Armando): volvió a mandar «Quiero el Trío» y después «Quiero hacer un pedido», y quedó esperando. Ya vio la oferta: falta la ciudad. */
+export const PIDE_ZONA = "¡Dale! Decime de qué ciudad sos y te paso el total con el envío 👇";
+export function quierePedir(texto: string): boolean {
+  const t = limpio(texto).replace(/[^a-z0-9ñ ]/g, "").replace(/\s+/g, " ").trim();
+  return /^(hola |buenas |buen dia )*(quiero|quisiera|me gustaria|necesito) (hacer (un|el) pedido|pedir|comprar|encargar|uno|el (trio|combo)( de (3|tres) kilos)?( de frutos secos)?)$/.test(t);
+}
