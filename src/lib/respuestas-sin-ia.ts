@@ -160,3 +160,14 @@ export function quierePedir(texto: string): boolean {
   const t = limpio(texto).replace(/[^a-z0-9ñ ]/g, "").replace(/\s+/g, " ").trim();
   return /^(hola |buenas |buen dia )*(quiero|quisiera|me gustaria|necesito) (hacer (un|el) pedido|pedir|comprar|encargar|uno|el (trio|combo)( de (3|tres) kilos)?( de frutos secos)?)$/.test(t);
 }
+
+// 29/12 (Ariadna, Berta, Edelmira): ya tenían el precio y recibían «En un rato te escribimos con los precios», con link.
+/** La espera cuando ninguna regla contesta: si ya le pasamos precios, no se los promete de nuevo ni manda el link. */
+export const ES_ESPERA_SIN_IA = /en un rato te escrib|ya te contesto por ac/i;
+export function esperaSinIA(historial: Turno[], generica: string): string {
+  return historial.slice(-6).some((h) => h.de === "acopio" && /\$\s?\d/.test(h.texto)) ? "¡Dale! Ya te contesto por acá." : generica;
+}
+/** «Ok», «Bueno», «Ah», «Dale»: no pregunta nada, no se le contesta con una espera. */
+export function asentimientoSuelto(texto: string): boolean {
+  return /^(ok|oka|okey|okay|bueno|ah|aha|dale|listo|bien|perfecto|genial|ya veo|entiendo|entendido)( (ok|bueno|dale|bien))?$/.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim()) && !/[?¿]/.test(texto);
+}

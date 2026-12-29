@@ -61,7 +61,7 @@ export function productoPendiente(historial: { de: string; texto: string }[], ac
       if (h.texto.trim() === actual.trim()) continue;
       const p = productoPreguntado(h.texto);
       if (p) return p;
-    } else if (!/En un rato te escribimos/.test(h.texto)) return null;
+    } else if (!/En un rato te escribimos|Ya te contesto por acá/.test(h.texto)) return null;
   }
   return null;
 }
