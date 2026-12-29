@@ -215,6 +215,18 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { accion?: string; id?: number; estado?: string; nota?: string; notas?: string; silencioso?: boolean; producto?: string; presentacion?: string; cantidad?: number; precio?: number; costo?: number; total?: number; quitar?: boolean };
   // 8/12: envíos de la zona propia (lo mismo que el panel → Configuración y Envíos), para que los agentes los cambien
   // cuando Santiago lo pide. { accion: "envios", carlosPaz?: 5000, cordoba?: 10900 }
+  // 28/12: aviso al WhatsApp de Santiago (resumen del reparto, pedido nuevo, charla que el bot no entendió) y prueba de
+  // que los avisos llegan: devuelve si salió y, si Meta lo rechazó, por qué. { accion: "aviso", asunto, texto }
+  if (b.accion === "aviso") {
+    const a = b as unknown as { asunto?: string; texto?: string };
+    const texto = String(a.texto ?? "").trim().slice(0, 1500);
+    if (!texto) return NextResponse.json({ error: "Falta el texto" }, { status: 400 });
+    const { avisarSantiago, ultimoErrorAviso } = await import("@/lib/avisos");
+    const ok = await avisarSantiago(String(a.asunto ?? "Aviso").slice(0, 80), texto, { mail: false });
+    const { ultimoErrorAviso: error } = await import("@/lib/avisos");
+    void ultimoErrorAviso;
+    return NextResponse.json({ ok, error: ok ? undefined : error || "no salió" });
+  }
   if (b.accion === "envios") {
     const e = b as unknown as { carlosPaz?: number; cordoba?: number };
     const cp = Number(e.carlosPaz), cba = Number(e.cordoba);
