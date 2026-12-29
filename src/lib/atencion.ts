@@ -1344,7 +1344,7 @@ export async function atender(e: Entrada): Promise<void> {
             ? textoTransferirAlRecibir({ quien, monto: pesos(monto), pedido: nro })
             : que === "datos_sin_apuro"
               ? textoDatosSinApuro({ quien, monto: pesos(monto), pedido: nro, datos: cfg.transferenciaDatos })
-              : `¡Dale${quien}! Son ${pesos(monto)} por transferencia (pedido ${nro}).\n\n${cfg.transferenciaDatos}\n\nMandame el comprobante por acá y ${hablaDeFueraDeZona(orden.ciudad ?? "") ? "te aviso cuando sale" : textoSalidaRepartoPedida(Date.now(), diaPedidoPorCliente(await textosDelCliente(e.clave), Date.now()))} 🙌`,
+              : `¡Dale${quien}! Son ${pesos(monto)} por transferencia (pedido ${nro}).\n\n${cfg.transferenciaDatos}\n\nMandame el comprobante por acá y ${hablaDeFueraDeZona(orden.ciudad ?? "") || nombraOtraProvincia(orden.ciudad ?? "") || !(recibeEnZonaPropia(orden.ciudad ?? "") || esCapital(orden.ciudad ?? "")) ? "lo despachamos apenas se acredite; te paso el número de guía" : textoSalidaRepartoPedida(Date.now(), diaPedidoPorCliente(await textosDelCliente(e.clave), Date.now()))} 🙌`,
         );
         return;
       }

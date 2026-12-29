@@ -51,3 +51,9 @@ test("29/12 (Elsa, Stella): preguntar el precio del Trío no dispara la lista po
   for (const t of ["¡Hola! Quiero el Trío de 3 kilos cual es el precio  final?", "Hola el trio de 3 kilos precio"]) assert.equal(pidePreciosPorKilo(t), false, t);
   for (const t of ["Quiero precios de frutos secos por kilo", "pasame la lista de precios", "cuanto sale el kilo de nuez"]) assert.equal(pidePreciosPorKilo(t), true, t);
 });
+
+test("29/12 (Ana, Berisso; Jose, Jujuy): al pasar el alias no se promete reparto si la ciudad no es Córdoba ni la zona", () => {
+  const s = fs.readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
+  assert.match(s, /nombraOtraProvincia\(orden\.ciudad \?\? ""\) \|\| !\(recibeEnZonaPropia\(orden\.ciudad \?\? ""\) \|\| esCapital\(orden\.ciudad \?\? ""\)\) \? "lo despachamos apenas se acredite/);
+  assert.equal(nombraOtraProvincia("Berisso (Buenos Aires)"), "Buenos Aires");
+});
