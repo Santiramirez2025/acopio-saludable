@@ -88,7 +88,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { graciasSuelto, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
+import { etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -1970,6 +1970,9 @@ export async function pensar(c: {
           ? textoDondeEstanSinIA({ nombre: primerNombre(c.nombre) || null, sinCargoDesde: cfgZona.compraMinimaPropia, envioZona: envioPropioPara(cfgZona, 1) || undefined, pesos, texto: c.texto, telefono: c.telefono })
           : textoPideDireccionSinIA(primerNombre(c.nombre) || null);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+    }
+    if (!c.negocio && quierePedir(c.texto) && etapaDeVenta(c.historial).tipo === "sin-ciudad" && !c.historial.slice(-2).some((h) => h.de === "acopio" && h.texto.startsWith(PIDE_ZONA))) {
+      return { salientes: [{ tipo: "botones" as const, cuerpo: PIDE_ZONA, botones: BOTONES_ZONA_SIN_IA }], respuesta: { texto: PIDE_ZONA }, derivar: true, conIA: false, sinIA: true };
     }
     if (!c.negocio && saludoSuelto(c.texto) && !c.historial.some((h) => h.de === "acopio")) {
       return { salientes: [{ tipo: "texto" as const, texto: RESPUESTA_SALUDO }], respuesta: { texto: RESPUESTA_SALUDO }, derivar: true, conIA: false, sinIA: true };
