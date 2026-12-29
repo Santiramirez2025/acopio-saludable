@@ -85,6 +85,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA } from "./ciudad-sin-ia";
 import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
+import { cierreTrioPorDireccion, CAMINO_TRIO } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
@@ -429,6 +430,25 @@ async function cerrarVenta(
   await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(direccion ? [] : [pedidoDeUbicacion()])]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
+}
+
+/** 28/12: dirección después de «¿Me pasás calle, número y barrio?» del bot sin IA → pedido del Trío al recibir. true si cerró. */
+async function atenderDireccionTrioSinIA(e: Entrada, texto: string): Promise<boolean> {
+  const guardado = await pedidoGuardado(e.clave).catch(() => null);
+  if (guardado?.startsWith("orden:")) return false;
+  const hist = await historialDe(e.clave, 10).catch(() => []);
+  const cfg = await leerConfig();
+  const c = cierreTrioPorDireccion(texto, hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
+  if (!c) return false;
+  console.log("trío sin IA: cierra por dirección", cola(e.clave), c.lugar, c.costo);
+  await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", CAMINO_TRIO, { costo: c.costo, lugar: c.lugar }, c.direccion);
+  const orden = (await pedidoGuardado(e.clave).catch(() => null))?.match(/^orden:(\d+)$/)?.[1];
+  await avisarSantiago(
+    orden ? "Pedido nuevo (bot sin IA)" : "Dirección sin pedido (bot sin IA)",
+    `${e.nombre ?? e.clave}: Trío al recibir en ${c.direccion} (${c.lugar}), envío ${pesos(c.costo)}.${orden ? ` Pedido ${numeroPedido(Number(orden))}.` : " No se creó el pedido: revisalo."}\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
+    { mail: false },
+  ).catch(() => undefined);
+  return true;
 }
 
 /**
@@ -1142,6 +1162,9 @@ export async function atender(e: Entrada): Promise<void> {
   // 8/12 (Nina): el kit mira la ráfaga entera (dirección en un mensaje, nombre en el siguiente).
   const textoKit = canal === "whatsapp" && !e.toque ? textoDeRafaga(await historialDe(e.clave, 6).catch(() => []), texto) : texto;
   if (canal === "whatsapp" && (await atenderKit(e, textoKit))) return;
+
+  // 28/12: el Trío sin IA de punta a punta. El bot preguntó la dirección (ciudad-sin-ia.ts) y el cliente la mandó: pedido al recibir.
+  if (canal === "whatsapp" && !e.toque && e.texto !== null && (await atenderDireccionTrioSinIA(e, texto))) return;
 
   // «Pago aquí» con el pedido armado: se cierra al recibir, sin preguntar zona (pagar al recibir
   // es solo en Carlos Paz y alrededores). Si en el mismo mensaje viene la dirección, queda anotada.
