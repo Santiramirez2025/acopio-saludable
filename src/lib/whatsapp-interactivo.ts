@@ -1194,8 +1194,8 @@ export function celularFueraDeCordoba(telefono?: string | null): boolean {
 export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: number; envioZona?: number; pesos: (n: number) => string; texto?: string; telefono?: string | null }): string {
   if (celularFueraDeCordoba(c.telefono)) {
     return [
-      `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba: acá el reparto lo hacemos nosotros, y al resto del país lo mandamos por Vía Cargo.`,
-      `Por Vía Cargo se paga antes por transferencia y el envío lo abonás cuando lo retirás en la sucursal. ¿De qué localidad sos?`,
+      `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba: acá el reparto lo hacemos nosotros, y al resto del país lo mandamos por Vía Cargo o Correo Argentino.`,
+      `Por Vía Cargo o Correo Argentino se paga antes por transferencia y el envío va a tu cargo. ¿De qué localidad sos?`,
     ].join("\n");
   }
   if (c.texto && quiereRetirar(c.texto)) {

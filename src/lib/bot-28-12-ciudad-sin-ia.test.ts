@@ -32,7 +32,8 @@ test("28/12: Córdoba Capital recibe el total y el pedido de dirección en un so
 
 test("28/12: otra provincia recibe Vía Cargo con pago antes y la opción de vacaciones, nunca «al recibir» a secas", () => {
   const t = textoCiudadSinIA({ texto: "Catamarca capital", historial: hist, nombre: null, envioPropia, pesos })!;
-  assert.match(t, /Vía Cargo: el Trío sale \$29\.900/);
+  assert.match(t, /Vía Cargo o Correo Argentino: el Trío sale \$29\.900/);
+  assert.match(t, /el envío va a tu cargo/);
   assert.match(t, /antes de despachar/);
   assert.match(t, /vacaciones por Córdoba o Carlos Paz/);
 });
