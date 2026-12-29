@@ -2,7 +2,7 @@
 // te llega. ¿Me pasás calle, número y barrio?» (ciudad-sin-ia.ts), si el cliente manda la dirección, el pedido se crea
 // solo, al recibir. Antes, con la IA sin crédito, la dirección recibía «En un rato te escribimos» y la venta se enfriaba.
 
-import { ciudadDicha } from "./ciudad-sin-ia";
+import { ciudadDicha, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { soloDireccion, tieneDireccion } from "./whatsapp-interactivo";
 
 export const CAMINO_TRIO = "/carrito?p=c-trio-de-frutos-secos*1";
@@ -26,7 +26,7 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
   if (previo.length - 1 - i > 1) return null;
   if (!tieneDireccion(texto)) return null;
   // «Soy de Rosario, San Martín 450»: no es para el reparto.
-  if (ciudadDicha(texto, envioPropia)?.tipo === "correo") return null;
+  if (nombraOtraProvincia(texto)) return null;
   const direccion = soloDireccion(texto).trim();
   if (direccion.length < 6 || direccion.length > 140 || !/\d/.test(direccion) || /\?/.test(direccion)) return null;
   const costo = Number(m[1].replace(/\./g, ""));
