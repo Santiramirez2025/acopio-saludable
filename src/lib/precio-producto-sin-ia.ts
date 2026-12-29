@@ -1,0 +1,60 @@
+// 28/12 (Fany, Salta): con la IA sin crédito, «El kilo de nuez cuánto está», «Fruta abrillantada», «Y mijo también
+// tienen?» recibían «En un rato te escribimos». El precio de un producto de la lista se contesta fijo, sin IA.
+// Si el producto no está en la lista, no se inventa: devuelve null y la charla sigue el camino de espera.
+
+export type ProductoLista = { producto: string; presentacion: string; precio: number; contenido: number | null; unidad: string | null; categoria?: string };
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+const raiz = (p: string) => (p.length > 4 && p.endsWith("ces") ? `${p.slice(0, -3)}z` : p.length > 4 && p.endsWith("es") ? p.slice(0, -2) : p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p);
+
+// Palabras que no nombran un producto.
+const VACIAS = new Set(
+  "a al algo aca ahi ahora alguna alguno ademas bien buenas bueno buen dia dias tardes noches hola che como con cual cuanto cuanta cuantos cuesta cuestan cada da de del desde dos el ella en es esa ese eso esta estan este esto estoy gracias hay kg kilo kilos kilogramo la las le lo los me medio mi muy no nos o para pero por porfa favor precio precios puede pueden que queria quiero quisiera sale salen saber se si sin son su tambien te tenes tienen tiene tendran tendrias tenen tu un una uno unos unas vale valen vende venden vos y ya yo x gramos gr cuarto pasame decime saben consulta consultar averiguar necesito busco ando buscando".split(" "),
+);
+// De esto se ocupan otras reglas (combo, envío, pago, ubicación): acá no se contesta.
+const AJENO = /\b(trio|kit|combo|despensa|envio|envios|enviar|mandan|llega|llegaria|demora|tarda|pago|pagar|transferencia|efectivo|tarjeta|alias|direccion|donde|ubicad|sucursal|local|horario|pedido|comprobante|factura|mayorista|por mayor|lista)\b/;
+
+/** Las palabras del producto por el que preguntan, o null si el mensaje no es una pregunta de precio o de «¿tienen?». */
+export function productoPreguntado(texto: string, historial: { de: string; texto: string }[] = []): string[] | null {
+  const t = norm(texto).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 90 || AJENO.test(t)) return null;
+  const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|hay)\b/.test(t);
+  // «Fruta abrillantada» suelto vale solo si el cliente venía preguntando precios (uno de sus dos mensajes anteriores).
+  const venia = historial.filter((h) => h.de === "yo").slice(-2).some((h) => productoPreguntado(h.texto) !== null);
+  const palabras = t.split(" ").filter((p) => p.length > 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
+  if (!palabras.length || palabras.length > 4) return null;
+  if (!pregunta && !(venia && t.split(" ").length <= 4)) return null;
+  return palabras.map(raiz);
+}
+
+/** Los productos de la lista que tienen todas las palabras en el nombre; primero los de 1 kg, después por precio. */
+export function productosQueCoinciden(palabras: string[], productos: ProductoLista[]): ProductoLista[] {
+  const esKilo = (p: ProductoLista) => (p.unidad === "kg" && p.contenido === 1) || (p.unidad === "g" && p.contenido === 1000) || /\b1 ?kg\b/i.test(p.presentacion);
+  const empieza = (p: ProductoLista) => raiz(norm(p.producto).split(" ")[0] ?? "") === palabras[0];
+  const todos = productos
+    .filter((p) => p.precio > 0)
+    .filter((p) => {
+      const nombre = norm(p.producto).split(" ").map(raiz);
+      return palabras.every((w) => nombre.some((n) => n === w || (w.length >= 5 && n.startsWith(w))));
+    })
+    .sort((a, b) => Number(empieza(b)) - Number(empieza(a)) || Number(esKilo(b)) - Number(esKilo(a)) || a.precio - b.precio);
+  // «Almendras» es la almendra, no la harina de almendras ni las galletas: si alguno empieza con la palabra, van solo esos,
+  // y del mismo rubro que el primero (la nuez no trae la nuez moscada).
+  const directos = todos.some(empieza) ? todos.filter(empieza) : todos;
+  const rubro = directos[0]?.categoria;
+  return rubro ? directos.filter((p) => p.categoria === rubro) : directos;
+}
+
+export function textoPrecioProductoSinIA(o: {
+  texto: string;
+  historial: { de: string; texto: string }[];
+  productos: ProductoLista[];
+  pesos: (n: number) => string;
+}): string | null {
+  const palabras = productoPreguntado(o.texto, o.historial);
+  if (!palabras) return null;
+  const hallados = productosQueCoinciden(palabras, o.productos).slice(0, 3);
+  if (!hallados.length) return null;
+  const renglon = (p: ProductoLista) => `• ${p.producto}${p.presentacion && !norm(p.producto).includes(norm(p.presentacion)) ? ` ${p.presentacion}` : ""}: ${o.pesos(p.precio)}`;
+  return `Sí, tenemos:\n${hallados.map(renglon).join("\n")}\n¿Te lo sumo al pedido?`;
+}
