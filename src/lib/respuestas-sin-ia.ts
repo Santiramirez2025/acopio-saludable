@@ -107,6 +107,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
     if (e.tipo === "afuera") return r("Te entiendo. Somos una dietética online de Córdoba. Cuando despachamos te pasamos el número de guía, así lo seguís vos.");
     return r("Te entiendo. En Córdoba y Carlos Paz no pagás nada por adelantado: te lo llevamos, lo ves y recién ahí pagás.");
   }
+  // 29/12 (Eduardo, Neuquén): «Lo pago contra entrega» justo después de «Otra ciudad» quedaba en espera.
+  if (e.tipo !== "local" && /\bcontra ?(re)?(embolso|entrega)\b/.test(t) && /al resto del pa[ií]s lo mandamos/i.test(nuestros[nuestros.length - 1]?.texto ?? "")) return { texto: "Contra entrega solo podemos en Córdoba y Carlos Paz, donde lo llevamos nosotros. Afuera va por correo y se paga antes por transferencia. ¿De qué ciudad sos? Así te digo cuánto sale." };
   if (/\bno (quiero|voy a|puedo|me gusta) (pagar|transferir|depositar)\b.*\b(antes|adelantado|anticipad\w*)?|\bcontra ?(re)?(embolso|entrega)\b/.test(t) && e.tipo === "afuera") {
     return { texto: "Te entiendo. Fuera de Córdoba solo podemos despachar con el pago antes. Si algún día venís para Córdoba o Carlos Paz, te lo llevamos donde estés y lo pagás al recibir." };
   }
