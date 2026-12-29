@@ -1,7 +1,7 @@
 // La dirección que manda el cliente como captura de Google Maps o como ubicación de WhatsApp: si su
 // pedido abierto no tiene dirección, se carga sola (así el reparto tiene el mapa listo).
 import { bajarMedia } from "./comprobante";
-import { linkMapa } from "./mapa";
+import { enCordoba, leerCoordenadas, linkMapa } from "./mapa";
 import { telefonoFin } from "./telefono";
 
 /** Lee la dirección de una captura (Maps, una foto del frente con el número, un mensaje). null si no hay. */
@@ -44,6 +44,29 @@ export function direccionDeUbicacion(texto: string): string | null {
   const lugar = m[1] && m[1] !== "sin dirección" ? m[1].trim() : "";
   if (lugar && /\d/.test(lugar)) return lugar;
   return m[2] && m[3] ? `${m[2]},${m[3]}` : lugar || null;
+}
+
+/** El punto exacto de una ubicación de WhatsApp, aunque venga con dirección escrita. */
+export function coordenadasDeUbicacion(texto: string): string | null {
+  return /^Te mando mi ubicación: /.test(texto) ? leerCoordenadas(texto.match(/\((-?\d+\.\d+, -?\d+\.\d+)\)$/)?.[1]) : null;
+}
+
+/**
+ * 29/12 (Santiago, por Graciela AS-00417: el mapa lo mandó a otra San Martín y perdió media hora). El punto que manda el
+ * cliente se guarda SIEMPRE en su pedido abierto, también si ya tenía la calle escrita: el mapa va al punto.
+ */
+export async function guardarUbicacion(clave: string, coord: string | null): Promise<string | null> {
+  if (!coord || !enCordoba(coord)) return null;
+  const { prisma } = await import("./prisma");
+  const { numeroPedido } = await import("./pedido-calculos");
+  const fin = telefonoFin(clave);
+  const o = (await prisma.order.findMany({ where: { estado: { notIn: ["ENTREGADO", "CANCELADO"] } }, orderBy: { id: "desc" }, take: 60 })).find((x) => telefonoFin(x.telefono) === fin);
+  if (!o) return null;
+  await prisma.$transaction([
+    prisma.order.update({ where: { id: o.id }, data: { ubicacion: coord } }),
+    prisma.orderEvent.create({ data: { orderId: o.id, estado: o.estado, nota: `Ubicación exacta que mandó el cliente: ${coord}` } }),
+  ]);
+  return numeroPedido(o.id);
 }
 
 /** Carga la dirección en el pedido abierto de ese teléfono si le falta. Devuelve el código o null. */

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { pesos } from "@/lib/precios";
-import { linkMapa, direccionCompleta } from "@/lib/mapa";
+import { linkMapa, direccionCompleta, ubicacionExacta } from "@/lib/mapa";
 import { telefonoWa } from "@/lib/telefono";
 import { numeroPedido } from "@/lib/pedido-calculos";
 import { ordenarParadas } from "@/lib/reparto";
@@ -118,6 +118,7 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
                   ) : (
                     <p className="text-sm font-semibold text-red-700">Falta la dirección</p>
                   )}
+                  {o.calle && (ubicacionExacta(o.calle, o.ubicacion) ? <p className="text-xs font-semibold text-acopio-700">📍 Punto exacto</p> : <p className="text-xs font-semibold text-amber-800">⚠️ Sin punto exacto: escribile antes de ir</p>)}
                 </div>
                 <div className={`shrink-0 rounded-xl px-3 py-2 text-right ${pagado ? "bg-acopio-100 text-acopio-800" : esperaTransferencia ? "bg-amber-100 text-amber-900" : "bg-sol text-acopio-900"}`}>
                   <p className="text-[11px] font-semibold uppercase">{pagado ? "Ya pagó" : esperaTransferencia ? "Transferencia" : "Cobrar"}</p>

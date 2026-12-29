@@ -19,6 +19,7 @@ import { marca } from "@/lib/whatsapp-media";
 import { ID, ordenarParaVer, planVer, textoParaPanel, type Saliente } from "@/lib/whatsapp-interactivo";
 import { combosTienda } from "@/lib/tienda";
 import { pesos } from "@/lib/precios";
+import { pedidoDePunto } from "@/lib/falta-direccion";
 import { urlSitio } from "@/lib/sitio";
 import { leerConfig } from "@/lib/config";
 import { argumentoCombo } from "@/lib/combos-tema";
@@ -158,6 +159,19 @@ export async function POST(req: Request) {
     await cambiarEstado(telefono, "bot");
     await responderWhatsapp(telefono, planMenuSuper(conv[0]?.nombre?.trim().split(/\s+/)[0] ?? null));
     return NextResponse.json({ ok: true, estado: "bot" });
+  }
+
+  // 29/12: el botón «Enviar ubicación» de WhatsApp para un pedido ya hecho. Vale el freno de mensajes seguidos.
+  if (cuerpo.accion === "ubicacion") {
+    const cuerpoUbic = typeof cuerpo.texto === "string" && cuerpo.texto.trim() ? cuerpo.texto.trim().slice(0, 900) : null;
+    const frenoU = await frenoSeguidos(req, telefono, cuerpoUbic ?? "", cuerpo.forzar === true);
+    if (frenoU) return frenoU;
+    if (!(await ventanaAbierta(telefono).catch(() => false))) return NextResponse.json({ error: "La charla ya no deja escribir (pasaron 24 h)." }, { status: 409 });
+    const base = pedidoDePunto() as Extract<Saliente, { tipo: "ubicacion" }>;
+    const m: Saliente = { ...base, cuerpo: cuerpoUbic ? `${cuerpoUbic}\n\n${base.cuerpo}` : base.cuerpo };
+    if (!(await enviarSaliente(telefono, m))) return NextResponse.json({ error: "Meta rechazó el envío" }, { status: 502 });
+    await registrarSalida(telefono, "bot", textoParaPanel(m));
+    return NextResponse.json({ ok: true });
   }
 
   const texto = typeof cuerpo.texto === "string" ? cuerpo.texto.trim().slice(0, 4000) : "";

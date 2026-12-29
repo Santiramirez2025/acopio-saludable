@@ -35,7 +35,8 @@ import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, 
 import { NOTA_LISTA_ENVIADA, listaPorVarios, pideListaDePrecios, planListaDeGrupo, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
-import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDeUbicacion, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
+import { leerCoordenadas, ubicacionExacta } from "./mapa";
+import { conPedidoDeUbicacion, direccionParaCargar, lePedimosDireccion, pedidoDePunto, pedidoDeUbicacion, respuestaAlPunto, textoPuntoGuardado, textoDireccionCargada, textoPedidoSinDireccion } from "./falta-direccion";
 import { NOTA_NO_ENTIENDE, OPCIONES_NO_ENTIENDE, noEntiende, planRepararCarrito, textoNoEntiendeOtraVez, yaNoEntendioAntes } from "./no-entiende";
 import { completarEntrega, comproKit, crearPedidoKit, kitAbierto, crearPedidoWhatsapp, numeroPedido, reemplazarOrden, sumarAOrden } from "./pedidos";
 import { guardadoKit, leerGuardadoKit, leerToqueKit, planConfirmaDireccionKit, planConfirmaKit, planOtraCiudadKit, planPresentaKit, planPreguntaZonaKit, planPresupuestoKit, planTraeKit, primerMensajeKit, provinciaCorreoKit, hablaDeOtroProducto, quiereElKit, textoPideDireccionKit, tocaPresentarKit, zonaKitDeTexto, zonaKitDelHistorial, MARCA_PRESENTACION } from "./kit-chat";
@@ -79,7 +80,7 @@ import { anuncioDatiles5kg, instruccionDatiles5kg } from "./datiles-5kg";
 import { anuncioDeMixes, instruccionTrioMixes, pideTrioDeMixes, textoTrioMixes, trioMixesSeVende, TRIO_MIXES_SLUG, type EstadoTrioMixes } from "./trio-mixes";
 import { contestaEste, esperaRafagaMs, ESPERA_MEDIO_MS, textoDeRafaga } from "./espera-rafaga";
 import { esReclamoDeProducto, textoReclamo, charlaTieneComprobante, clienteDiceQuePago, equipoDijoQueVa, notaEquipoDijoQueVa, esDudaDeConfianza, esperaElPedido, hoyEnArgentina, llegaAlVendedor, notaPedidoQueSalio, notaPedidoSinPagar, notaPlazoEntrega, soloAcuse, rechazaOferta, yaMandoComprobante, sinPreguntaDeCortesia, cierraLaCharla, preguntaDeCierre, yaLeDijimos, yaLeDijimosQueVaPorCorreo } from "./atencion-reglas";
-import { completarDireccion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
+import { completarDireccion, coordenadasDeUbicacion, guardarUbicacion, direccionDeUbicacion, leerDireccionDeFoto } from "./direccion-cliente";
 import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
@@ -417,12 +418,16 @@ async function cerrarVenta(
   const respaldo = viajeCba ? respaldoViajeCordoba(new Date(), pidio) : respaldoReparto(Date.now(), pidio);
   const horario = respaldo ? `Agendado ${respaldo} (si entra, va en el de hoy)` : pidio !== null ? `Pidió el día: ${diaParaElCadete}` : null;
   if (direccion) await completarEntrega(pedido.id, horario ? { direccion, horario } : { direccion });
+  // 29/12: si ya mandó su ubicación en la charla, el punto queda en el pedido; si no, se la pide una vez con el botón.
+  const puntoDicho = (await historialDe(clave, 12).catch(() => [])).filter((h) => h.de === "yo" && h.texto.startsWith("📍")).map((h) => leerCoordenadas(h.texto.match(/\(([^)]*)\)$/)?.[1])).filter(Boolean).pop() ?? null;
+  const punto = puntoDicho ? await guardarUbicacion(clave, puntoDicho).catch(() => null) : null;
+  const pidePunto = Boolean(direccion) && medio === "AL_RECIBIR" && !punto && !ubicacionExacta(direccion, null);
   const partes = direccion
     ? [
         medio === "TRANSFERENCIA"
           ? `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}${textoDescuentoTransferencia(cfg.descuentoTransferenciaPct, baseA)}. Va a ${direccionParaMostrar(direccion)}: apenas se acredita la transferencia, ${envio && zonaDeLugar(envio.lugar, null)?.tipo === "capital" ? textoViajeCordobaPedido(new Date(), pidio) : pidio !== null ? textoSalidaRepartoPedida(Date.now(), pidio) : "sale en el próximo reparto"} 🙌`
           : `¡Listo${primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ""}! Tu pedido es el ${numeroPedido(pedido.id)}: ${total} ${envioTxt}. Va a ${direccionParaMostrar(direccion)}: ${diaParaElCadete} y lo pagás ahí, en efectivo o por transferencia${viajeCba ? ahorroCba : ahorroAntes} 🙌`,
-        conFirma(medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto."),
+        pidePunto ? "" : conFirma(medio === "TRANSFERENCIA" && cfg.transferenciaDatos ? `Los datos para transferir:\n${cfg.transferenciaDatos}\nMandame el comprobante por acá.` : "Si tenés un horario que te quede mejor, decime y lo anoto."),
       ]
     : medio === "TRANSFERENCIA"
       ? [
@@ -437,7 +442,7 @@ async function cerrarVenta(
   // mientras faltan (la foto después no serviría).
   // 15/12: sin dirección no va el recibo (se lee como pedido confirmado): va el pedido de ubicación con su botón.
   const recibo = direccion ? await imagenRecibo(pedido, camino, nombre, medio, envio?.lugar ?? "", envio?.costo ?? null, Date.now(), entregaCortaPedida(Date.now(), pidio)).catch(() => null) : null;
-  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(direccion ? [] : [pedidoDeUbicacion()])]);
+  await responderWhatsapp(clave, [...(recibo ? [recibo] : []), { tipo: "texto" as const, texto: partes.filter(Boolean).join("\n\n") }, ...(pidePunto ? [pedidoDePunto()] : []), ...(direccion ? [] : [pedidoDeUbicacion()])]);
   // La charla queda atada al pedido: lo que mande ahora (dirección, horario) se guarda ahí.
   await guardarPedido(clave, `orden:${pedido.id}`);
 }
@@ -1050,6 +1055,8 @@ export async function atender(e: Entrada): Promise<void> {
   // Mandó su ubicación de WhatsApp: si su pedido no tiene dirección, queda cargada (el reparto usa el mapa).
   const ubic = e.texto ? direccionDeUbicacion(e.texto) : null;
   const ubicCargada = ubic ? await completarDireccion(e.clave, ubic).catch(() => null) : null;
+  // 29/12: el punto exacto se guarda aunque el pedido ya tenga la calle (antes se perdía).
+  const puntoGuardado = e.texto ? await guardarUbicacion(e.clave, coordenadasDeUbicacion(e.texto)).catch(() => null) : null;
 
   // Del otro lado contestó un bot (el «gracias por comunicarte» de un hotel): no se le contesta y
   // no se avisa a nadie. La charla sigue en manos del vendedor: cuando escriba una persona, la atiende.
@@ -1126,6 +1133,21 @@ export async function atender(e: Entrada): Promise<void> {
         console.log("chat: dirección cargada en el pedido", numero, cola(e.clave));
         await responder(e.clave, textoDireccionCargada({ nombre: primerNombre(e.nombre), numero }));
         return;
+      }
+      if (puntoGuardado) {
+        console.log("chat: ubicación exacta guardada", puntoGuardado, cola(e.clave));
+        await responder(e.clave, textoPuntoGuardado(primerNombre(e.nombre)));
+        return;
+      }
+      const orden = Number(g?.match(/^orden:(\d+)$/)?.[1]);
+      if (orden && !ubic) {
+        const nuestro = [...(await historialDe(e.clave, 8).catch(() => []))].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+        const r = respuestaAlPunto(texto, nuestro);
+        if (r) {
+          if (r.referencia) await completarEntrega(orden, { referencia: r.referencia }).catch(() => null);
+          await responder(e.clave, r.respuesta);
+          return;
+        }
       }
     }
   }

@@ -111,6 +111,8 @@ export type LineaPedido = {
   cobro: string;
   direccion: string;
   mapa: string | null;
+  /** true: el mapa va a un punto exacto. false: solo a lo que escribió el cliente, puede llevar mal. */
+  puntoExacto?: boolean;
   panel: string;
   /** WhatsApp de Santiago con «llego en 15 minutos» ya escrito para este cliente; no envía nada. */
   whatsapp: string | null;
