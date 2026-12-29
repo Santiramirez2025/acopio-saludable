@@ -9,7 +9,7 @@ const raiz = (p: string) => (p.length > 4 && p.endsWith("ces") ? `${p.slice(0, -
 
 // Palabras que no nombran un producto.
 const VACIAS = new Set(
-  "a al algo aca ahi ahora alguna alguno ademas bien buenas bueno buen dia dias tardes noches hola che como con cual cuanto cuanta cuantos cuesta cuestan cada da de del desde dos el ella en es esa ese eso esta estan este esto estoy gracias hay kg kilo kilos kilogramo la las le lo los me medio mi muy no nos o para pero por porfa favor precio precios puede pueden que queria quiero quisiera sale salen saber se si sin son su tambien te tenes tienen tiene tendran tendrias tenen tu un una uno unos unas vale valen vende venden vendes vendas vendan venderan vos manejas manejan trabajas trabajan ofreces ofrecen consigo consigue y ya yo x gramos gr cuarto pasame decime saben consulta consultar averiguar necesito busco ando buscando producto productos promo promos otro otra otros otras total reaccion audio sticker dale listado informacion duda cada distintos solo solamente".split(" "),
+  "a al algo aca ahi ahora alguna alguno ademas bien buenas bueno buen dia dias tardes noches hola che como con cual cuanto cuanta cuantos cuesta cuestan cada da de del desde dos el ella en es esa ese eso esta estan este esto estoy gracias hay kg kilo kilos kilogramo la las le lo los me medio mi muy no nos o para pero por porfa favor precio precios puede pueden que queria quiero quisiera sale salen saber se si sin son su tambien te tenes tienen tiene tendran tendrias tenen tu un una uno unos unas vale valen vende venden vendes vendas vendan venderan vos manejas manejan trabajas trabajan ofreces ofrecen preguntar preguntarte pregunto interesa interesan gustaria encargar pedir comprar llevar cuales alguno algun tambien consigo consigue y ya yo x gramos gr cuarto pasame decime saben consulta consultar averiguar necesito busco ando buscando producto productos promo promos otro otra otros otras total reaccion audio sticker dale listado informacion duda cada distintos solo solamente".split(" "),
 );
 // De esto se ocupan otras reglas (combo, envío, pago, ubicación): acá no se contesta.
 const AJENO = /\b(trio|kit|combo|despensa|envio|envios|enviar|mandan|llega|llegaria|demora|tarda|pago|pagar|transferencia|efectivo|tarjeta|alias|direccion|donde|ubicad|sucursal|local|horario|pedido|comprobante|factura|mayorista|por mayor|lista)\b/;
@@ -18,7 +18,7 @@ const AJENO = /\b(trio|kit|combo|despensa|envio|envios|enviar|mandan|llega|llega
 export function productoPreguntado(texto: string, historial: { de: string; texto: string }[] = []): string[] | null {
   const t = norm(texto).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 90 || AJENO.test(t)) return null;
-  const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay)\b/.test(t);
+  const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay|quiero|quisiera|queria|busco|necesito|preguntar|interesan?|gustaria|comprar)\b/.test(t);
   // «Fruta abrillantada» suelto vale solo si el cliente venía preguntando precios (uno de sus dos mensajes anteriores).
   const venia = historial.filter((h) => h.de === "yo").slice(-2).some((h) => productoPreguntado(h.texto) !== null);
   const palabras = t.split(" ").filter((p) => p.length > 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
@@ -45,13 +45,30 @@ export function productosQueCoinciden(palabras: string[], productos: ProductoLis
   return rubro ? directos.filter((p) => p.categoria === rubro) : directos;
 }
 
+/** «¿Cuáles tienen?», «¿precio?», «¿cuánto sale?»: pregunta por algo que nombró antes. */
+export const preguntaCorta = (texto: string): boolean => /^(y )?(cuales|cual|que|cuanto|cuantos|precio|precios)( (tienen|tenes|tiene|hay|vale|valen|sale|salen|cuesta|cuestan|son|es))?( por favor| x favor)?$/.test(norm(texto));
+
+/** El producto que nombró en sus mensajes seguidos, desde nuestra última respuesta (o antes de una espera). */
+export function productoPendiente(historial: { de: string; texto: string }[], actual: string): string[] | null {
+  for (const h of [...historial].reverse().slice(0, 5)) {
+    if (h.de === "yo") {
+      if (h.texto.trim() === actual.trim()) continue;
+      const p = productoPreguntado(h.texto);
+      if (p) return p;
+    } else if (!/En un rato te escribimos/.test(h.texto)) return null;
+  }
+  return null;
+}
+
 export function textoPrecioProductoSinIA(o: {
   texto: string;
   historial: { de: string; texto: string }[];
   productos: ProductoLista[];
   pesos: (n: number) => string;
 }): string | null {
-  const palabras = productoPreguntado(o.texto, o.historial);
+  // 29/12 (Noe): «Quiero preguntar por los dátiles» y enseguida «¿Cuáles tienen?»: vale el producto del mensaje anterior,
+  // si todavía no se lo contestamos.
+  const palabras = productoPreguntado(o.texto, o.historial) ?? (preguntaCorta(o.texto) ? productoPendiente(o.historial, o.texto) : null);
   if (!palabras) return null;
   let hallados = productosQueCoinciden(palabras, o.productos).slice(0, 3);
   // 29/12 (Pedro): «Nueces y almendras también venden». Son dos productos, no uno que tenga las dos palabras.

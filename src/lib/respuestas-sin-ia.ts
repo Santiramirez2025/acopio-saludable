@@ -126,3 +126,9 @@ export function graciasSuelto(texto: string): boolean {
   if (/[?¿\d]/.test(t)) return false;
   return /^(ok|oka|okey|bueno|listo|perfecto|genial|dale|buenisimo|muchas|muchisimas|mil|igual|igualmente|nico|\s)*gracias(\s|nico|igual|igualmente)*$/.test(t.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim());
 }
+
+export const RESPUESTA_SALUDO = "¡Hola! Contame qué estás buscando y te paso el precio. Tenemos frutos secos, dátiles, pasas, semillas, granola y combos armados.";
+/** 29/12 (Noe): «¡Hola! buenas tardes», sin anuncio ni nada antes, recibía «En un rato te escribimos». Va al final: quien llega por un anuncio recibe su oferta. */
+export function saludoSuelto(texto: string): boolean {
+  return /^((hola|holis|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|como estas|como andan)\s*)+$/.test(limpio(texto));
+}
