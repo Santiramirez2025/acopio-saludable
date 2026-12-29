@@ -85,7 +85,8 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { cierreTrioPorDireccion, CAMINO_TRIO } from "./direccion-sin-ia";
+import { respuestaSinIA } from "./respuestas-sin-ia";
+import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
@@ -445,16 +446,16 @@ async function cerrarVenta(
 async function atenderDireccionTrioSinIA(e: Entrada, texto: string): Promise<boolean> {
   const guardado = await pedidoGuardado(e.clave).catch(() => null);
   if (guardado?.startsWith("orden:")) return false;
-  const hist = await historialDe(e.clave, 10).catch(() => []);
+  const hist = await historialDe(e.clave, 16).catch(() => []);
   const cfg = await leerConfig();
   const c = cierreTrioPorDireccion(texto, hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
   if (!c) return false;
   console.log("trío sin IA: cierra por dirección", cola(e.clave), c.lugar, c.costo);
-  await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", CAMINO_TRIO, { costo: c.costo, lugar: c.lugar }, c.direccion);
+  await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", caminoTrio(c.cantidad), { costo: c.costo, lugar: c.lugar }, c.direccion);
   const orden = (await pedidoGuardado(e.clave).catch(() => null))?.match(/^orden:(\d+)$/)?.[1];
   await avisarSantiago(
     orden ? "Pedido nuevo (bot sin IA)" : "Dirección sin pedido (bot sin IA)",
-    `${e.nombre ?? e.clave}: Trío al recibir en ${c.direccion} (${c.lugar}), envío ${pesos(c.costo)}.${orden ? ` Pedido ${numeroPedido(Number(orden))}.` : " No se creó el pedido: revisalo."}\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
+    `${e.nombre ?? e.clave}: ${c.cantidad > 1 ? `${c.cantidad} Tríos` : "Trío"} al recibir en ${c.direccion} (${c.lugar}), envío ${pesos(c.costo)}.${orden ? ` Pedido ${numeroPedido(Number(orden))}.` : " No se creó el pedido: revisalo."}\n${urlSitio()}/admin/whatsapp?c=${e.clave}`,
     { mail: false },
   ).catch(() => undefined);
   return true;
@@ -1450,7 +1451,8 @@ export async function atender(e: Entrada): Promise<void> {
       else await responder(e.clave, p.respuesta.texto);
     }
     // A Santiago, un aviso por charla por día (no uno por mensaje).
-    if (await primeraVezHoy(`sin-ia-${e.clave}`)) {
+    // 29/12: aviso solo cuando el bot no supo o piden una persona (antes, uno por cada charla nueva).
+    if ((!p.respuesta.texto || esEspera || /^(Ya lo busco|Dale, te escribe una persona)/.test(p.respuesta.texto)) && (await primeraVezHoy(`sin-ia-${e.clave}`))) {
       await avisarSantiago("Charla sin IA para vos", `⏳ ${e.nombre ?? "Alguien"} (${e.clave}) escribió y el bot está sin IA.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`, { mail: false });
     }
     return;
@@ -1825,6 +1827,14 @@ export async function pensar(c: {
     // no pide nada: no se contesta ni pasa a nadie.
     if (/^\s*\[(reacci[oó]n|sticker)[^\]]*\]\s*$/i.test(c.texto) || (c.texto.trim().length <= 12 && !/[\p{L}\p{N}]/u.test(c.texto))) {
       return { salientes: [], respuesta: { texto: "" }, derivar: false, conIA: false, sinIA: true };
+    }
+    // 29/12: las preguntas de antes de comprar (pago, cuándo llega, es caro, 2 Tríos, alergia), fijas y sin IA.
+    if (!c.negocio && !c.toque) {
+      const f = respuestaSinIA({ texto: c.texto, historial: c.historial, pesos });
+      if (f && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.startsWith(f.texto))) {
+        const salientes: Saliente[] = [f.botones?.length ? { tipo: "botones" as const, cuerpo: f.texto, botones: f.botones } : { tipo: "texto" as const, texto: f.texto }];
+        return { salientes, respuesta: { texto: f.texto }, derivar: true, conIA: false, sinIA: true };
+      }
     }
     // «Quiero precios de frutos secos por kilo» (el anuncio): la lista de hoy y la Despensa, sin esperar a nadie.
     // La charla igual pasa a Santiago para el cierre.

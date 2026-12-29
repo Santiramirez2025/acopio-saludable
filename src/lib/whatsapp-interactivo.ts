@@ -1222,7 +1222,7 @@ export function textoDondeEstanSinIA(c: { nombre: string | null; sinCargoDesde: 
   if (c.texto && quiereRetirar(c.texto)) {
     return [
       `¡Hola${c.nombre ? ` ${c.nombre}` : ""}! Somos de Córdoba y el reparto lo hacemos nosotros, de lunes a sábado desde el mediodía. Local a la calle todavía no tenemos.`,
-      `Te lo llevamos a tu casa o a donde estés en Carlos Paz${c.envioZona ? ` (envío ${c.pesos(c.envioZona)})` : ""} y lo pagás cuando te llega. ¿Me pasás calle y número?`,
+      `Te lo llevamos a tu casa o a donde estés en Córdoba o Carlos Paz${c.envioZona ? ` (envío ${c.pesos(c.envioZona)})` : ""} y lo pagás cuando te llega. ¿De qué ciudad sos?`,
     ].join("\n");
   }
   return [

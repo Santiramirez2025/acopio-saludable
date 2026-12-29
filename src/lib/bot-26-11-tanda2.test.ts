@@ -34,7 +34,8 @@ test("26/11 Teresita / 1/12: «lo paso a retirar» recibe el envío a domicilio 
   assert.equal(quiereRetirar("¿Dónde están ubicados?"), false);
   const t = textoDondeEstanSinIA({ nombre: "Teresita", sinCargoDesde: 20000, envioZona: 3000, pesos, texto: "Pásame dirección lo paso a retirar" });
   assert.doesNotMatch(t, /YPF/);
-  assert.match(t, /calle y número/);
+  // 29/12: primero la ciudad (a quien es de otra provincia no se le pide la calle).
+  assert.match(t, /¿De qué ciudad sos\?/);
   assert.doesNotMatch(t, /no damos/i);
   const s = textoDondeEstanSinIA({ nombre: null, sinCargoDesde: 20000, envioZona: 3000, pesos, texto: "dónde están?" });
   assert.doesNotMatch(s, /YPF/);

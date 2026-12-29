@@ -45,12 +45,14 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
   const otra = OTRA_PROVINCIA.find(([re]) => re.test(t));
   // «La Rioja. Capital», «Catamarca capital»: la capital es de esa provincia, no Córdoba.
   if (otra && !cordoba && !/\b(carlos paz|santa cruz del lago|calamuchita)\b/.test(t)) return { tipo: "correo", provincia: otra[1] };
+  // 29/12 (Carlos, Río Cuarto): el interior de Córdoba lejos de la capital va por transporte, no en el reparto. Con número es una calle.
+  if (!/\d/.test(t) && /\b(rio cuarto|villa maria|bell ville|marcos juarez|villa dolores|rio tercero|arroyito|oncativo|cruz del eje|dean funes|laboulaye|la carlota|villa del rosario|las varillas|morteros|huinca renanco|corral de bustos|leones|vicuna mackenna)\b/.test(t)) return { tipo: "correo", provincia: "Córdoba" };
   const sinRelleno = t.replace(/\b(hola|buenas|buen dia|soy|somos|de|del|la|el|vivo|estoy|en|yo|provincia|pcia|ciudad|capital federal|gracias|desde|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim();
   if (/^(cordoba|cba)( capital| cptal| ciudad)?$/.test(sinRelleno) || /\b(cordoba|cba) (capital|cptal|ciudad)\b|\bcapital\b.*\b(cordoba|cba)\b/.test(t)) return { tipo: "capital", envio: envioCordobaPara("cordoba capital") };
   const z = zonaDeLugar(t);
   if (z?.tipo === "propia") return { tipo: "propia", envio: envioPropia(t) };
   if (z?.tipo === "capital") return { tipo: "capital", envio: envioCordobaPara(t) };
-  if (z?.tipo === "correo") return /cordoba/i.test(z.provincia) ? null : { tipo: "correo", provincia: z.provincia };
+  if (z?.tipo === "correo") return { tipo: "correo", provincia: /cordoba|córdoba/i.test(z.provincia) ? "Córdoba" : z.provincia };
   return null;
 }
 

@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { respuestaSinIA, SIGUE_DIRECCION } from "./respuestas-sin-ia";
+import { cierreTrioPorDireccion } from "./direccion-sin-ia";
+import { textoCiudadSinIA } from "./ciudad-sin-ia";
+
+const pesos = (n: number) => `$ ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+const envioPropia = () => 5000;
+const trio = { de: "acopio", texto: "¡Hola! El Trío de frutos secos trae…: $ 29.900.\n¿De qué ciudad sos? Tocá tu zona 👇" };
+const charla = (ciudad: string) => [trio, { de: "yo", texto: ciudad }, { de: "acopio", texto: textoCiudadSinIA({ texto: ciudad, historial: [trio], nombre: null, envioPropia, pesos })! }];
+const r = (texto: string, historial = charla("Córdoba Capital")) => respuestaSinIA({ texto, historial, pesos });
+
+test("29/12: cada pregunta de antes de comprar se contesta y vuelve a pedir la dirección", () => {
+  const casos: [string, RegExp][] = [
+    ["Puedo pagar con transferencia?", /cuando te llega, en efectivo o por transferencia/],
+    ["Cuándo me llega?", /lunes a sábado desde el mediodía/],
+    ["En qué horario pasan?", /lunes a sábado/],
+    ["Es caro", /menos de \$ 10\.000 el kilo/],
+    ["Uy el envío es muy caro", /uno solo por todo el pedido/],
+    ["Es confiable? me da miedo que sea estafa", /No pagás nada por adelantado/],
+    ["Puedo cambiar las pasas por nueces?", /no le podemos cambiar/],
+  ];
+  for (const [t, re] of casos) { const x = r(t)!; assert.ok(x, t); assert.match(x.texto, re, t); assert.ok(x.texto.endsWith(SIGUE_DIRECCION), t); }
+});
+
+test("29/12: después de preguntar, la dirección igual crea el pedido; con 2 Tríos, crea 2", () => {
+  const h = [...charla("Córdoba Capital"), { de: "yo", texto: "Cuándo me llega?" }, { de: "acopio", texto: r("Cuándo me llega?")!.texto }];
+  assert.equal(cierreTrioPorDireccion("Paysandú 1056 barrio América", h, envioPropia)?.cantidad, 1);
+  const dos = r("Quiero 2 tríos")!.texto;
+  assert.match(dos, /2 Tríos: \$ 59\.800 \+ \$ 5\.000 de envío = \$ 64\.800/);
+  const c = cierreTrioPorDireccion("Alem 1012", [...charla("Carlos Paz"), { de: "yo", texto: "Quiero 2 tríos" }, { de: "acopio", texto: dos }], envioPropia);
+  assert.deepEqual([c?.cantidad, c?.costo, c?.lugar], [2, 5000, "Carlos Paz"]);
+  // Si en el medio escribió una persona con otro pedido (Alejandro), no se crea el Trío.
+  assert.equal(cierreTrioPorDireccion("Alem 1012", [...charla("Córdoba"), { de: "acopio", texto: "Los cuatro kilos son $94.400. Pasame calle, número y barrio.\nNico, de Acopio" }], envioPropia), null);
+});
+
+test("29/12: afuera de Córdoba nunca ofrece pago al recibir, y el sí lleva al botón de datos", () => {
+  const h = charla("Rosario");
+  for (const t of ["Puedo pagar con transferencia?", "Cuándo llega?", "Es confiable?", "Dale lo quiero", "pasame el alias"]) {
+    const x = r(t, h)!; assert.ok(x, t); assert.doesNotMatch(x.texto, /cuando te llega|cadete|calle, número/, t); assert.equal(x.botones?.[0].id, "transf|/carrito?p=c-trio-de-frutos-secos*1~~Rosario", t);
+    assert.ok(x.botones![0].titulo.length <= 20);
+  }
+  assert.match(r("No quiero pagar antes", h)!.texto, /solo podemos despachar con el pago antes/);
+  assert.match(r("Gracias, estamos lejos", h)!.texto, /Gracias por escribirnos/);
+});
+
+test("29/12: con alergia o celiaquía no se vende", () => {
+  for (const t of ["Tiene maní? soy alérgica", "Mi hijo es alérgico a los frutos secos", "Es sin TACC?", "Sirve para celíacos?"]) {
+    const x = r(t)!; assert.match(x.texto, /no te lo recomendamos/, t); assert.doesNotMatch(x.texto, /calle|agendado/, t);
+  }
+});
+
+test("29/12: no pisa la dirección, la ciudad ni el primer mensaje", () => {
+  for (const t of ["Paysandú 1056 barrio América", "Córdoba", "Rosario", "Villa Allende", "Alem 1012 casa 2", "Ok", "Gracias", "9 de julio 1200", "Buenos Aires 450 2 piso"]) assert.equal(r(t), null, t);
+  assert.equal(r("¡Hola! Quiero el Trío de 3 kilos. Cómo se paga?", []), null);
+  assert.equal(textoCiudadSinIA({ texto: "Río Cuarto", historial: [trio], nombre: null, envioPropia, pesos })?.startsWith("¡Genial! Al interior de Córdoba te lo mandamos por Vía Cargo"), true);
+});
+
+test("29/12: frases reales que confundían", () => {
+  assert.match(r("O sea abono cuando llega?")!.texto, /lo pagás cuando te llega|Lo pagás cuando te llega/);
+  assert.match(r("No no es muy caro..graciasss")!.texto, /^¡Gracias por escribirnos/);
+  assert.equal(r("Ok", charla("Entre Ríos")), null);
+  assert.equal(r("Si...mándame también el kg de avena......cuando me llega?"), null);
+  assert.match(r("Las castañas de caju me caen mal. No sé pueden reemplazar?")!.texto, /no te lo recomendamos/);
+});
