@@ -34,6 +34,9 @@ export function etapaDeVenta(historial: Turno[]): Etapa {
   return { tipo: "sin-ciudad" };
 }
 
+/** Correo Argentino, tarifa publicada de encomienda nacional hasta 5 kg ($33.900, 29/12/2026). Revisar cuando cambie. */
+export const ENVIO_AFUERA_APROX = "El envío lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000. Es por paquete, así que conviene juntar varias cosas.";
+
 export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boolean };
 
 export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n: number) => string }): RespuestaSinIA | null {
@@ -62,6 +65,13 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
 
   // «Muy caro, gracias»: se despidió. No se le insiste.
   if (/\bgracias\w*$/.test(t) && /\bcar[oa]\b/.test(t)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
+
+  // 29/12 (Bautista): «Los dátiles de dónde son» recibía «Somos de Córdoba…». Sin nombrar variedad ni país (política de Santiago).
+  if (/\bdatil(es)?\b/.test(t) && /\b(de )?donde (son|vienen|los traen|salen)\b|\bque (origen|procedencia)\b|\bimportados?\b/.test(t)) return r("Los dátiles son importados, y el origen cambia según la partida.");
+  // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
+  if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(ENVIO_AFUERA_APROX);
+  // «Estoy de viaje, llego y me comunico», «me fijo y te aviso».
+  if (/\b(me comunico|(te|les|los) (aviso|escribo|confirmo|hablo|llamo)|me fijo y|lo pienso|lo voy a pensar)\b/.test(t) && !/[?¿]/.test(c.texto)) return { texto: "¡Dale! Cuando quieras nos escribís por acá 🙌" };
 
   // Salud primero: nunca se vende por encima de una alergia.
   if (/\balergi\w*|\bcaen? mal\b|\bceliac\w*|\bsin tacc\b|\bgluten\b/.test(t)) {

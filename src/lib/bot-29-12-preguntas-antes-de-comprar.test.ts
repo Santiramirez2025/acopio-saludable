@@ -153,3 +153,12 @@ test("29/12 (Armando): repite que lo quiere y sigue la venta", () => {
   const h = [trio, { de: "yo", texto: "Quiero hacer un pedido" }, { de: "acopio", texto: PIDE_ZONA }];
   assert.match(textoCiudadSinIA({ texto: "Córdoba Capital", historial: h, nombre: null, envioPropia, pesos })!, /calle, número y barrio/);
 });
+
+test("29/12 (Bautista, Oscar): origen de los dátiles, costo del envío afuera y «me comunico»", () => {
+  const h = charla("Rosario");
+  assert.match(r("Los dátiles de donde son", h)!.texto, /importados/);
+  assert.match(r("El envío cuanto estará hasta aquí", h)!.texto, /34\.000/);
+  assert.doesNotMatch(r("Cuánto sale el envío?")?.texto ?? "", /34\.000/);
+  for (const t of ["Gracias por la información estoy de viaje llego y me comunico", "Ya me fijo y te aviso"]) assert.match(r(t, [trio])!.texto, /Cuando quieras/, t);
+  assert.equal(preguntaDondeEstan("De donde son?"), true);
+});
