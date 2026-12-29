@@ -1,3 +1,4 @@
+import { productoPreguntado } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto } from "./respuestas-sin-ia";
@@ -88,4 +89,9 @@ test("29/12: un gracias suelto no recibe «En un rato te escribimos»", () => {
 test("29/12 (Mabel, Azul; Norma, Río Grande): se despide y no recibe «En un rato te escribimos»", () => {
   for (const t of ["Hola....no...pensé eran de más cerca....igual gracias...se ven tentadores !!", "No me conviene, gracias por tu tiempo"])
     assert.match(crudo(t, [trio])!.texto, /^¡Gracias por escribirnos! Cualquier cosa, acá estamos\.$/, t);
+});
+
+test("29/12 (Susana): «¿vendés pistachos?» es una pregunta de precio de un producto", () => {
+  for (const t of ["¡Hola! buen día vendes pistachos ? Precio por favor gracias", "Vendés pistachos?", "Manejan pistachos?", "Trabajan pistachos?"])
+    assert.deepEqual(productoPreguntado(t), ["pistacho"], t);
 });
