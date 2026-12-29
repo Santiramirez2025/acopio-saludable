@@ -1,4 +1,4 @@
-import { productoPreguntado } from "./precio-producto-sin-ia";
+import { productoPreguntado, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { respuestaSinIA, SIGUE_DIRECCION, graciasSuelto } from "./respuestas-sin-ia";
@@ -94,4 +94,15 @@ test("29/12 (Mabel, Azul; Norma, Río Grande): se despide y no recibe «En un ra
 test("29/12 (Susana): «¿vendés pistachos?» es una pregunta de precio de un producto", () => {
   for (const t of ["¡Hola! buen día vendes pistachos ? Precio por favor gracias", "Vendés pistachos?", "Manejan pistachos?", "Trabajan pistachos?"])
     assert.deepEqual(productoPreguntado(t), ["pistacho"], t);
+});
+
+test("29/12 (Pedro, Capilla del Monte): la localidad y dos productos juntos", () => {
+  assert.match(textoCiudadSinIA({ texto: "Capilla del monte", historial: [trio], nombre: null, envioPropia, pesos })!, /interior de Córdoba.*Correo Argentino/);
+  assert.equal(textoCiudadSinIA({ texto: "Cosquín", historial: [trio], nombre: null, envioPropia, pesos }), null);
+  const productos = [
+    { producto: "Nuez Mariposa blanca light", presentacion: "x 1 kg", precio: 24500, contenido: 1, unidad: "kg", categoria: "a" },
+    { producto: "Almendras Guara", presentacion: "x 1 kg", precio: 39000, contenido: 1, unidad: "kg", categoria: "a" },
+  ];
+  const t = textoPrecioProductoSinIA({ texto: "Nueces y almendras también venden", historial: [], productos, pesos })!;
+  assert.match(t, /Nuez Mariposa/); assert.match(t, /Almendras Guara/);
 });

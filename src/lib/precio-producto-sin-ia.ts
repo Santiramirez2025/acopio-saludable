@@ -53,7 +53,12 @@ export function textoPrecioProductoSinIA(o: {
 }): string | null {
   const palabras = productoPreguntado(o.texto, o.historial);
   if (!palabras) return null;
-  const hallados = productosQueCoinciden(palabras, o.productos).slice(0, 3);
+  let hallados = productosQueCoinciden(palabras, o.productos).slice(0, 3);
+  // 29/12 (Pedro): «Nueces y almendras también venden». Son dos productos, no uno que tenga las dos palabras.
+  if (!hallados.length && palabras.length > 1 && /,|\sy\s|\so\s/i.test(o.texto)) {
+    const porUno = palabras.map((w) => productosQueCoinciden([w], o.productos)[0]);
+    if (porUno.every(Boolean)) hallados = porUno.filter((p, i) => porUno.indexOf(p) === i);
+  }
   if (!hallados.length) return null;
   const renglon = (p: ProductoLista) => `• ${p.producto}${p.presentacion && !norm(p.producto).includes(norm(p.presentacion)) ? ` ${p.presentacion}` : ""}: ${o.pesos(p.precio)}`;
   // 29/12: sin ciudad dicha, «¿te lo sumo?» no llevaba a ningún lado («Córdoba capital» recibía la espera).

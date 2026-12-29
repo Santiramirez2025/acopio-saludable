@@ -198,7 +198,7 @@ test("Kit, otra ciudad con la provincia dicha (Ino, Jujuy; 🤣, Corrientes 10/1
   assert.equal(provinciaCorreoKit("otra ciudad"), null);
   const txt = JSON.stringify(planOtraCiudadKit(provinciaCorreoKit("Jujuy")));
   assert.match(txt, /A Jujuy el Kit Regalo .* por Vía Cargo/);
-  assert.match(txt, /el envío lo abonás vos al retirarlo/);
+  assert.match(txt, /el envío va a tu cargo/);
   assert.doesNotMatch(txt, /Cosqu[ií]n|De dónde sos/);
 });
 
@@ -217,7 +217,7 @@ test("Kit fuera de la zona: Vía Cargo con el envío a cargo del cliente, sin ni
     const o = planOtraCiudadKit("Misiones", envio);
     const t = o[0].tipo === "botones" ? o[0].cuerpo + o[0].botones.map((b) => b.titulo).join(" ") : "";
     assert.match(t, /Vía Cargo/);
-    assert.match(t, /el envío lo abonás vos al retirarlo/);
+    assert.match(t, /el envío va a tu cargo/);
     assert.doesNotMatch(t, /3[67]\.[05]00|correo/);
   }
 });

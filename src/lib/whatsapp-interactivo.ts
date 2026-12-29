@@ -456,7 +456,7 @@ export function textoPreciosPorKilo(
     ...renglones,
     "",
     `Lo que más sale es la Despensa de 4 kilos${trae.length ? ` (${trae.join(", ")})` : ""}: ${pesos(despensa.precio)}${transf ? `, ${pesos(transf)} por transferencia` : ""}.`,
-    "En Carlos Paz y la zona te la llevamos nosotros; se paga antes del reparto, por transferencia o Mercado Pago.",
+    "En Córdoba y Carlos Paz te lo llevamos nosotros y lo pagás cuando te llega. Al resto del país va por Vía Cargo o Correo Argentino: se paga antes por transferencia y el envío va a tu cargo.",
     "¿De qué ciudad sos, así te digo el envío?",
   ].join("\n");
 }
@@ -828,7 +828,7 @@ export function planSinApuro(nombre: string | null, tienda: string, zona?: "prop
   const entrega =
     zona === "propia" ? " En Carlos Paz y la zona te lo llevamos nosotros y lo pagás cuando te llega."
     : zona === "capital" ? " A Córdoba te lo llevamos nosotros en el viaje y lo pagás cuando te llega."
-    : zona === "correo" ? " Te lo mandamos por Vía Cargo y el envío lo abonás vos al retirarlo."
+    : zona === "correo" ? " Te lo mandamos por Vía Cargo o Correo Argentino y el envío va a tu cargo."
     : "";
   return [{ tipo: "texto", texto: `¡Dale${quien}! Sin apuro 🙌 Te lo dejo guardado.${entrega} Si te queda alguna duda, preguntame por acá nomás.` }];
 }

@@ -34,6 +34,8 @@ const OTRA_PROVINCIA: [RegExp, string][] = [
   [/\b(tierra del fuego|ushuaia|rio grande)\b/, "Tierra del Fuego"],
 ];
 
+const INTERIOR_LEJOS = /\b(capilla del monte|la cumbre|los cocos|san esteban|san marcos sierras?|san francisco|villa general belgrano|santa rosa de calamuchita|mina clavero|nono|(villa )?cura brochero|embalse|almafuerte|hernando|rio primero|general deheza|general cabrera|villa del totoral|villa de soto|jovita|oliva|tancacha|berrotaran|balnearia|brinkmann|las perdices)\b/;
+
 export type CiudadSinIA = { tipo: "propia" | "capital"; envio: number } | { tipo: "correo"; provincia: string } | null;
 
 /** De dónde es, según lo que escribió. null si no se entiende (sigue el camino de siempre). */
@@ -53,6 +55,9 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
   if (z?.tipo === "propia") return { tipo: "propia", envio: envioPropia(t) };
   if (z?.tipo === "capital") return { tipo: "capital", envio: envioCordobaPara(t) };
   if (z?.tipo === "correo") return { tipo: "correo", provincia: /cordoba|córdoba/i.test(z.provincia) ? "Córdoba" : z.provincia };
+  // 29/12 (Pedro, Capilla del Monte): más localidades del interior que quedaban sin respuesta. Las que están a mano
+  // (Cosquín, La Falda, Huerta Grande, Valle Hermoso, Río Segundo, Monte Cristo) no van acá: el envío lo decide una persona.
+  if (!/\d/.test(t) && INTERIOR_LEJOS.test(t)) return { tipo: "correo", provincia: "Córdoba" };
   return null;
 }
 

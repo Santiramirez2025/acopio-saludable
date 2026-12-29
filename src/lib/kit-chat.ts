@@ -384,7 +384,7 @@ export function planOtraCiudadKit(provincia: string | null = null, envioCorreo: 
     return [
       {
         tipo: "botones",
-        cuerpo: `A ${provincia} el Kit Regalo ($ 99.000) te lo mandamos por Vía Cargo: el Kit se paga antes de despachar y el envío lo abonás vos al retirarlo.\n\nSi preferís algo más liviano, el Trío de 3 kg viaja mucho más barato. ¿Cuál preferís?`,
+        cuerpo: `A ${provincia} el Kit Regalo ($ 99.000) te lo mandamos por Vía Cargo o Correo Argentino: el Kit se paga antes de despachar y el envío va a tu cargo.\n\nSi preferís algo más liviano, el Trío de 3 kg viaja mucho más barato. ¿Cuál preferís?`,
         botones: [
           { id: "op|Quiero el Kit Regalo por correo, soy de otra ciudad", titulo: "Kit por Vía Cargo" },
           { id: "op|Quiero ver el Trío de frutos secos", titulo: "Ver el Trío 3 kg" },
