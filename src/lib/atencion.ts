@@ -88,6 +88,7 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
+import { vuelveAComprar } from "./vuelve-a-comprar";
 import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
@@ -1487,7 +1488,9 @@ export async function atender(e: Entrada): Promise<void> {
       FROM "WhatsappMensaje"
       WHERE "telefono" = ${e.clave} AND "fecha" > now() - interval '24 hours'`.catch(() => [{ persona: 1, espera: 1 }]);
     const atendida = { n: (vistos?.persona ?? 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
-    const conPedido = Boolean(guardado?.startsWith("orden:"));
+    // 30/12 (Eva): el pedido anterior ya entregado no la deja sin respuesta cuando pregunta para comprar de nuevo.
+    const ordenPrevia = guardado?.startsWith("orden:") ? await prisma.order.findUnique({ where: { id: Number(guardado.slice(6)) || 0 }, select: { estado: true } }).catch(() => null) : null;
+    const conPedido = Boolean(guardado?.startsWith("orden:")) && !(!esEspera && vuelveAComprar(texto, ordenPrevia?.estado));
     // 28/12: si la respuesta trae foto o botones (el Trío con sus zonas), sale tal cual; antes sin IA solo salía el texto.
     if (p.respuesta.texto && !atendida?.n && !conPedido) {
       if (canal === "whatsapp" && p.salientes.some((x) => x.tipo !== "texto")) await responderWhatsapp(e.clave, p.salientes);
