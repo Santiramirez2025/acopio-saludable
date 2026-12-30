@@ -81,6 +81,37 @@ export async function GET(req: Request) {
     return NextResponse.json({ dias, anuncios: filas.map((f: Fila) => ({ anuncio: f.anuncio, titulo: f.titulo, charlas: Number(f.charlas), pedidos: Number(f.pedidos), compradores: Number(f.compradores), kits: Number(f.kits), plata: n(f.plata) })) });
   }
 
+  // 29/12 (Santiago: «ayer 13 ventas y hoy 4»): el embudo por día y por zona del teléfono, para saber si cayó el bot o
+  // cayó la cantidad de gente de Córdoba. Solo cuenta, no trae datos de clientes. ?que=embudo&dias=30
+  if (que === "embudo") {
+    const dias = Math.min(90, Math.max(1, Number(u.get("dias")) || 14));
+    type Emb = { dia: string; zona: string; anuncio: string | null; charlas: bigint; siguieron: bigint; pedidos: bigint; vivos: bigint; plata: unknown };
+    const filas: Emb[] = await prisma.$queryRaw<Emb[]>`
+      WITH c AS (
+        SELECT telefono, COALESCE("anuncioId", "primerAnuncioId") AS anuncio, COALESCE("anuncioFecha", creado) AS desde,
+               right(regexp_replace(telefono, '\\D', '', 'g'), 10) AS t10,
+               CASE WHEN telefono ~ '^549(351|3541|3543|3547|3525)' THEN 'cordoba'
+                    WHEN telefono ~ '^549(353|354|3521|3522|3524|3562|3563|3564|357|358|3382|3385|3387|3467|3468|3472)' THEN 'interior'
+                    ELSE 'afuera' END AS zona
+        FROM "WhatsappConversacion"
+        WHERE COALESCE("anuncioFecha", creado) > now() - make_interval(days => ${dias}) AND "prospecto" IS NULL
+      )
+      SELECT to_char(c.desde - interval '3 hours', 'YYYY-MM-DD') AS dia, c.zona, c.anuncio, count(*) AS charlas,
+             count(*) FILTER (WHERE (SELECT count(*) FROM "WhatsappMensaje" m WHERE m.telefono = c.telefono AND m.de = 'cliente' AND m.fecha >= c.desde - interval '2 minutes') > 1) AS siguieron,
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o.telefono, '\\D', '', 'g'), 10) = c.t10 AND o."createdAt" >= c.desde - interval '1 hour')) AS pedidos,
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o.telefono, '\\D', '', 'g'), 10) = c.t10 AND o."createdAt" >= c.desde - interval '1 hour' AND o.estado <> 'CANCELADO')) AS vivos,
+             COALESCE(sum((SELECT sum(o.total) FROM "Order" o WHERE right(regexp_replace(o.telefono, '\\D', '', 'g'), 10) = c.t10 AND o."createdAt" >= c.desde - interval '1 hour' AND o.estado = 'ENTREGADO')), 0) AS plata
+      FROM c GROUP BY 1, 2, 3 ORDER BY 1, 2`;
+    const ventas = await prisma.$queryRaw<{ dia: string; estado: string; n: bigint; plata: unknown }[]>`
+      SELECT to_char("createdAt" - interval '3 hours', 'YYYY-MM-DD') AS dia, estado::text AS estado, count(*) AS n, COALESCE(sum(total), 0) AS plata
+      FROM "Order" WHERE "createdAt" > now() - make_interval(days => ${dias}) GROUP BY 1, 2 ORDER BY 1`;
+    return NextResponse.json({
+      dias,
+      charlas: filas.map((f: Emb) => ({ dia: f.dia, zona: f.zona, anuncio: f.anuncio, charlas: Number(f.charlas), siguieron: Number(f.siguieron), pedidos: Number(f.pedidos), vivos: Number(f.vivos), plata: n(f.plata) })),
+      pedidos: ventas.map((v: { dia: string; estado: string; n: bigint; plata: unknown }) => ({ dia: v.dia, estado: v.estado, n: Number(v.n), plata: n(v.plata) })),
+    });
+  }
+
   if (que === "pedidos") {
     const hace7 = new Date(Date.now() - 7 * 86_400_000);
     // ?codigo=AS-00034 trae ese pedido aunque sea viejo (para recompras: ver la dirección de la vez pasada).
