@@ -406,6 +406,9 @@ export function pidePreciosPorKilo(texto: string): boolean {
   // 29/12 (io): «Quiero list de precios» recibía la oferta del Trío.
   if (/\blista\b/.test(t) && /\bprecios?\b/.test(t)) return true;
   if (/\b(mandame|mandas|me mandas|pasame|pasas|me pasas|me pasan|enviame|me envias)\b[^?]{0,25}\b(precios|lista)\b/.test(t)) return true;
+  // 30/12 (Nancy): «cuánto está el kg de harina de almendras» pregunta por ese producto, no por la lista. Los que
+  // están en la lista (nuez, mix, cajú, pasas, dátiles) la siguen recibiendo.
+  if (/\b(kilos?|kg) de (?!(los |las |la )?(frutos|frutas|productos|todo|cada|nue[zc]|mix|caju|castan|pasas?|datil))[a-z]{3,}/.test(t) && !/\bfrutos secos\b/.test(t)) return false;
   return /\b(por|x|el|al) ?(kilo|kg)\b|\bkilos?\b|\bfrutos secos\b/.test(t);
 }
 
