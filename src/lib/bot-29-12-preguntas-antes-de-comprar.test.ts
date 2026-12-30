@@ -248,3 +248,9 @@ test("29/12 (Salta): «Ok. Gracias por la info» no recibe una espera", () => {
   assert.ok(graciasSuelto("Ok. Gracias por la info"));
   assert.ok(!graciasSuelto("Gracias por la info, quiero uno"));
 });
+
+test("29/12 (Jorge y Neuquén): las góndolas pedidas de cualquier forma y el precio del envío a otra provincia", () => {
+  for (const t of ["Pásame góndola así vemos bien", "Bueno espero que me pases el ver las góndolas, gracias Jorge", "Ver las góndolas"]) assert.ok(abreSuper(t), t);
+  assert.match(textoCiudadSinIA({ texto: "¿Cuál es el precio del envío a Neuquén?", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
+  assert.doesNotMatch(textoCiudadSinIA({ texto: "Neuquén", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
+});
