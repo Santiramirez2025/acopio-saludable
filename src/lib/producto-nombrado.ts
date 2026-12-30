@@ -105,6 +105,9 @@ export function vaDirectoAlProducto(texto: string | null | undefined): boolean {
   if (!t || t.length > 240) return false;
   if (/\b(trio|kit|combo|despensa|alacena|caja|regalo|navide\w*|canasta|recarga|mayorista|revend\w*|negocio|local)\b/.test(t)) return false;
   if (/\b(reclam\w*|no me lleg\w*|no lleg\w*|llego mal|vino mal|faltaba|falto|roto|devol\w*|cambi\w*|reemplaz\w*|en (lugar|vez) de|cancel\w*)\b/.test(t)) return false;
+  // 30/12 (Liliana: «hago pan dulces para vender, necesito bastante nueces y busco precio» → le ofreció un pan dulce):
+  // cuenta lo que ella elabora y pide cantidad. Lo contesta una persona, con el precio por cantidad.
+  if (/\b(hago|hacemos|elabor\w*|fabric\w*|cocino|para (vender|la venta|producir))\b/.test(t)) return false;
   if (/\b([2-9]|\d{2,}|dos|tres|cuatro|cinco|seis|diez)\s*(kg|kilos?|bolsas?|paquetes?|unidades)\b/.test(t)) return false;
   if (/\b(donde (estan|queda|son)|horario|retir\w*|transfer\w*|alias|mercado ?pago|tarjeta|factura|cuando (llega|me lo|lo trae|pasan)|hacen envios?|envian a|llegan a)\b/.test(t)) return false;
   const pide = /\b(quiero|queria|quisiera|necesito|busco|me (das|das|pasas|mandas|traes|sumas|anotas)|mandame|pasame|anotame|sumame|tenes|tienen|hay|precio|cuanto|sale|vale|esta a|estaba a)\b/.test(t) || preciosNombrados(t).length > 0;

@@ -1,3 +1,4 @@
+import { vaDirectoAlProducto } from "./producto-nombrado";
 import { asentimientoSuelto, esperaSinIA } from "./respuestas-sin-ia";
 import { abreSuper } from "./super-chat";
 import { preguntaDondeEstan, pidePreciosPorKilo } from "./whatsapp-interactivo";
@@ -253,4 +254,9 @@ test("29/12 (Jorge y Neuquén): las góndolas pedidas de cualquier forma y el pr
   for (const t of ["Pásame góndola así vemos bien", "Bueno espero que me pases el ver las góndolas, gracias Jorge", "Ver las góndolas"]) assert.ok(abreSuper(t), t);
   assert.match(textoCiudadSinIA({ texto: "¿Cuál es el precio del envío a Neuquén?", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
   assert.doesNotMatch(textoCiudadSinIA({ texto: "Neuquén", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
+});
+
+test("30/12 (Liliana): elabora para vender y pide cantidad, no se le ofrece el producto que hace", () => {
+  assert.ok(!vaDirectoAlProducto("Lo q pasa q hago pan dulces para vender,  y necesito bastante nueces y busco precio"));
+  assert.ok(vaDirectoAlProducto("Necesito nueces"));
 });
