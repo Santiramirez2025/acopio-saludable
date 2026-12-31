@@ -269,6 +269,27 @@ export async function POST(req: Request) {
     const d = await prisma.$queryRaw<{ tabla: unknown }[]>`SELECT "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
     return NextResponse.json({ ok: true, antes, despues: leerTabla(d[0]?.tabla) });
   }
+  // 31/12 (Santiago: «preguntarle si van a estar, el reparto sale a la 1»): aviso que pide confirmar, también con la
+  // charla cerrada (plantilla aprobada con hora). Uno por pedido y por día, solo pedidos abiertos.
+  if (b.accion === "confirmar-reparto") {
+    const c = b as unknown as { id?: number; hora?: string; texto?: string };
+    const hora = String(c.hora ?? "").trim();
+    if (!Number.isInteger(c.id) || !/^\d{1,2}([:.]\d{2})?( h)?$/.test(hora)) return NextResponse.json({ error: "Faltan id u hora (ej. «13 h»)" }, { status: 400 });
+    const p = await prisma.order.findUnique({ where: { id: c.id as number } });
+    if (!p || p.estado === "ENTREGADO" || p.estado === "CANCELADO") return NextResponse.json({ error: "El pedido no existe o está cerrado" }, { status: 409 });
+    const { telefonoWa } = await import("@/lib/telefono");
+    const tel = telefonoWa(p.telefono);
+    if (!tel) return NextResponse.json({ error: "Sin WhatsApp válido" }, { status: 409 });
+    const ya = await prisma.orderEvent.findFirst({ where: { orderId: p.id, nota: { startsWith: "Se le pidió confirmar el reparto" }, fecha: { gte: new Date(Date.now() - 12 * 3_600_000) } } });
+    if (ya) return NextResponse.json({ error: "Ya se le pidió hoy" }, { status: 409 });
+    const { avisarReparto } = await import("@/lib/aviso-reparto");
+    const pn = p.nombre.trim().split(/\s+/)[0] ?? "";
+    const nombre = /^\p{L}{3,}$/u.test(pn) ? pn[0].toUpperCase() + pn.slice(1).toLowerCase() : "";
+    const codigo = `AS-${String(p.id).padStart(5, "0")}`;
+    const via = await avisarReparto(tel, nombre, codigo, hora, String(c.texto ?? "").trim() || `¡Hola${nombre ? ` ${nombre}` : ""}! Tu pedido ${codigo} sale en el reparto de hoy a las ${hora}. ¿Vas a estar para recibirlo? Nico, de Acopio`);
+    if (via) await prisma.orderEvent.create({ data: { orderId: p.id, estado: p.estado, nota: `Se le pidió confirmar el reparto de las ${hora} (${via})` } }).catch(() => undefined);
+    return NextResponse.json({ ok: Boolean(via), via }, { status: via ? 200 : 502 });
+  }
   if (b.accion === "envios") {
     const e = b as unknown as { carlosPaz?: number; cordoba?: number };
     const cp = Number(e.carlosPaz), cba = Number(e.cordoba);
