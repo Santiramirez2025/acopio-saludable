@@ -37,17 +37,17 @@ export type CorreoId = (typeof CORREOS)[number]["id"];
  * 31/12 (Santiago: «te doy el ok»): reemplaza a la de Andreani, más cara. Solo se usa mientras no estén las
  * credenciales de la API o si falla. Correo sube sin avisar (sept, oct y dic de 2026): revisarla cada mes.
  *
- * Medido: 1, 2, 3 y 5 kg, 10 kg a domicilio y 15 kg a domicilio en zona 1. Lo demás está estimado hacia arriba
- * (10 kg a sucursal: 4 % menos que a domicilio; desde 15 kg, por los saltos publicados): vender a pérdida es peor.
+ * Zonas 1 y 3: medidas, o la tabla de noviembre del panel más la suba del 6 % de diciembre (coincide con lo medido).
+ * Zona 2: medida hasta 5 kg y en 20 kg; 10 kg a sucursal, 15 y 25 kg están estimados hacia arriba.
  */
-const ZONA_1 = { sucursal: [7143, 8404, 9294, 14893, 23050, 36100, 44700, 70700], domicilio: [10841, 11161, 11785, 17929, 23980, 37156, 44700, 70700] };
+const ZONA_1 = { sucursal: [7143, 8404, 9294, 14893, 22782, 35298, 42459, 49940], domicilio: [10841, 11161, 11785, 17929, 23980, 37156, 44695, 52239] };
 export const TABLA_EJEMPLO: TablaEnvios = {
   tramosKg: [1, 2, 3, 5, 10, 15, 20, 25],
   zonas: {
     cordoba: { ...ZONA_1, plazo: "2 a 5 días hábiles" },
     centro: { ...ZONA_1, plazo: "2 a 5 días hábiles" },
-    norte: { sucursal: [7860, 9156, 10543, 17943, 27450, 43800, 55200, 70700], domicilio: [11808, 12195, 13293, 20090, 28565, 45200, 55200, 70700], plazo: "3 a 7 días hábiles" },
-    patagonia: { sucursal: [8210, 9872, 11950, 21054, 33000, 52700, 68900, 102750], domicilio: [11894, 12896, 14182, 22161, 34346, 54300, 68900, 102750], plazo: "3 a 7 días hábiles" },
+    norte: { sucursal: [7860, 9156, 10543, 17943, 27450, 43800, 52823, 65000], domicilio: [11808, 12195, 13293, 20090, 28565, 45200, 55191, 66500], plazo: "3 a 7 días hábiles" },
+    patagonia: { sucursal: [8210, 9872, 11950, 21054, 32629, 51781, 65082, 78384], domicilio: [11894, 12896, 14182, 22161, 34346, 54217, 67453, 80679], plazo: "3 a 7 días hábiles" },
   },
   seguroPct: 0,
   correo: "micorreo",
