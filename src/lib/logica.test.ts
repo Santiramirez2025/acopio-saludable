@@ -174,7 +174,7 @@ test("envíos: tabla por peso y zona", () => {
   assert.equal(precioBulto([10, 20, 30], [1, 5, 10], 5000), 20);
   assert.equal(precioBulto([10, 20, 30], [1, 5, 10], 20000), 60);
   const r = cotizarConTabla(t, "Mendoza", [{ pesoG: 24000, unidades: 5, excedido: false }, { pesoG: 800, unidades: 1, excedido: false }]);
-  assert.equal(r.find((x) => x.modalidad === "sucursal")!.costo, t.zonas.centro.sucursal[5] + t.zonas.centro.sucursal[0]);
+  assert.equal(r.find((x) => x.modalidad === "sucursal")!.costo, t.zonas.norte.sucursal[7] + t.zonas.norte.sucursal[0]);
   assert.deepEqual(cotizarConTabla(t, "Narnia", [{ pesoG: 1, unidades: 1, excedido: false }]), []);
   assert.equal(leerTabla({ tramosKg: [1], zonas: {} }), TABLA_EJEMPLO);
 });

@@ -1,6 +1,7 @@
 // Orquestador de envíos: entrega propia + correos con credenciales; la tabla entra como respaldo.
 
 import { ENVIO_SIEMPRE } from "../minimo-zona";
+import { conEmbalaje } from "./bultos";
 import { cpEnLista, zonaDeProvincia } from "./geo";
 import { cargoVecinaPorCp, envioVecina } from "./vecinas";
 import { pesos, precioRedondo } from "../precios";
@@ -87,7 +88,7 @@ export async function cotizarEnvio(
       plazo: `Te lo llevamos en ${paga.plazo || cfg.plazoEntregaPropia || "24 a 48 hs hábiles"}. Coordinamos el horario por WhatsApp.`,
     });
   }
-  const consulta = { cpOrigen: cfg.cpOrigen, cpDestino: pedido.cpDestino, provincia: pedido.provincia, bultos: pedido.bultos, valorDeclarado: pedido.subtotal };
+  const consulta = { cpOrigen: cfg.cpOrigen, cpDestino: pedido.cpDestino, provincia: pedido.provincia, bultos: conEmbalaje(pedido.bultos), valorDeclarado: pedido.subtotal };
   const deCorreos = (
     await Promise.all(
       proveedores

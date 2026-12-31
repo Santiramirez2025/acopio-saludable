@@ -1,38 +1,40 @@
-// Provincias, zonas de envío (medidas desde Córdoba) y códigos postales.
+// Provincias, zonas de envío y códigos postales.
+// 31/12/2026: las zonas son las de Correo Argentino (cobra por provincia de destino; el origen no cambia el precio).
+// Córdoba y «centro» son su zona 1; «norte», la 2; «patagonia», la 3. Los ids quedan como estaban: la tabla guardada los usa.
 
 export const ZONAS = [
   { id: "cordoba", nombre: "Córdoba" },
-  { id: "centro", nombre: "Centro, Cuyo y Buenos Aires" },
-  { id: "norte", nombre: "Norte y Litoral" },
-  { id: "patagonia", nombre: "Patagonia" },
+  { id: "centro", nombre: "Buenos Aires, Santa Fe, Entre Ríos y La Pampa" },
+  { id: "norte", nombre: "Cuyo, Litoral, NOA, Neuquén y Río Negro" },
+  { id: "patagonia", nombre: "Salta, Jujuy y Patagonia sur" },
 ] as const;
 export type ZonaId = (typeof ZONAS)[number]["id"];
 
 export const PROVINCIAS: { nombre: string; zona: ZonaId }[] = [
   { nombre: "Buenos Aires", zona: "centro" },
   { nombre: "Ciudad Autónoma de Buenos Aires", zona: "centro" },
-  { nombre: "Catamarca", zona: "centro" },
+  { nombre: "Catamarca", zona: "norte" },
   { nombre: "Chaco", zona: "norte" },
   { nombre: "Chubut", zona: "patagonia" },
   { nombre: "Córdoba", zona: "cordoba" },
   { nombre: "Corrientes", zona: "norte" },
   { nombre: "Entre Ríos", zona: "centro" },
   { nombre: "Formosa", zona: "norte" },
-  { nombre: "Jujuy", zona: "norte" },
+  { nombre: "Jujuy", zona: "patagonia" },
   { nombre: "La Pampa", zona: "centro" },
-  { nombre: "La Rioja", zona: "centro" },
-  { nombre: "Mendoza", zona: "centro" },
+  { nombre: "La Rioja", zona: "norte" },
+  { nombre: "Mendoza", zona: "norte" },
   { nombre: "Misiones", zona: "norte" },
-  { nombre: "Neuquén", zona: "patagonia" },
-  { nombre: "Río Negro", zona: "patagonia" },
-  { nombre: "Salta", zona: "norte" },
-  { nombre: "San Juan", zona: "centro" },
-  { nombre: "San Luis", zona: "centro" },
+  { nombre: "Neuquén", zona: "norte" },
+  { nombre: "Río Negro", zona: "norte" },
+  { nombre: "Salta", zona: "patagonia" },
+  { nombre: "San Juan", zona: "norte" },
+  { nombre: "San Luis", zona: "norte" },
   { nombre: "Santa Cruz", zona: "patagonia" },
   { nombre: "Santa Fe", zona: "centro" },
-  { nombre: "Santiago del Estero", zona: "centro" },
+  { nombre: "Santiago del Estero", zona: "norte" },
   { nombre: "Tierra del Fuego", zona: "patagonia" },
-  { nombre: "Tucumán", zona: "centro" },
+  { nombre: "Tucumán", zona: "norte" },
 ];
 
 export function zonaDeProvincia(provincia: string): ZonaId | null {

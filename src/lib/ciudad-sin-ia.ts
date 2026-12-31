@@ -3,6 +3,7 @@
 // 20 de 24 eran la respuesta a «¿De qué ciudad sos?» o «¿de dónde son / hacen envíos?». Esa respuesta no necesita IA:
 // con la ciudad se sabe si lo llevamos nosotros (y cuánto sale el envío) o si va por Vía Cargo con pago antes.
 // Puro: se prueba sin base.
+import { textoCorreo5kg } from "./costo-correo";
 import { zonaDeLugar } from "./envio-zona";
 import { envioCordobaPara } from "./cordoba-viaje";
 import { PRECIO_CHAT } from "./precio-chat";
@@ -129,7 +130,7 @@ export function textoCiudadSinIA(c: {
   if (z.tipo === "correo") {
     return [
       // 28/12 (Santiago): también despachamos por Correo Argentino; el envío, siempre a cargo del cliente (Irene, Olta: «Vía Cargo no llega acá»).
-      `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} ${z.provincia === "Córdoba" ? "Al interior de Córdoba" : `A ${z.provincia}`} te lo mandamos por Vía Cargo o Correo Argentino${trio ? `: el Trío sale ${c.pesos(trio)}` : ""}. Se paga por transferencia antes de despachar y el envío va a tu cargo.${/\b(cuanto|precio|costo|cuesta|sale|valor)\b.*\b(envio|flete|mandar|enviar)|\b(envio|flete)\b.*\b(cuanto|precio|costo|cuesta|sale|valor)\b/.test(limpio(c.texto)) ? " Por Correo, un paquete de hasta 5 kg ronda los $ 34.000." : ""}`, // 29/12: «¿Cuál es el precio del envío a Neuquén?» quedaba sin el precio
+      `${hola ? `¡Genial, ${c.nombre}!` : "¡Genial!"} ${z.provincia === "Córdoba" ? "Al interior de Córdoba" : `A ${z.provincia}`} te lo mandamos por Vía Cargo o Correo Argentino${trio ? `: el Trío sale ${c.pesos(trio)}` : ""}. Se paga por transferencia antes de despachar y el envío va a tu cargo.${/\b(cuanto|precio|costo|cuesta|sale|valor)\b.*\b(envio|flete|mandar|enviar)|\b(envio|flete)\b.*\b(cuanto|precio|costo|cuesta|sale|valor)\b/.test(limpio(c.texto)) ? ` ${textoCorreo5kg(z.provincia).replace(/^p/, "P")}.` : ""}`, // 29/12: «¿Cuál es el precio del envío a Neuquén?» quedaba sin el precio
       `Si estás de vacaciones por Córdoba o Carlos Paz, te lo llevamos a donde te alojás y lo pagás cuando te llega. ¿Cómo preferís?`,
     ].join("\n");
   }

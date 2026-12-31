@@ -33,24 +33,24 @@ export const CORREOS = [
 export type CorreoId = (typeof CORREOS)[number]["id"];
 
 /**
- * Tabla de respaldo del código: las tarifas de Andreani (cuenta Emprendedores y PyMEs) desde
- * Villa Carlos Paz, octubre 2026. Solo se usa si la tabla guardada en la configuración está
- * rota o vacía, y por eso tiene que ser la real: un respaldo barato significa vender a pérdida.
+ * Tabla de respaldo: tarifa de lista de MiCorreo (Correo Argentino, Clásico) vigente desde el 1/12/2026, con IVA.
+ * 31/12 (Santiago: «te doy el ok»): reemplaza a la de Andreani, más cara. Solo se usa mientras no estén las
+ * credenciales de la API o si falla. Correo sube sin avisar (sept, oct y dic de 2026): revisarla cada mes.
  *
- * Andreani cobra tarifa plana nacional por peso (Córdoba capital sale igual que CABA), y la
- * Patagonia 1,4535 veces eso. El seguro va aparte, en seguroPct, porque se calcula sobre el
- * valor declarado y no sobre el peso. Los precios se revisan en Panel → Envíos.
+ * Medido: 1, 2, 3 y 5 kg, 10 kg a domicilio y 15 kg a domicilio en zona 1. Lo demás está estimado hacia arriba
+ * (10 kg a sucursal: 4 % menos que a domicilio; desde 15 kg, por los saltos publicados): vender a pérdida es peor.
  */
+const ZONA_1 = { sucursal: [7143, 8404, 9294, 14893, 23050, 36100, 44700, 70700], domicilio: [10841, 11161, 11785, 17929, 23980, 37156, 44700, 70700] };
 export const TABLA_EJEMPLO: TablaEnvios = {
-  tramosKg: [1, 5, 10, 15, 20, 25],
+  tramosKg: [1, 2, 3, 5, 10, 15, 20, 25],
   zonas: {
-    cordoba: { sucursal: [9250, 23750, 34400, 43600, 69750, 69750], domicilio: [11400, 24050, 34750, 43900, 70700, 70700], plazo: "2 a 5 días hábiles" },
-    centro: { sucursal: [9250, 23750, 34400, 43600, 69750, 69750], domicilio: [11400, 24050, 34750, 43900, 70700, 70700], plazo: "2 a 5 días hábiles" },
-    norte: { sucursal: [9250, 23750, 34400, 43600, 69750, 69750], domicilio: [11400, 24050, 34750, 43900, 70700, 70700], plazo: "3 a 7 días hábiles" },
-    patagonia: { sucursal: [13450, 34500, 50000, 63350, 101350, 101350], domicilio: [16550, 34950, 50500, 63850, 102750, 102750], plazo: "3 a 7 días hábiles" },
+    cordoba: { ...ZONA_1, plazo: "2 a 5 días hábiles" },
+    centro: { ...ZONA_1, plazo: "2 a 5 días hábiles" },
+    norte: { sucursal: [7860, 9156, 10543, 17943, 27450, 43800, 55200, 70700], domicilio: [11808, 12195, 13293, 20090, 28565, 45200, 55200, 70700], plazo: "3 a 7 días hábiles" },
+    patagonia: { sucursal: [8210, 9872, 11950, 21054, 33000, 52700, 68900, 102750], domicilio: [11894, 12896, 14182, 22161, 34346, 54300, 68900, 102750], plazo: "3 a 7 días hábiles" },
   },
-  seguroPct: 1.21,
-  correo: "andreani",
+  seguroPct: 0,
+  correo: "micorreo",
 };
 
 /** Sin códigos postales o sin precio no hay zona paga: antes de ofrecerla tiene que estar bien cargada. */
