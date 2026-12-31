@@ -7,6 +7,7 @@ import { pesos } from "./precios";
 import { detalleEnvioCordoba, envioCordobaPara } from "./cordoba-viaje";
 import { cotizarConTabla, MINIMO_ZONA_PAGA, zonaPagaDe } from "./envios/tabla";
 import { aplicarReglas } from "./envios/cotizar";
+import { conEmbalaje } from "./envios/bultos";
 import type { EnvioCotizado } from "./asistente-catalogo";
 import { conMinimoFueraDeZona, envioZonaPropia, zonaDeLugar } from "./envio-zona";
 export { envioZonaPropia, zonaDeLugar } from "./envio-zona";
@@ -32,7 +33,7 @@ async function cotizarSinMinimo(cfg: Awaited<ReturnType<typeof leerConfig>>, lug
   // suma ni se cotiza envío: el cliente lo abona al retirarlo en Vía Cargo. Solo se paga antes lo que compra.
   if (zona.tipo === "correo") return { lugar, costo: null, viaCargo: true, detalle: `Envío a ${lugar}: por Vía Cargo, el envío lo abonás vos al retirarlo (no se suma al total). Lo que comprás se paga antes de despachar.` };
   const prov = "Córdoba";
-  const tarifas = cotizarConTabla(cfg.tabla, prov, [{ pesoG: Math.round(Math.min(25, Math.max(0.5, kilos)) * 1000) + 100, unidades: 1, excedido: false }]);
+  const tarifas = cotizarConTabla(cfg.tabla, prov, conEmbalaje([{ pesoG: Math.round(Math.min(25, Math.max(0.5, kilos)) * 1000), unidades: 1, excedido: false }]));
   const opciones = aplicarReglas(tarifas, subtotal, cfg.envioGratisDesde);
   if (!opciones.length) return { lugar, costo: null, detalle: `Envío a ${lugar}: por correo, el costo exacto te aparece con tu código postal al pagar.` };
   const precio = opciones[0].precio;

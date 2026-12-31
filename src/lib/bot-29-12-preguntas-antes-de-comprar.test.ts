@@ -160,8 +160,8 @@ test("29/12 (Armando): repite que lo quiere y sigue la venta", () => {
 test("29/12 (Bautista, Oscar): origen de los dátiles, costo del envío afuera y «me comunico»", () => {
   const h = charla("Rosario");
   assert.match(r("Los dátiles de donde son", h)!.texto, /importados/);
-  assert.match(r("El envío cuanto estará hasta aquí", h)!.texto, /34\.000/);
-  assert.doesNotMatch(r("Cuánto sale el envío?")?.texto ?? "", /34\.000/);
+  assert.match(r("El envío cuanto estará hasta aquí", h)!.texto, /19\.700/);
+  assert.doesNotMatch(r("Cuánto sale el envío?")?.texto ?? "", /19\.700/);
   for (const t of ["Gracias por la información estoy de viaje llego y me comunico", "Ya me fijo y te aviso"]) assert.match(r(t, [trio])!.texto, /Cuando quieras/, t);
   assert.equal(preguntaDondeEstan("De donde son?"), true);
 });
@@ -197,12 +197,12 @@ test("29/12 (Daniel, Carlos Paz): «Ya se lo había enviado» usa la dirección 
 
 test("29/12 (Chichina, General Deheza): el costo del envío afuera nunca queda sin respuesta", () => {
   const afuera = charla("General Deheza pcia Córdoba");
-  for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /ronda los \$ 34\.000/, t);
-  assert.doesNotMatch(r("Cuándo me llega?", afuera)?.texto ?? "", /34\.000/);
+  for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /entre \$ 16\.400 y \$ 23\.000/, t);
+  assert.doesNotMatch(r("Cuándo me llega?", afuera)?.texto ?? "", /19\.700/);
 });
 
 test("29/12 (Armando y Arminda): el flete antes de decir la zona, y la despedida de quien no transfiere", () => {
-  assert.match(r("Mira yo soy de San Luis (cspotal) tenes idea del flete cuanto sale ? No vaya ser que arranquen la cabeza", [trio])?.texto ?? "", /5\.000.*34\.000/);
+  assert.match(r("Mira yo soy de San Luis (cspotal) tenes idea del flete cuanto sale ? No vaya ser que arranquen la cabeza", [trio])?.texto ?? "", /5\.000.*19\.700/);
   assert.match(r("Ok gracias. .no hago transferencias gracias x su tiempo", [{ de: "acopio", texto: "¡Genial! A Tucumán te lo mandamos" }])?.texto ?? "", /Gracias por escribirnos/);
   assert.equal(/Gracias por escribirnos/.test(r("No tengo transferencia, puedo pagar en efectivo? gracias")?.texto ?? ""), false);
 });
@@ -242,7 +242,7 @@ test("29/12 (Cristina y Dani): «C.A.B.A», «Feliz año nuevo», «soy de Río 
   assert.match(ciudad("Hola soy de Río tercero", []), /interior de Córdoba/);
   assert.equal(ciudad("Hola quiero nueces", []), "");
   assert.match(r("Ok. FELIZ AÑO NUEVO")?.texto ?? "", /felices fiestas/);
-  assert.match(r("Cobran envío?", [])?.texto ?? "", /5\.000.*34\.000/);
+  assert.match(r("Cobran envío?", [])?.texto ?? "", /5\.000.*19\.700/);
 });
 
 test("29/12 (Salta): «Ok. Gracias por la info» no recibe una espera", () => {
@@ -252,8 +252,8 @@ test("29/12 (Salta): «Ok. Gracias por la info» no recibe una espera", () => {
 
 test("29/12 (Jorge y Neuquén): las góndolas pedidas de cualquier forma y el precio del envío a otra provincia", () => {
   for (const t of ["Pásame góndola así vemos bien", "Bueno espero que me pases el ver las góndolas, gracias Jorge", "Ver las góndolas"]) assert.ok(abreSuper(t), t);
-  assert.match(textoCiudadSinIA({ texto: "¿Cuál es el precio del envío a Neuquén?", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
-  assert.doesNotMatch(textoCiudadSinIA({ texto: "Neuquén", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /34\.000/);
+  assert.match(textoCiudadSinIA({ texto: "¿Cuál es el precio del envío a Neuquén?", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /19\.700/);
+  assert.doesNotMatch(textoCiudadSinIA({ texto: "Neuquén", historial: [trio], nombre: null, envioPropia, pesos }) ?? "", /19\.700/);
 });
 
 test("30/12 (Liliana): elabora para vender y pide cantidad, no se le ofrece el producto que hace", () => {

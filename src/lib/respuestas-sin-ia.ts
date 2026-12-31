@@ -3,6 +3,7 @@
 // recibía «En un rato te escribimos». Respuestas fijas y cortas, que terminan en el paso siguiente de la venta.
 // Solo cosas ciertas y vigentes: pago al recibir en Córdoba y Carlos Paz, pago antes afuera, reparto lunes a sábado.
 
+import { textoCorreo5kg } from "./costo-correo";
 import { PRECIO_CHAT } from "./precio-chat";
 import type { Boton } from "./whatsapp-interactivo";
 
@@ -34,8 +35,8 @@ export function etapaDeVenta(historial: Turno[]): Etapa {
   return { tipo: "sin-ciudad" };
 }
 
-/** Correo Argentino, tarifa publicada de encomienda nacional hasta 5 kg ($33.900, 29/12/2026). Revisar cuando cambie. */
-export const ENVIO_AFUERA_APROX = "El envío lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000. Es por paquete, así que conviene juntar varias cosas.";
+/** Sale de la tarifa de MiCorreo (ver costo-correo.ts). */
+export const ENVIO_AFUERA_APROX = `El envío va a tu cargo: ${textoCorreo5kg()}. Es por paquete, así que conviene juntar varias cosas.`;
 
 export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boolean };
 
@@ -56,7 +57,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 29/12 (Cristina): «Ok. FELIZ AÑO NUEVO» recibía una espera.
   if (/\b(feliz (ano|navidad)|felices fiestas|feliz 2027|buen ano|prospero ano)\b/.test(t) && t.length < 80 && !/[?¿\d]/.test(c.texto.replace(/2027/g, ""))) return { texto: "¡Gracias, muy felices fiestas para vos también! 🥂" };
   // 29/12 (Dani, Río Tercero): «¿Cobran envío?» sin nada antes.
-  if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: "En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000. ¿De qué ciudad sos?" };
+  if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
 
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
   // El resto, solo si ya le ofrecimos el Trío: al primer mensaje le contesta la oferta con foto y botones.
@@ -80,7 +81,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
   // 29/12 (Chichina, General Deheza): «Ah no, a mi cargo no», «No sé lo que me cobrarían para enviarlos»: el bot quedó mudo.
   // 29/12 (Armando, San Luis): «tenés idea del flete, cuánto sale?» antes de tocar la zona quedaba esperando.
-  if (e.tipo !== "local" && /\bfletes?\b/.test(t) && /\b(cuanto|sale|cuesta|precio|costo|valor|idea)\b/.test(t)) return r(e.tipo === "afuera" ? ENVIO_AFUERA_APROX : `En Córdoba y Carlos Paz son $ 5.000. Fuera de ahí lo cobra el transporte: por Correo Argentino, un paquete de hasta 5 kg ronda los $ 34.000.`);
+  if (e.tipo !== "local" && /\bfletes?\b/.test(t) && /\b(cuanto|sale|cuesta|precio|costo|valor|idea)\b/.test(t)) return r(e.tipo === "afuera" ? ENVIO_AFUERA_APROX : `En Córdoba y Carlos Paz son $ 5.000. Fuera de ahí, ${textoCorreo5kg()}.`);
   if (e.tipo === "afuera" && (/\b(no\b.*\ba?h? ?mi cargo|a?h? ?mi cargo no)\b/.test(t) || /\b(cobr(an|arian|aran|a|aria)|sal(e|dria)|cuesta|costaria)\b.*\b(envi(ar|arlos?|arlas?|armelos?|o)|mandar(los?|las?|melos?)?|flete)\b/.test(t))) return r(ENVIO_AFUERA_APROX);
   if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(ENVIO_AFUERA_APROX);
   // «Estoy de viaje, llego y me comunico», «me fijo y te aviso».

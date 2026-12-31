@@ -258,6 +258,17 @@ export async function POST(req: Request) {
     void ultimoErrorAviso;
     return NextResponse.json({ ok, error: ok ? undefined : error || "no salió" });
   }
+  // 31/12 (Santiago): pasa la tabla guardada a la tarifa del código (MiCorreo) sin tocar la zona de reparto propio.
+  if (b.accion === "tabla-correo") {
+    const { TABLA_EJEMPLO, leerTabla } = await import("@/lib/envios/tabla");
+    const f = await prisma.$queryRaw<{ tabla: unknown }[]>`SELECT "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
+    const antes = f[0]?.tabla as { propiaPaga?: unknown } | null;
+    const nueva = { ...TABLA_EJEMPLO, ...(antes?.propiaPaga ? { propiaPaga: antes.propiaPaga } : {}) };
+    await prisma.$executeRaw`UPDATE "Setting" SET "tablaEnvios" = ${JSON.stringify(nueva)}::jsonb WHERE "id" = 1`;
+    await prisma.$executeRaw`INSERT INTO "CronCorrida" ("nombre", "ok", "detalle") VALUES ('cambio-envios', true, ${("tabla-correo · antes: " + JSON.stringify(antes)).slice(0, 4000)})`.catch(() => {});
+    const d = await prisma.$queryRaw<{ tabla: unknown }[]>`SELECT "tablaEnvios" AS tabla FROM "Setting" WHERE "id" = 1`;
+    return NextResponse.json({ ok: true, antes, despues: leerTabla(d[0]?.tabla) });
+  }
   if (b.accion === "envios") {
     const e = b as unknown as { carlosPaz?: number; cordoba?: number };
     const cp = Number(e.carlosPaz), cba = Number(e.cordoba);

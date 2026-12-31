@@ -37,3 +37,11 @@ export function medidasEstimadas(pesoG: number): { largo: number; ancho: number;
   const lado = Math.min(60, Math.max(10, Math.round(Math.cbrt((pesoG / 1000) * 3000))));
   return { largo: lado, ancho: lado, alto: lado, volumenCm3: lado ** 3 };
 }
+
+/**
+ * El correo pesa la caja armada, no la mercadería: 10 % más, y nunca menos de 150 g. Sin esto un Trío (3 kg justos)
+ * se cotizaba como paquete de 3 kg y en el mostrador pagaba el de 5, un 50 % más.
+ */
+export function conEmbalaje(bultos: Bulto[]): Bulto[] {
+  return bultos.map((b) => (b.excedido ? b : { ...b, pesoG: Math.min(MAX_BULTO_G, b.pesoG + Math.max(150, Math.round(b.pesoG * 0.1))) }));
+}
