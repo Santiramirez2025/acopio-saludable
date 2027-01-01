@@ -270,7 +270,7 @@ const botonesZona = [
   { id: `${ID_KIT}zona|otra`, titulo: "Otra ciudad" },
 ];
 
-export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo de Navidad · ${pesos(KIT_REGALO.precio)}` });
+export const fotoKit = (): Saliente => ({ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo · ${pesos(KIT_REGALO.precio)}` });
 
 /**
  * Primer mensaje: la foto del kit y una sola pregunta, con sus tres botones. Contesta de entrada las dos preguntas
@@ -287,7 +287,7 @@ export function planPresentaKit(nombre: string | null, texto = "", ahoraMs = Dat
   const cba = cuentasKitChat({ zona: "cba", caja: false }, "");
   const preguntaDonde = /\b(donde|domicili\w*|direccion|ubicad\w*|de que (ciudad|lugar))\b/.test(t);
   const cuerpo = [
-    `🎄 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba. " : ""}El Kit Regalo (10 kg de frutos secos + balanza) sale ${pesos(KIT_REGALO.precio)} más el envío; a Córdoba Capital queda ${pesos(cba.total)} y lo pagás al recibir.`,
+    `🎁 ¡Hola${nombre ? `, ${nombre}` : ""}! ${preguntaDonde ? "Estamos en Villa Carlos Paz, Córdoba. " : ""}El Kit Regalo (10 kg de frutos secos + balanza) sale ${pesos(KIT_REGALO.precio)} más el envío; a Córdoba Capital queda ${pesos(cba.total)} y lo pagás al recibir.`,
     `${MARCA_PRESENTACION} Así te digo el envío y el día.`,
   ].join("\n");
   return [{ tipo: "imagen", url: `${urlSitio()}/img/kit/kit-regalo-navidad.jpg?v=3`, pie: `Kit Regalo · ${pesos(KIT_REGALO.precio)} + envío` }, { tipo: "botones", cuerpo, botones: [botonesZona[1], botonesZona[0], botonesZona[2]] }];

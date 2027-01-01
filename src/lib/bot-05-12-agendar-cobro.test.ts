@@ -4,7 +4,7 @@ import { fotosOportunas, DESPEDIDA_A_FUTURO } from "./galeria";
 import { readFileSync } from "node:fs";
 
 test("5/12 Mariza y Claudio: la despedida «cuando tengas la plata… lo dejamos agendado» no manda la foto de cómo llega", () => {
-  const h = [{ de: "acopio", texto: "🎄 ¡Hola! El Kit Regalo ($ 99.000) trae 4 kg de mix…" }];
+  const h = [{ de: "acopio", texto: "🎁 ¡Hola! El Kit Regalo ($ 99.000) trae 4 kg de mix…" }];
   for (const [entrante, respuesta] of [
     ["Genial!!!", "¡Dale! Cuando tengas la plata juntada, escribinos y lo dejamos agendado. ¡Éxitos con la juntada! 🙌"],
     ["Gracias igual", "Dale, gracias por escribirnos. Cuando quieras lo dejamos agendado."],
