@@ -91,7 +91,7 @@ import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
-import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
+import { asentimientoSuelto, diceQueSi, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -2070,7 +2070,7 @@ export async function pensar(c: {
           : textoPideDireccionSinIA(primerNombre(c.nombre) || null);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }
-    if (!c.negocio && quierePedir(c.texto) && etapaDeVenta(c.historial).tipo === "sin-ciudad" && !c.historial.slice(-2).some((h) => h.de === "acopio" && h.texto.startsWith(PIDE_ZONA))) {
+    if (!c.negocio && (quierePedir(c.texto) || (diceQueSi(c.texto) && /¿(De qué ciudad|Dónde te lo llevamos)/.test([...c.historial].reverse().find((h) => h.de === "acopio")?.texto ?? ""))) && etapaDeVenta(c.historial).tipo === "sin-ciudad" && !c.historial.slice(-2).some((h) => h.de === "acopio" && h.texto.startsWith(PIDE_ZONA))) {
       return { salientes: [{ tipo: "botones" as const, cuerpo: PIDE_ZONA, botones: BOTONES_ZONA_SIN_IA }], respuesta: { texto: PIDE_ZONA }, derivar: true, conIA: false, sinIA: true };
     }
     if (!c.negocio && saludoSuelto(c.texto) && !c.historial.some((h) => h.de === "acopio")) {

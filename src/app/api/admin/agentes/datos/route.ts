@@ -62,14 +62,14 @@ export async function GET(req: Request) {
     const filas: Fila[] = await prisma.$queryRaw<Fila[]>`
       WITH c AS (
         SELECT telefono, COALESCE("anuncioId", "primerAnuncioId") AS anuncio, "anuncioTitulo" AS titulo,
-               COALESCE("anuncioFecha", creado) AS desde, right(regexp_replace(telefono, '\D', '', 'g'), 10) AS t10
+               COALESCE("anuncioFecha", creado) AS desde, right(regexp_replace(telefono, '\\D', '', 'g'), 10) AS t10
         FROM "WhatsappConversacion"
         WHERE COALESCE("anuncioFecha", creado) > now() - make_interval(days => ${dias})
           AND COALESCE("anuncioId", "primerAnuncioId") IS NOT NULL
       ), p AS (
         SELECT c.anuncio, o.id, o.total, c.telefono,
                EXISTS (SELECT 1 FROM "OrderItem" i WHERE i."orderId" = o.id AND i.producto ILIKE '%kit%') AS kit
-        FROM c JOIN "Order" o ON right(regexp_replace(o.telefono, '\D', '', 'g'), 10) = c.t10
+        FROM c JOIN "Order" o ON right(regexp_replace(o.telefono, '\\D', '', 'g'), 10) = c.t10
           AND o."createdAt" >= c.desde - interval '1 hour' AND o.estado <> 'CANCELADO'
       )
       SELECT c.anuncio, max(c.titulo) AS titulo, count(DISTINCT c.telefono) AS charlas,
@@ -109,6 +109,61 @@ export async function GET(req: Request) {
       dias,
       charlas: filas.map((f: Emb) => ({ dia: f.dia, zona: f.zona, anuncio: f.anuncio, charlas: Number(f.charlas), siguieron: Number(f.siguieron), pedidos: Number(f.pedidos), vivos: Number(f.vivos), plata: n(f.plata) })),
       pedidos: ventas.map((v: { dia: string; estado: string; n: bigint; plata: unknown }) => ({ dia: v.dia, estado: v.estado, n: Number(v.n), plata: n(v.plata) })),
+    });
+  }
+
+  // 1/1/2027 (Santiago: «la tarea que le escribe a los que no compraron… que funcione de verdad»): a quién escribirle hoy,
+  // con el texto ya armado, y cuánto rindieron los seguimientos. No manda nada. ?que=seguimientos&dias=20
+  if (que === "seguimientos") {
+    const { planSeguimiento } = await import("@/lib/seguimiento-ventas");
+    const { PRECIO_CHAT } = await import("@/lib/precio-chat");
+    const { esFeriadoGrande } = await import("@/lib/automaticos");
+    const dias = Math.min(60, Math.max(1, Number(u.get("dias")) || 20));
+    const total = (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) + 5000;
+    const cs = await prisma.$queryRaw<{ telefono: string; nombre: string | null }[]>`
+      SELECT c."telefono", c."nombre" FROM "WhatsappConversacion" c
+      WHERE c."estado" = 'bot' AND NOT c."baja" AND c."prospecto" IS NULL AND c."telefono" ~ '^[0-9]+$'
+        AND c."ultimoMensaje" > now() - interval '30 hours'
+        AND NOT EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o."telefono", '\\D', '', 'g'), 10) = right(c."telefono", 10) AND o."estado" <> 'CANCELADO')
+        AND NOT EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."de" <> 'cliente' AND m."texto" ILIKE '%te escribe Nico%' AND m."fecha" > now() - interval '30 days')`;
+    const ms = cs.length
+      ? await prisma.$queryRaw<{ telefono: string; de: string; texto: string; fecha: Date }[]>`
+          SELECT "telefono", "de", "texto", "fecha" FROM "WhatsappMensaje"
+          WHERE "telefono" = ANY(${cs.map((c: { telefono: string }) => c.telefono)}) AND "fecha" > now() - interval '5 days' ORDER BY "fecha" ASC`
+      : [];
+    const mandar: unknown[] = [];
+    const afuera: Record<string, number> = {};
+    const esperan: { telefono: string; nombre: string | null }[] = [];
+    for (const c of cs) {
+      const d = planSeguimiento({ ...c, mensajes: ms.filter((m: { telefono: string }) => m.telefono === c.telefono), total });
+      if ("plan" in d) mandar.push({ telefono: c.telefono, nombre: c.nombre, ...d.plan });
+      else {
+        afuera[d.no] = (afuera[d.no] ?? 0) + 1;
+        if (d.no === "espera respuesta nuestra") esperan.push(c);
+      }
+    }
+    // Lo que ya salió: contestó en 24 h y pedido no cancelado en 72 h.
+    const medicion = await prisma.$queryRaw<{ dia: string; tipo: string; enviados: bigint; contestaron: bigint; compraron: bigint }[]>`
+      WITH s AS (
+        SELECT DISTINCT ON (m."telefono") m."telefono", m."fecha", m."texto" FROM "WhatsappMensaje" m
+        WHERE m."de" <> 'cliente' AND m."texto" ILIKE '%te escribe Nico%' AND m."texto" NOT LIKE '[%' AND m."fecha" > now() - make_interval(days => ${dias})
+          AND (SELECT a."de" FROM "WhatsappMensaje" a WHERE a."telefono" = m."telefono" AND a."fecha" < m."fecha" ORDER BY a."fecha" DESC LIMIT 1) <> 'cliente'
+        ORDER BY m."telefono", m."fecha"
+      )
+      SELECT to_char(s."fecha" - interval '3 hours', 'YYYY-MM-DD') AS dia,
+             CASE WHEN s."texto" ILIKE '%Tríos quedan%' THEN '2 tríos' WHEN s."texto" ILIKE '%hoy a la tarde%' THEN 'hoy a la tarde'
+                  WHEN s."texto" ILIKE '%y te confirmamos el día. Para dejártelo%' THEN 'falta-direccion' WHEN s."texto" ILIKE '%¿Dónde te lo llevamos?%' THEN 'falta-ciudad' ELSE 'otro' END AS tipo,
+             count(*) AS enviados,
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "WhatsappMensaje" r WHERE r."telefono" = s."telefono" AND r."de" = 'cliente' AND r."fecha" > s."fecha" AND r."fecha" < s."fecha" + interval '24 hours')) AS contestaron,
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "Order" o WHERE right(regexp_replace(o."telefono", '\\D', '', 'g'), 10) = right(s."telefono", 10) AND o."estado" <> 'CANCELADO' AND o."createdAt" > s."fecha" AND o."createdAt" < s."fecha" + interval '72 hours')) AS compraron
+      FROM s GROUP BY 1, 2 ORDER BY 1, 2`;
+    type Med = (typeof medicion)[number];
+    return NextResponse.json({
+      feriado: esFeriadoGrande(Date.now()),
+      mandar: esFeriadoGrande(Date.now()) ? [] : mandar.slice(0, 40),
+      noVan: afuera,
+      esperanRespuesta: esperan,
+      medicion: medicion.map((m: Med) => ({ ...m, enviados: Number(m.enviados), contestaron: Number(m.contestaron), compraron: Number(m.compraron) })),
     });
   }
 
