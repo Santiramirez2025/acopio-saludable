@@ -103,6 +103,27 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
 
   // 29/12 (Bautista): «Los dátiles de dónde son» recibía «Somos de Córdoba…». Sin nombrar variedad ni país (política de Santiago).
   if (/\bdatil(es)?\b/.test(t) && /\b(de )?donde (son|vienen|los traen|salen)\b|\bque (origen|procedencia)\b|\bimportados?\b/.test(t)) return r("Los dátiles son importados, y el origen cambia según la partida.");
+  // 1/1/2027: simulacro de la campaña del 2/1 (80 charlas). Todo esto quedaba en «Ya te contesto por acá».
+  if (/\bmed(j|y|ll?)ou?(l|ol)\b|\bmedjou?l\b/.test(t)) return r("No, no son Medjool: son dátiles importados con carozo, un poco más chicos.");
+  if (/\bcarozos?\b/.test(t)) return r("Los dátiles vienen con carozo.");
+  if (/\bdiabet\w*|\bcolesterol\b|\bhipertens\w*|\bembaraz\w*/.test(t)) return r("Eso conviene preguntárselo al médico: los dátiles y las pasas tienen azúcar natural de la fruta, y el mix lleva maní y castañas de cajú.");
+  if (/\b(bolsas?|separad\w*|por separado|todo junto|mezclad\w*|embolsad\w*)\b/.test(t) && /\b(vien\w*|van|va|son|esta\w*|lleg\w*|cada)\b/.test(t)) return r("Vienen en tres bolsas separadas: una de dátiles, una de mix y una de pasas, de 1 kilo cada una.");
+  if (/\b(cuantos|que) (gramos|kilos|kg|cantidad|peso)\b|\bcuanto (pesa|trae|viene)\b|\b(son|es) (un |1 |tres |3 )?(kilos?|kg)\b.*\b(cada|total|todo)\b/.test(t)) return r("Son 3 kilos en total: 1 kilo de dátiles, 1 kilo de mix con cajú y girasol y 1 kilo de pasas.");
+  if (/\b(no|sin) (estoy|voy a estar|hay nadie|estar)\b.*\b(casa|domicilio)?|\bsi no (estoy|hay nadie)\b/.test(t) && e.tipo === "local" && !/\bpor (algunos|unos) dias\b/.test(t)) return r("No hay problema: lo puede recibir y pagar otra persona, o lo coordinamos para otro día. Antes de llegar el cadete te escribe.");
+  if (/\b(regal\w*|otra (direccion|casa)|otro (domicilio|lugar))\b/.test(t) && /\b(pued\w*|podes|podria\w*|es para|entreg\w*|llev\w*|mand\w*)\b/.test(t) && e.tipo === "local") return { texto: "Sí, lo llevamos a la dirección que nos digas en Córdoba o Carlos Paz. Lo puede pagar quien lo recibe, o nos transferís vos ese día. Para dejártelo agendado, ¿me pasás calle, número y barrio?" };
+  // El día: nunca se promete. Se le pide que lo escriba junto con la dirección, y queda en el pedido.
+  const DIA = /\b(hoy|manana|pasado|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|finde|fin de semana|esta semana|semana que viene)\b/;
+  if (DIA.test(t) && t.length < 80 && !/\d{3,}/.test(t) && e.tipo !== "afuera" && (/[?¿]/.test(c.texto) || /\b(pued\w*|podes|podria\w*|tra(e|er|eme|igan|es)\w*|llev\w*|entreg\w*|mejor|quiero|prefiero|estoy)\b/.test(t))) {
+    if (/\bdomingos?\b/.test(t)) return r("Los domingos no repartimos: vamos de lunes a sábado, desde el mediodía.");
+    return r(e.tipo === "local" ? "Repartimos de lunes a sábado, desde el mediodía. Junto con la dirección escribime qué día te queda mejor y te lo confirmamos." : "En Córdoba y Carlos Paz repartimos de lunes a sábado, desde el mediodía.");
+  }
+  if (e.tipo === "local" && !/\d/.test(t) && /^(soy de |vivo en |en |es |estoy en )?(el )?(barrio|b°|bo|bº) [a-zñ ]{3,40}$/.test(t)) return r("¡Ahí llegamos!");
+  if (/\b(hotel|hostel|cabana|cabanas|alojad\w*|hosped\w*|departamento alquilado|de vacaciones|airbnb)\b/.test(t) && e.tipo !== "afuera") return r("Te lo llevamos a donde te alojás y lo pagás al recibir. Decime el nombre del lugar y hasta qué día te quedás.");
+  if (/\b(por mayor|mayorista|para revender|para mi negocio|tengo (un|una) (comercio|negocio|dietetica|local|kiosco|almacen))\b/.test(t)) return { texto: "¡Buenísimo! Por cantidad tenemos mejor precio. ¿Qué productos y cuántos kilos buscás? Te lo cotiza una persona del equipo.", persona: true };
+  if (e.tipo === "local" && (/\b(no (te |lo |les? )?entiend\w*|no entendi|como (es|seria|funciona|hago|compro|se compra))\b/.test(t))) return r("Es así: nos pasás tu dirección, te llevamos los 3 kilos a tu casa y pagás recién cuando los recibís.");
+  if (e.tipo === "sin-ciudad" && /\b(no (te |lo |les? )?entiend\w*|no entendi|como (es|seria|funciona|hago|compro|se compra))\b/.test(t)) return r(`Es así: nos decís dónde estás, te llevamos los 3 kilos a tu casa y pagás cuando los recibís. En Córdoba y Carlos Paz son ${c.pesos(precio + 5000)} con el envío.`);
+  if (e.tipo === "sin-ciudad" && (/\benvio\b/.test(t) && /\b(con|incluido|total|cuanto|todo)\b/.test(t) || /\b34[. ]?900\b/.test(t) || /\b(los )?(3|tres) kilos?\b.*\b(por|a)\b/.test(t))) return r(`En Córdoba y Carlos Paz te queda en ${c.pesos(precio + 5000)} con el envío incluido, los 3 kilos. Lo pagás cuando te llega.`);
+  if (e.tipo === "local" && /\b(con|incluido|incluye|total)\b/.test(t) && /\b(envio|total)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(`Sí, ${c.pesos(precio * e.cantidad + e.costo)} es el total, con el envío incluido.`);
   // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
   // 29/12 (Chichina, General Deheza): «Ah no, a mi cargo no», «No sé lo que me cobrarían para enviarlos»: el bot quedó mudo.
   // 29/12 (Armando, San Luis): «tenés idea del flete, cuánto sale?» antes de tocar la zona quedaba esperando.
@@ -123,7 +144,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 1/1: con el total ya dicho, «Sí, lo quiero» recibía «Ya te contesto por acá» y la venta quedaba esperando.
   if (e.tipo === "local" && diceQueSi(c.texto)) return r("¡Genial! Lo pagás cuando te llega.");
 
-  const cant = t.match(/^(?:hola )?(?:quiero|quisiera|dame|mandame|serian|son|me llevo|llevo)? ?(2|3|4|5|dos|tres|cuatro|cinco) (?:trios?|combos?|promos?)\b/);
+  const cant = t.match(/^(?:hola )?(?:quiero|quisiera|dame|mandame|serian|son|me llevo|llevo)? ?(2|3|4|5|dos|tres|cuatro|cinco) (?:trios?|combos?|promos?)\b/) ?? t.match(/^(?:quiero|quisiera|dame|mandame|me llevo|llevo|traeme) (2|3|4|5|dos|tres|cuatro|cinco)(?: por favor)?$/);
   if (cant) {
     const n = ({ dos: 2, tres: 3, cuatro: 4, cinco: 5 } as Record<string, number>)[cant[1]] ?? Number(cant[1]);
     if (e.tipo === "local") return { texto: `¡Genial! Son ${n} Tríos: ${c.pesos(precio * n)} + ${c.pesos(e.costo)} de envío = ${c.pesos(precio * n + e.costo)}, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?` };
@@ -210,4 +231,30 @@ export function esperaSinIA(historial: Turno[], generica: string): string {
 /** «Ok», «Bueno», «Ah», «Dale»: no pregunta nada, no se le contesta con una espera. */
 export function asentimientoSuelto(texto: string): boolean {
   return /^((ok|oka|okey|okay|okok|bueno|ah?h?|aha|dale|listo|bien|perfecto|genial|vale|buenisimo|barbaro|ya veo|entiendo|entendido|me fijo|espera me fijo|ya consulto|igualmente( para (vos|ustedes|ti))?|gracias( a (ustedes|vos))?|saludos|nico|muy amable( como siempre)?)\s?)+$/.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim()) && !/[?¿]/.test(texto);
+}
+
+/** ¿Pregunta algo DEL Trío («el mix tiene maní?», «son con carozo?»)? Entonces no se le manda la ficha de otro producto. */
+export function preguntaDelTrio(texto: string): boolean {
+  const t = limpio(texto);
+  return t.length < 120 && (/\b(carozos?|medjou?l|bolsas? separadas?|diabet\w*|alergi\w*|celiac\w*)\b/.test(t) || (/\b(el|ese|tu|su) mix\b/.test(t) && /\b(tiene|trae|lleva|viene con)\b/.test(t)));
+}
+
+/**
+ * 1/1/2027: «Puedo llevar solo los dátiles?», «Sumame 1 kg de nueces»: pide UN producto. Devuelve cómo preguntarlo para que
+ * salga su ficha con precio y botón; null si no es eso.
+ */
+export function pideProductoSuelto(texto: string): string | null {
+  const t = limpio(texto);
+  if (t.length > 70) return null;
+  const P = "(datiles|pasas|nuez|nueces|almendras?|caju|castanas(?: de caju)?|mani|granola|avena|girasol|pistachos?|avellanas?|higos|ciruelas|orejones|arandanos|chia|lino|sesamo)";
+  const m = t.match(new RegExp(`\\b(?:solo|solamente|nada mas|unicamente) (?:de |los |las |el |la |quiero |por )*${P}\\b`)) ?? t.match(new RegExp(`\\b${P} (?:solos?|solas?|nada mas|solamente)\\b`)) ?? t.match(new RegExp(`^(?:y )?(?:tambien )?(?:sumame|agregame|sumale|agregale|sumar|agregar|anadir|me sumas|quiero sumar|quiero agregar)(?: tambien)? (?:un |una |1 |medio |1\\/2 )?(?:kilos?|kg)?(?: de)? ?(?:los |las )?${P}\\b`));
+  return m ? `Tenés ${m[1]}?` : null;
+}
+
+/** La respuesta a lo que preguntó en su PRIMER mensaje, sin la pregunta final: va arriba de la oferta. */
+export function respuestaPrimera(texto: string, pesos: (n: number) => string): string | null {
+  const f = respuestaSinIA({ texto, historial: [{ de: "acopio", texto: "Trío" }], pesos });
+  if (!f || f.persona || f.botones?.length || !f.texto.endsWith("¿De qué ciudad sos?")) return null;
+  const solo = f.texto.replace(/\s*¿De qué ciudad sos\?$/, "").trim();
+  return solo.length > 220 ? null : solo;
 }

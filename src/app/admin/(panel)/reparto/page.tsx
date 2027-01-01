@@ -7,6 +7,7 @@ import { pesos } from "@/lib/precios";
 import { linkMapa, direccionCompleta, ubicacionExacta } from "@/lib/mapa";
 import { telefonoWa } from "@/lib/telefono";
 import { vaAlReparto } from "@/lib/reparto-zona";
+import { fechaAgendada, grupoReparto, numeroDeGuia } from "@/lib/reparto-grupos";
 import { numeroPedido } from "@/lib/pedido-calculos";
 import { ordenarParadas } from "@/lib/reparto";
 import { avisarCincoMinutos, avisarRepartoAMano, cambiarEstadoPedido, mensajeReparto } from "@/lib/acciones";
@@ -31,20 +32,23 @@ function leerNotas(notas: string | null) {
 
 export default async function Reparto({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const { ok, error, ver } = await searchParams;
-  const hace10 = new Date(Date.now() - 10 * 86_400_000);
-  const os = await prisma.order.findMany({
-    where: {
-      envioOrigen: "propia",
-      OR: [
-        // Lo viejo (pedidos de octubre que quedaron «Enviado» sin cerrar, transferencias que nunca llegaron) no va a la calle.
-        { estado: { in: ["PAGADO", "EN_COMPRA", "PREPARADO", "ENVIADO"] }, createdAt: { gte: hace10 } },
-        { estado: "PENDIENTE_PAGO", medioPago: "AL_RECIBIR", createdAt: { gte: hace10 } },
-        { estado: "PENDIENTE_PAGO", medioPago: "TRANSFERENCIA", createdAt: { gte: new Date(Date.now() - 4 * 86_400_000) } },
-      ],
-    },
+  // 1/1/2027: se traen TODOS los abiertos y se reparten en grupos (reparto-grupos.ts). Antes lo de más de 10 días no se veía.
+  const abiertos = await prisma.order.findMany({
+    where: { estado: { in: ["PENDIENTE_PAGO", "PAGADO", "EN_COMPRA", "PREPARADO", "ENVIADO"] } },
     include: { items: { orderBy: { id: "asc" } }, eventos: { orderBy: { fecha: "desc" }, take: 6 } },
     orderBy: { id: "asc" },
   });
+  type Pedido = (typeof abiertos)[number];
+  const grupo = (o: Pedido) => grupoReparto({ estado: o.estado, medioPago: o.medioPago, notas: o.notas, createdAt: o.createdAt });
+  const propio = (o: Pedido) => o.envioOrigen === "propia" && vaAlReparto(o);
+  const os: Pedido[] = abiertos.filter((o: Pedido) => grupo(o) === "ahora" && propio(o));
+  const aparte: [string, string, Pedido[]][] = [
+    ["📅 Agendados para otro día", "Pasan solos a la lista de arriba cuando llega la fecha.", abiertos.filter((o: Pedido) => grupo(o) === "programado").sort((x: Pedido, y: Pedido) => Number(fechaAgendada(x.notas)) - Number(fechaAgendada(y.notas)))],
+    ["✅ Ya recibidos: falta marcarlos", "Los clientes confirmaron que les llegó. Entrá a cada uno y marcalo entregado.", abiertos.filter((o: Pedido) => grupo(o) === "por-cerrar")],
+    ["📦 Despachados, en camino", "Van por Vía Cargo o correo. No se llevan en el reparto.", abiertos.filter((o: Pedido) => grupo(o) === "despachado")],
+    ["✉️ Para despachar o por confirmar", "Fuera de la zona de reparto.", abiertos.filter((o: Pedido) => grupo(o) === "ahora" && !propio(o))],
+    ["🗂️ Viejos sin cerrar", "Más de 10 días, o transferencia que no llegó en 4. Revisá si se cancelan.", abiertos.filter((o: Pedido) => grupo(o) === "viejo")],
+  ];
   const hoy = DIAS[new Date(Date.now() - 3 * 3600_000).getUTCDay()];
   const manana = DIAS[(new Date(Date.now() - 3 * 3600_000).getUTCDay() + 1) % 7];
   type Parada = { o: (typeof os)[number]; zona: string; direccion: string | null; notas: ReturnType<typeof leerNotas> };
@@ -196,6 +200,29 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
           );
         })}
       </ol>
+
+      {aparte.filter(([, , l]) => l.length > 0).map(([titulo, ayuda, l]) => (
+        <details key={titulo} className="tarjeta">
+          <summary className="cursor-pointer font-semibold">{titulo} ({l.length})</summary>
+          <p className="mt-1 text-xs text-stone-600">{ayuda}</p>
+          <ul className="mt-2 divide-y divide-stone-200">
+            {l.map((o) => {
+              const f = grupo(o) === "programado" ? fechaAgendada(o.notas) : null;
+              const guia = numeroDeGuia(o.notas);
+              return (
+                <li key={o.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                  <div className="min-w-0">
+                    <Link href={`/admin/pedidos/${o.id}`} className="font-semibold text-acopio-700 underline">{numeroPedido(o.id)} · {o.nombre}</Link>
+                    <p className="text-stone-600">{f ? `Desde el ${f.getUTCDate()}/${f.getUTCMonth() + 1} · ` : ""}{guia ? `Guía ${guia} · ` : ""}{/a confirmar/i.test(o.ciudad) ? o.calle : o.ciudad}</p>
+                    <p className="text-stone-500">{o.items.map((it) => `${it.cantidad} × ${it.producto}`).join(", ")}</p>
+                  </div>
+                  <p className="shrink-0 font-semibold tabular-nums">{pesos(Number(o.total))}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))}
     </div>
   );
 }

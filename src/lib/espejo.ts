@@ -63,6 +63,8 @@ export function esReclamoParaPersona(texto: string): boolean {
   if (/\bno (me )?(llego|llegamos|alcanza|alcanzo)\b[^.?!]{0,25}\b(monto|plata|precio|presupuesto|dinero|pagar|tanto|bolsillo)\b/.test(t)) return false;
   // 29/12: «¿Es confiable? me da miedo que sea estafa» es una duda antes de comprar, no un reclamo.
   if (/\bestafa/.test(t) && /\b(miedo|confiable|desconfi\w*|no (sera|es|sea)|sera|que sea|es una estafa o)\b/.test(t) && !/\b(me estafaron|son unos|pague|pedido|transferi)\b/.test(t)) return false;
+  // 1/1/2027: «¿Es una estafa?» pregunta antes de comprar: recibía «Uy, perdón, ya lo veo con el equipo».
+  if (texto.includes("?") && /^(hola |che |pero )*(esto |no )?(es|sera|sea) (una |la )?estafa\b/.test(t.replace(/[^a-z ]/g, "").trim()) && !/\b(me|pague|pedido|transferi)\b/.test(t)) return false;
   // 29/12 (Buenos Aires): «Yo no paga ante. se paga al momento. por la estafa»: no quiere pagar antes, no reclama.
   if (/\bestafas?\b/.test(t) && /\b(no pag\w*|pag\w*) (ante|antes|al momento|al recib\w*|cuando)|\bse pag\w* (al|cuando)\b/.test(t) && !/\b(ustedes|son unos|mi pedido|transferi|pague)\b/.test(t)) return false;
   // 29/12 (Jorge, El Bolsón): «me estafaron tantas veces que solo compro si lo pago cuando llega» habla de otros, no de nosotros.

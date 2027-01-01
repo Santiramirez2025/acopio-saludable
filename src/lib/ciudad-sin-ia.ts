@@ -127,7 +127,10 @@ export function textoCiudadSinIA(c: {
   if (/\b(que|cual) (parte|lugar|zona|barrio|lado)\b.*\b(estan|son|quedan?|se encuentran|es)\b/.test(limpio(c.texto))) return null;
   // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
   if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
-  const z = ciudadDicha(c.texto, c.envioPropia);
+  // 1/1/2027: «5000» después de «¿De qué ciudad sos?» es el código postal.
+  const cp = /^\s*(?:cp\s*)?(\d{4})\s*$/i.exec(c.texto)?.[1];
+  const delCp = cp ? (Number(cp) >= 5000 && Number(cp) <= 5023 ? "Córdoba Capital" : cp === "5152" ? "Carlos Paz" : `código postal ${cp}`) : null;
+  const z = ciudadDicha(delCp ?? c.texto, c.envioPropia);
   // 29/12 (Gra Esmeralda, celular de Buenos Aires): «A no soy de capital». Puede ser cualquiera de las dos: se pregunta.
   if (!z && !/\d/.test(c.texto) && /\b(de|en|a) (la )?capital$|^capital$/.test(limpio(c.texto))) return "¿De cuál Capital sos: Córdoba Capital o Capital Federal?";
   if (!z) return null;

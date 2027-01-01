@@ -220,6 +220,20 @@ export function planSumado(p: Producto, carrito: Carrito): Saliente[] {
   ];
 }
 
+export const MARCA_TOTAL_CON_ENVIO = "Total con envío:";
+/** 1/1/2027: suma al Trío que ya tenía cotizado. La zona ya la dijo: queda el total final y falta solo la dirección. */
+export function planSumadoAlTrio(p: Producto, carrito: NonNullable<Carrito>, envio: number, pesos: (n: number) => string): Saliente[] {
+  const cuerpo = [
+    `✅ Sumé ${p.producto} ${p.presentacion.replace(/^x\s*/i, "")}.`,
+    "",
+    ...carrito.renglones,
+    `${MARCA_TOTAL_CON_ENVIO} ${pesos((carrito.subtotal ?? 0) + envio)}, y lo pagás cuando te llega.`,
+    "",
+    "¿Me pasás calle, número y barrio?",
+  ].join("\n");
+  return [{ tipo: "botones", cuerpo: corte(cuerpo, 1024), botones: [{ id: `${ID_SUPER}menu`, titulo: "Seguir comprando" }] }];
+}
+
 /** «Ver mi pedido»: el detalle y qué hacer. */
 export function planVerPedido(carrito: Carrito): Saliente[] {
   if (!carrito?.renglones.length) return planMenuSuper(null);

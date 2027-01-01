@@ -21,12 +21,50 @@ export function direccionYaDada(texto: string, previo: { de: string; texto: stri
 
 export type CierreTrio = { direccion: string; costo: number; lugar: string; cantidad: number };
 
+/**
+ * 1/1/2027: «Soy de Córdoba, barrio Alberdi, Duarte Quirós 1500» en respuesta a la oferta: ya dijo todo. Se le volvía a pedir la
+ * dirección. Solo donde el envío es el de la oferta ($ 5.000): en el resto tiene que ver antes el total.
+ */
+export function ciudadYDireccion(texto: string, oferta: string, envioPropia: (lugar: string) => number): CierreTrio | null {
+  const envio = Number(oferta.match(/te lo llevamos nosotros \(envío \$\s?([\d.]+)\)/)?.[1]?.replace(/\./g, "") ?? 0);
+  if (!envio || !/\bTr[ií]o\b/.test(oferta) || !/¿De qué ciudad sos\?/.test(oferta)) return null;
+  if (/[?¿]/.test(texto) || !tieneDireccion(texto) || nombraOtraProvincia(texto)) return null;
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const esCarlosPaz = /\bcarlos paz\b|\bvcp\b/.test(t);
+  const esCapital = /\b(cordoba|cba)\b/.test(t) && !/\b(calera|allende|mendiolaza|unquillo|ceballos|salsipuedes|malagueno|alta gracia|saldan|juarez celman|rio cuarto|villa maria|provincia)\b/.test(t);
+  if (!esCarlosPaz && !esCapital) return null;
+  const z = ciudadDicha(esCarlosPaz ? "carlos paz" : "cordoba capital", envioPropia);
+  if (!z || z.tipo === "correo") return null;
+  const direccion = soloDireccion(texto).replace(/^\s*(hola|buenas?( tardes| noches)?|buen dia)?[,. ]*(yo )?(soy|vivo|estoy) (de|en) /i, "").trim();
+  if (direccion.length < 6 || direccion.length > 140 || !/\d/.test(direccion)) return null;
+  return { direccion, costo: envio, lugar: esCarlosPaz ? "Carlos Paz" : "Córdoba Capital", cantidad: 1 };
+}
+
+/** El Trío que ya se le cotizó en esta charla y la zona, para sumarle otro producto sin perderlo. */
+export function trioCotizado(historial: { de: string; texto: string }[], envioPropia: (lugar: string) => number): { cantidad: number; costo: number; zona: "cba" | "vcp" } | null {
+  for (let i = historial.length - 1; i >= 0; i--) {
+    if (historial[i].de !== "acopio") continue;
+    const m = historial[i].texto.match(COTIZO);
+    if (!m) continue;
+    for (const h of historial.slice(0, i).reverse()) {
+      if (h.de !== "yo") continue;
+      const z = ciudadDicha(h.texto, envioPropia);
+      if (!z || z.tipo === "correo") continue;
+      return { cantidad: Number(m[1] ?? 1), costo: Number(m[2].replace(/\./g, "")), zona: /carlos paz|\bvcp\b/i.test(h.texto) ? "vcp" : "cba" };
+    }
+    return null;
+  }
+  return null;
+}
+
 /** Si el bot acaba de pedir la dirección del Trío y esto es una dirección: qué pedido crear. null, y sigue el camino de siempre. */
 export function cierreTrioPorDireccion(texto: string, historial: { de: string; texto: string }[], envioPropia: (lugar: string) => number): CierreTrio | null {
   // El mensaje que llega puede estar ya guardado como último del historial: se mira lo anterior.
   const previo = historial.length && historial[historial.length - 1].de === "yo" && historial[historial.length - 1].texto.trim() === texto.trim() ? historial.slice(0, -1) : historial;
   const ultimo = previo.map((h) => h.de).lastIndexOf("acopio");
   if (ultimo < 0) return null;
+  const junta = ciudadYDireccion(texto, previo[ultimo].texto, envioPropia);
+  if (junta && previo.length - 1 - ultimo <= 1) return junta;
   // Entre la pregunta y esto, a lo sumo otro mensaje del cliente («ya te paso»).
   if (previo.length - 1 - ultimo > 1) return null;
   // 29/12: si entre la cotización y la dirección preguntó algo («¿cuándo llega?»), las respuestas fijas del bot vuelven a
