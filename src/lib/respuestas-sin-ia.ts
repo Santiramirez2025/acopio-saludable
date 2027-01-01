@@ -45,7 +45,7 @@ const PAGO = /\b(acept\w*|trabaj\w*|tom(as|an)|reciben|pag\w*|abon\w*)\b.*\b(mer
 /** 1/1: la gente que se despide recibía «Ya te contesto por acá» y quedaba esperando. Un cierre amable y nada más. */
 export function despedida(texto: string): boolean {
   const t = limpio(texto);
-  if (!t || t.length > 140 || /[?¿]/.test(texto) || /\b(cargo|soy|somos|vivo|estoy)\b/.test(t)) return false;
+  if (!t || t.length > 140 || /[?¿]/.test(texto) || /\b(cargo|soy|somos|vivo|estoy (en|de))\b/.test(t)) return false;
   return (
     /^(no (quiero nada|compro|por ahora|gracias)|ah?h? no|ha no|dejalo|dejelo|dejala|nada|adios|chau|sera en otro momento|en otro momento|otra vez sera|me encantaria pero no+|por ahora no)\b.*$/.test(t) && !/\b(pero|quiero (el|la|un|una|los|las))\b(?! no+\b)/.test(t) ||
     /\b(te|le|les) agradezco\b.*\b(no|menor|menos|mas barat\w*|precio)\b|\bgracias\b.*\b(no me (con|com)(viene|bine)|no me sirve|mas barato)\b|\b(consigo|consegui|compro|sale|salen) (a |mas |por )?(menor|menos|mas barat\w*|mas car\w*)\b.*|^(uh*|huy|uy)?\s*(uhuh )?lejisimos$/.test(t) && !/\b(cuanto|quiero)\b/.test(t)

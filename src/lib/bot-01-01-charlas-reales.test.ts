@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ciudadDicha, textoCiudadSinIA } from "./ciudad-sin-ia";
 import { cpEscrito, provinciaDeCp } from "./ciudades-afuera";
+import { cierreTrioPorDireccion } from "./direccion-sin-ia";
 import { pideListaDePrecios } from "./lista-precios";
 import { NO_LO_ENCONTRE, productoQueNoEsta } from "./precio-producto-sin-ia";
 import { asentimientoSuelto, despedida, respuestaSinIA } from "./respuestas-sin-ia";
@@ -47,6 +48,10 @@ test("lo que no está en la lista se dice; lo que puede estar, no se niega", () 
   assert.ok(NO_LO_ENCONTRE.length < 130);
   assert.equal(pideListaDePrecios("Qué otros frutos tienen?"), true);
   assert.equal(pideListaDePrecios("Precio de cada producto"), true);
+});
+test("turista: la localidad del pedido es Carlos Paz, no toda la frase", () => {
+  const h = [{ de: "acopio", texto: "El Trío sale $ 29.900. ¿De qué ciudad sos?" }, { de: "yo", texto: "Soy de Rosario pero estoy de vacaciones en Carlos Paz" }, { de: "acopio", texto: "¡Genial! Ahí te lo llevamos nosotros. Son $ 29.900 + $ 5.000 de envío = $ 34.900, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?" }];
+  assert.equal(cierreTrioPorDireccion("Los Eucaliptus 500", h, () => 5000)?.lugar, "Carlos Paz");
 });
 test("spam con link", () => {
   assert.equal(esSpamConLink("Ya recibí $150.000, es verdad, ¡probalo!  https://oegqf.buzz/QiZcTwKQ/ar-es?1"), true);
