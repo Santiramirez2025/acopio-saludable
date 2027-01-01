@@ -120,6 +120,9 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   }
   if (/\b(lleva|tiene|trae|viene con) mani\b/.test(t)) return r("Sí, el mix lleva maní, además de castañas de cajú y girasol. Los dátiles y las pasas vienen aparte, cada uno en su bolsa.");
 
+  // 1/1: con el total ya dicho, «Sí, lo quiero» recibía «Ya te contesto por acá» y la venta quedaba esperando.
+  if (e.tipo === "local" && diceQueSi(c.texto)) return r("¡Genial! Lo pagás cuando te llega.");
+
   const cant = t.match(/^(?:hola )?(?:quiero|quisiera|dame|mandame|serian|son|me llevo|llevo)? ?(2|3|4|5|dos|tres|cuatro|cinco) (?:trios?|combos?|promos?)\b/);
   if (cant) {
     const n = ({ dos: 2, tres: 3, cuatro: 4, cinco: 5 } as Record<string, number>)[cant[1]] ?? Number(cant[1]);
@@ -156,7 +159,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\b(es|esta|son|muy|re|medio|mas) (muy |re |medio |un poco )?(caro|cara)\b|^caro$|\bmucha plata\b/.test(t)) {
     return r(`Son 3 kilos: te queda a menos de ${c.pesos(Math.ceil(precio / 3 / 1000) * 1000)} el kilo, y tenés frutos secos para varias semanas.`);
   }
-  if (/\b(cuando|cuanto (tarda|demora)|en cuanto(s)? dias?|que dia|que horario|en que horario|a que hora|que hora)\b/.test(t) && /\b(llega|llegaria|tarda|demora|entregan?|entregarian|pasan?|traen?|mandan?|envian?|reparten|horario|hora|dias?)\b/.test(t)) {
+  if (/\b(cuando|cuanto (tarda|demora)|en cuanto(s)? dias?|que dia|que horario|en que horario|a que hora|que hora)\b/.test(t) && /\b(llega|llegaria|tarda|demora|entregan?|entregarian|pasan?|tra(en?|erian?|eran?)|lleva(n|rian?)|mandan?|envian?|reparten|horario|hora|dias?)\b/.test(t)) {
     if (e.tipo === "afuera") return r("Lo despachamos apenas se acredita la transferencia y te pasamos el número de guía. Los días de viaje dependen del transporte.");
     if (e.tipo === "local") return r("Repartimos de lunes a sábado desde el mediodía. Si nos pasás la dirección antes de las 11, intentamos llevártelo hoy; si no, el próximo día de reparto. El cadete te avisa cuando va llegando.");
     return r("En Córdoba y Carlos Paz repartimos de lunes a sábado desde el mediodía. Al resto del país despachamos apenas se acredita la transferencia.");
@@ -189,6 +192,10 @@ export function saludoSuelto(texto: string): boolean {
 
 /** 29/12 (Armando): volvió a mandar «Quiero el Trío» y después «Quiero hacer un pedido», y quedó esperando. Ya vio la oferta: falta la ciudad. */
 export const PIDE_ZONA = "¡Dale! Decime de qué ciudad sos y te paso el total con el envío 👇";
+/** «Sí», «Dale, lo quiero», «Sí, mandame»: acepta, y nada más (con otra palabra ya es otra cosa). */
+export function diceQueSi(texto: string): boolean {
+  return /^(si+|dale|bueno|ok|listo|claro|hola|por favor|gracias|(lo |la )?quiero( (el trio|uno|comprarlo|pedirlo))?|me interesa|mandame(lo)?|mandamelo|envia?melo|traemelo|preparal?o|preparamelo|agendalo|agendame| )+$/.test(limpio(texto)) && /\b(si+|dale|quiero|interesa|mandame\w*|enviamelo|traemelo|prepar\w*|agend\w*)\b/.test(limpio(texto));
+}
 export function quierePedir(texto: string): boolean {
   const t = limpio(texto).replace(/[^a-z0-9ñ ]/g, "").replace(/\s+/g, " ").trim();
   return /^(hola |buenas |buen dia )*(quiero|quisiera|me gustaria|necesito) (hacer (un|el) pedido|pedir|comprar|encargar|uno|el (trio|combo)( de (3|tres) kilos)?( de frutos secos)?)$/.test(t);
