@@ -29,7 +29,7 @@ test("kit: se presenta una sola vez", () => {
   // …pero si nombra el kit, se le presenta.
   assert.ok(tocaPresentarKit({ texto: "quiero el kit regalo", anuncio, historial: [{ de: "acopio", texto: "Tu pedido AS-00100" }] }));
   // Ya presentado: no se repite aunque lo vuelva a nombrar.
-  assert.ok(!tocaPresentarKit({ texto: "el kit regalo trae nuez?", anuncio, historial: [{ de: "acopio", texto: `🎄 ¡Hola! … ${MARCA_PRESENTACION}` }] }));
+  assert.ok(!tocaPresentarKit({ texto: "el kit regalo trae nuez?", anuncio, historial: [{ de: "acopio", texto: `🎁 ¡Hola! … ${MARCA_PRESENTACION}` }] }));
 });
 
 test("kit: botones y estado van y vuelven", () => {
@@ -116,7 +116,7 @@ test("kit: si escribe la zona en vez de tocar el botón, se entiende igual", () 
 
 test("kit: la zona ya cotizada se lee de la charla", () => {
   const h = [
-    { de: "acopio", texto: "🎄 ¡Hola! El Kit Regalo trae… ¿A dónde te lo llevamos?\n[Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]" },
+    { de: "acopio", texto: "🎁 ¡Hola! El Kit Regalo trae… ¿A dónde te lo llevamos?\n[Botones: Carlos Paz y zona · Córdoba Capital · Otra ciudad]" },
     { de: "yo", texto: "Córdoba Capital" },
     { de: "acopio", texto: "[Foto] Tu presupuesto: $108.000" },
     { de: "acopio", texto: "Kit Regalo: $99.000\nEnvío a Córdoba: $9.000\nTotal: $108.000\n\nLo armamos…\n[Botones: Lo quiero 🎁 · Con caja +$5.000 · ¿Qué trae?]" },
@@ -153,7 +153,7 @@ test("kit: el primer mensaje son dos líneas, sin dar por hecho Córdoba (revisi
   const foto = planPresentaKit("Lucy", "hola")[0];
   assert.ok(foto.tipo === "imagen" && !/Córdoba/.test(foto.pie ?? ""));
   // Pregunta dónde están: la respuesta va primero.
-  assert.match(cuerpo("Hola ,adónde están domiciliados ?"), /^🎄 ¡Hola, Lucy! Estamos en Villa Carlos Paz/);
+  assert.match(cuerpo("Hola ,adónde están domiciliados ?"), /^🎁 ¡Hola, Lucy! Estamos en Villa Carlos Paz/);
   assert.match(cuerpo("De dónde son???"), /Estamos en Villa Carlos Paz/);
   // Los kilos de la línea corta son los del kit (10 kg).
   const kg = [...CONTENIDO_CORTO.matchAll(/([\d,½]+) kg/g)].map((m) => (m[1] === "½" ? 0.5 : Number(m[1].replace(",", "."))));
