@@ -32,7 +32,7 @@ import { enlacePedido, leerPedido } from "./pedido-enlace";
 import { lugarCotizado } from "./lugar-cotizado";
 import { cotizamosViajeCordoba, envioCotizadoEnCharla, lugarDelHistorial, ultimoEnvioFuePorCorreo, clienteNombraFueraDeZona, pideCambioDePedido, sumarLineas, zonaQueDijoElCliente, dijoDeDonde, vecinaQueDijoElCliente } from "./pedido-charla";
 import { combosTienda, cotizarCarrito, productosTienda } from "./tienda";
-import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planSeguirPorGondolas, planPresentaciones, planSumado, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
+import { abreSuper, saludoDeNuevo, gondolaDe, guardadoSuper, leerGuardadoSuper, leerToqueSuper, planGondola, planMenuSuper, planNoEsta, planOtraDireccion, planPideDireccion, planCualDeEstos, planSeguirPorGondolas, planPresentaciones, planSumado, planSumadoAlTrio, MARCA_TOTAL_CON_ENVIO, planTerminar, planVerPedido, presentacionesDe, productosDeGondola, regaloDe, sumarAlCamino, vendibleEnSuper, LUGAR_SUPER } from "./super-chat";
 import { NOTA_LISTA_ENVIADA, listaPorVarios, pideListaDePrecios, planListaDeGrupo, planListaDePrecios } from "./lista-precios";
 import { dichoPorElCliente, palabras, productosNombrados, vaDirectoAlProducto } from "./producto-nombrado";
 import { esReclamoParaPersona, espejarLargo, juntarListaConRespuesta, sinMediaSiReclama, textoReclamoPersona } from "./espejo";
@@ -91,8 +91,8 @@ import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
-import { asentimientoSuelto, diceQueSi, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
-import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
+import { asentimientoSuelto, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
+import { cierreTrioPorDireccion, caminoTrio, trioCotizado } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
@@ -585,6 +585,17 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
     await guardarPedido(e.clave, estado.camino);
     return false;
   }
+  // 1/1/2027: sumó un producto al Trío ya cotizado, preguntó algo en el medio y ahora manda la dirección: el pedido va con todo.
+  if (!e.toque && !estado && guardado?.startsWith("/carrito?p=") && tieneDireccion(texto) && !texto.includes("?") && !nombraOtraProvincia(texto)) {
+    const hist = (await historialDe(e.clave, 16).catch(() => [])) as Turno[];
+    const iSuma = hist.map((h) => h.de === "acopio" && /^✅ Sumé /.test(h.texto) && h.texto.includes(MARCA_TOTAL_CON_ENVIO)).lastIndexOf(true);
+    const cfg = iSuma >= 0 ? await leerConfig() : null;
+    const ya = cfg ? trioCotizado(hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0)) : null;
+    if (ya) {
+      await cerrar({ zona: ya.zona, costo: ya.costo, camino: guardado }, soloDireccion(sinFrasePago(texto)));
+      return true;
+    }
+  }
   // «Ver el súper» como opción del vendedor (op|…) también entra. Y el que escribe por primera vez sin venir de un
   // anuncio (un recomendado) y solo saluda o pide info: lo recibe el súper (12/12, Santiago: «¿cómo se entera?»).
   const pideSuper = (!e.toque || e.toque.startsWith("op|")) && abreSuper(texto);
@@ -594,7 +605,11 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
   // («quería el mix con pasas, almendras, cajú y girasol que estaba a 12.500») → la foto y el botón con el precio para
   // sumarlo, sin modelo. Si se parecen varios, una lista corta para tocar. Si no hay ninguno claro, sigue el vendedor.
   if (!t && !pideSuper && !nuevoSinAnuncio && !e.toque && (!guardado || guardado.startsWith("/carrito?p="))) {
-    const dicho = dichoPorElCliente(texto);
+    const crudo = dichoPorElCliente(texto);
+    // 1/1/2027: «Sumame 1 kg de nueces», «puedo llevar solo los dátiles?» → la ficha de ese producto. Y una pregunta sobre el
+    // Trío («el mix tiene maní?») no es pedir otro producto: la contesta respuestas-sin-ia.
+    const delTrio = preguntaDelTrio(crudo) && (Boolean(e.anuncio) || (await historialDe(e.clave, 8).catch(() => [])).some((h) => h.de === "acopio" && /\bTr[ií]o\b/.test(h.texto)));
+    const dicho = delTrio ? "" : (pideProductoSuelto(crudo) ?? crudo);
     // 16/12 (Sebas R): pide una categoría, nombra varios o sigue nombrando → primero la lista con fotos y precios.
     if (!niegaProducto(dicho) && !pideTrioDeMixes(dicho) && palabras(dicho).length && !tieneDireccion(dicho) && !pideListaDePrecios(dicho) && !listaDeProductos(dicho).length && listaPorVarios(dicho, 9, 9)) {
       const hist = await historialDe(e.clave, 8).catch(() => []);
@@ -667,9 +682,22 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
         return true;
       }
     }
-    const carrito = await carritoDe(sumarAlCamino(lineas, p.codigo));
+    // 1/1/2027: ya se le había cotizado el Trío y suma nueces: el pedido quedaba solo con las nueces. El Trío entra primero.
+    const hist = (await historialDe(e.clave, 16).catch(() => [])) as Turno[];
+    const cfgT = await leerConfig();
+    const cotizado = trioCotizado(hist, (lugar) => envioPropiaSinIA(cfgT, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
+    const conTrio = lineas.some((l) => l.tipo === "combo" && l.id === "trio-de-frutos-secos");
+    const base = cotizado && !conTrio && !lineas.length ? [{ tipo: "combo" as const, id: "trio-de-frutos-secos", cantidad: cotizado.cantidad }] : lineas;
+    const carrito = await carritoDe(sumarAlCamino(base, p.codigo));
     if (!carrito) {
       await responderWhatsapp(e.clave, planNoEsta());
+      return true;
+    }
+    // Ya sabemos a dónde va y cuánto sale el envío: el total final y la dirección, sin volver a preguntar la zona.
+    if (cotizado && cotizado.costo > 0 && !carrito.falta && (conTrio || base !== lineas)) {
+      await guardarPedido(e.clave, guardadoSuper({ zona: cotizado.zona, costo: cotizado.costo, camino: carrito.camino }));
+      console.log("súper: sumó al Trío cotizado", cola(e.clave), p.codigo, carrito.subtotal + cotizado.costo);
+      await responderWhatsapp(e.clave, planSumadoAlTrio(p, carrito, cotizado.costo, pesos));
       return true;
     }
     await guardarPedido(e.clave, carrito.camino);
@@ -1965,7 +1993,8 @@ export async function pensar(c: {
     if (!c.negocio && !c.toque) {
       const f = respuestaSinIA({ texto: c.texto, historial: c.historial, pesos });
       if (f && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.startsWith(f.texto))) {
-        const salientes: Saliente[] = [f.botones?.length ? { tipo: "botones" as const, cuerpo: f.texto, botones: f.botones } : { tipo: "texto" as const, texto: f.texto }];
+        const botonesF = f.botones?.length ? f.botones : f.texto.endsWith("¿De qué ciudad sos?") ? BOTONES_ZONA_SIN_IA : null; // 1/1: la ciudad, a un toque
+        const salientes: Saliente[] = [botonesF ? { tipo: "botones" as const, cuerpo: f.texto, botones: botonesF } : { tipo: "texto" as const, texto: f.texto }];
         return { salientes, respuesta: { texto: f.texto }, derivar: true, conIA: false, sinIA: true };
       }
     }
@@ -2008,13 +2037,14 @@ export async function pensar(c: {
     // 28/12 (Fany): «El kilo de nuez cuánto está» → el precio de la lista, sin esperar a nadie. Lo que no está en la lista no se inventa.
     // Va antes del Trío: quien llega por el anuncio y pregunta por otro producto recibe ese precio, no el Trío.
     if (!c.negocio && !nombraElTrio(c.texto)) {
-      const texto = textoPrecioProductoSinIA({ texto: c.texto, historial: c.historial, productos: await catalogo(), pesos });
+      const dichoP = pideProductoSuelto(c.texto) ?? c.texto;
+      const texto = preguntaDelTrio(c.texto) ? null : textoPrecioProductoSinIA({ texto: dichoP, historial: c.historial, productos: await catalogo(), pesos });
       const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
       if (texto && !recientes.includes(texto)) {
         // 1/1: el precio en texto no llevaba a ningún lado («1 kilo» y la dirección quedaban sin respuesta). Con la ficha y sus
         // botones el cliente arma el pedido solo: suma, pasa la dirección y queda hecho.
         const filas = c.canal === "whatsapp" && !niegaProducto(c.texto) ? await productosTienda({ take: 800 }).catch(() => []) : [];
-        const buscado = productoPreguntado(c.texto, c.historial);
+        const buscado = productoPreguntado(dichoP, c.historial);
         const vistos = new Set<string>();
         const nombrados = (buscado ? productosQueCoinciden(buscado, filas) : []).filter(vendibleEnSuper).filter((x) => !vistos.has(x.producto) && Boolean(vistos.add(x.producto))).slice(0, 10);
         const fichas = nombrados.length === 1 ? planPresentaciones(nombrados[0], ((o) => (o.length ? o : [nombrados[0]]))(presentacionesDe(nombrados[0], filas))) : nombrados.length > 1 ? planCualDeEstos(nombrados) : null;
@@ -2039,8 +2069,20 @@ export async function pensar(c: {
         });
         if (texto) {
           const foto = fotoComboSinIA({ slug: elegido.slug, nombre: elegido.nombre, precioTexto: pesos(precioEnChat(elegido.slug, elegido.precio)), historial: c.historial });
+          // 1/1/2027: «Soy de Rosario, ¿hacen envío?» en el primer mensaje: ya dijo la ciudad. La foto con lo que trae y la
+          // respuesta para su ciudad, sin volver a preguntarla.
+          const cfgC = cfg;
+          const deSuCiudad = elegido.slug === "trio-de-frutos-secos" ? textoCiudadSinIA({ texto: c.texto.replace(/[?¿].*$/s, "").replace(/,?\s*(hacen|tienen|mandan|llegan|hay|cuanto|cuánto|precio|quiero|me interesa)\b.*$/is, ""), historial: [{ de: "acopio", texto: "Trío. ¿De qué ciudad sos?" }], nombre: null, envioPropia: (lugar) => envioPropiaSinIA(cfgC, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0), pesos }) : null;
+          if (deSuCiudad && !/^Al resto del país/.test(deSuCiudad)) {
+            const trae = texto.split("\n")[0];
+            const primero: Saliente = foto ? { tipo: "imagen" as const, url: `${urlSitio()}${foto.url}`, pie: trae } : { tipo: "texto" as const, texto: trae };
+            return { salientes: [primero, { tipo: "texto" as const, texto: deSuCiudad }], respuesta: { texto: deSuCiudad }, derivar: true, conIA: false, sinIA: true };
+          }
+          // Y si preguntó algo («¿aceptan tarjeta?», «¿es con carozo?»), primero eso, en el mismo mensaje.
+          const antes = respuestaPrimera(c.texto, pesos);
+          const cuerpoOferta = antes ? texto.replace(/^([^\n]*)\n/, (_, l1: string) => `${l1}\n${antes}\n`) : texto;
           // 28/12: un solo mensaje: la foto arriba, el texto y los tres botones de zona. Sin link.
-          const salientes: Saliente[] = [{ tipo: "botones" as const, cuerpo: texto, botones: BOTONES_ZONA_SIN_IA, ...(foto ? { imagen: `${urlSitio()}${foto.url}` } : {}) }];
+          const salientes: Saliente[] = [{ tipo: "botones" as const, cuerpo: cuerpoOferta, botones: BOTONES_ZONA_SIN_IA, ...(foto ? { imagen: `${urlSitio()}${foto.url}` } : {}) }];
           return { salientes, respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
         }
       }

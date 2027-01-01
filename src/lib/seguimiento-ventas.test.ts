@@ -54,3 +54,49 @@ test("si contesta al seguimiento, la venta sigue sola", () => {
   for (const t of ["Si, lo quiero", "Dale", "Cuando me lo traerían?"]) assert.match(respuestaSinIA({ texto: t, historial, pesos })?.texto ?? "", /calle, número y barrio/, t);
   for (const t of ["ok", "gracias", "ok gracias", "si pero sin pasas", "no quiero"]) assert.equal(diceQueSi(t), false, t);
 });
+
+// --- 1/1/2027: simulacro de la campaña del 2/1 ---
+import { pideProductoSuelto, preguntaDelTrio, respuestaPrimera } from "./respuestas-sin-ia";
+import { trioCotizado } from "./direccion-sin-ia";
+import { esReclamoParaPersona } from "./espejo";
+const PES = (n: number) => `$ ${n.toLocaleString("es-AR")}`;
+const LOCAL = [{ de: "yo", texto: "¡Hola! Quiero el Trío" }, { de: "acopio", texto: TRIO }, { de: "yo", texto: "Córdoba Capital" }, { de: "acopio", texto: COTIZA }];
+
+test("después del total, las preguntas comunes se contestan y vuelven a pedir la dirección", () => {
+  const casos: [string, RegExp][] = [
+    ["hoy puede ser?", /lunes a sábado/], ["Me lo podes traer mañana?", /lunes a sábado/], ["El lunes puede ser?", /qué día te queda mejor/], ["El domingo pueden?", /domingos no/],
+    ["y si no estoy en casa?", /otra persona/], ["barrio General Paz", /Ahí llegamos/], ["vienen en bolsas separadas?", /tres bolsas/], ["de cuántos gramos es cada uno?", /1 kilo/],
+    ["mi mamá es diabética puede comer?", /médico/], ["estoy de vacaciones en un hotel", /donde te alojás/], ["No entiendo", /pagás recién/], ["Son medjool?", /No, no son/], ["Es para regalo, pueden entregarlo en otra dirección?", /dirección que nos digas/],
+  ];
+  for (const [t, re] of casos) {
+    const f = respuestaSinIA({ texto: t, historial: LOCAL, pesos: PES });
+    assert.match(f?.texto ?? "", re, t);
+    assert.match(f?.texto ?? "", /calle, número y barrio\?$/, t);
+  }
+  assert.match(respuestaSinIA({ texto: "Quiero 2", historial: LOCAL, pesos: PES })?.texto ?? "", /2 Tríos.*64\.800/);
+});
+test("ninguna respuesta promete el día", () => {
+  for (const t of ["hoy puede ser?", "mañana me lo traen?", "el lunes puede ser?"]) assert.doesNotMatch(respuestaSinIA({ texto: t, historial: LOCAL, pesos: PES })?.texto ?? "", /\bhoy\b|mañana/i, t);
+});
+test("dirección con ciudad en la respuesta a la oferta: pedido directo; con otra zona, no", () => {
+  const h = LOCAL.slice(0, 1).concat({ de: "acopio", texto: TRIO.replace("(envío $ 5.000)", "(envío $ 5.000)") });
+  const c = cierreTrioPorDireccion("Soy de cordoba barrio alberdi, duarte quiros 1500", h, () => 5000);
+  assert.equal(c?.lugar, "Córdoba Capital"); assert.equal(c?.costo, 5000);
+  for (const t of ["La Calera, Los Álamos 200", "Soy de Rosario, San Martín 450", "Córdoba", "Vivo en Alta Gracia, Belgrano 20, Córdoba"]) assert.equal(cierreTrioPorDireccion(t, h, () => 5000), null, t);
+});
+test("el Trío cotizado no se pierde al sumar otro producto", () => {
+  assert.deepEqual(trioCotizado(LOCAL, () => 5000), { cantidad: 1, costo: 5000, zona: "cba" });
+  assert.equal(trioCotizado(LOCAL.slice(0, 2), () => 5000), null);
+});
+test("un producto suelto, y lo que es pregunta del Trío", () => {
+  assert.equal(pideProductoSuelto("Sumame 1 kg de nueces"), "Tenés nueces?");
+  assert.equal(pideProductoSuelto("Puedo llevar solo los dátiles?"), "Tenés datiles?");
+  for (const t of ["Quiero el Trío", "¿Solo efectivo?", "Córdoba"]) assert.equal(pideProductoSuelto(t), null, t);
+  assert.ok(preguntaDelTrio("El mix tiene maní?")); assert.ok(!preguntaDelTrio("Tenés nueces?"));
+});
+test("primer mensaje con pregunta: se contesta arriba de la oferta", () => {
+  assert.match(respuestaPrimera("Los dátiles son con carozo?", PES) ?? "", /carozo/);
+  assert.match(respuestaPrimera("Aceptan tarjeta?", PES) ?? "", /tarjeta/);
+  for (const t of ["Hola", "Precio", "¡Hola! Quiero el Trío de 3 kilos"]) assert.equal(respuestaPrimera(t, PES), null, t);
+  assert.equal(esReclamoParaPersona("Es una estafa?"), false);
+});

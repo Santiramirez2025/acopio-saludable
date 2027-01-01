@@ -40,7 +40,7 @@ test("28/12: no pisa las otras reglas ni contesta lo que no es una pregunta de p
 test("28/12: el precio va antes del Trío, y una reacción no recibe la espera (Yris, Rosalia)", async () => {
   const fs = await import("node:fs");
   const s = fs.readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
-  const precio = s.indexOf("textoPrecioProductoSinIA({ texto: c.texto");
+  const precio = s.indexOf("textoPrecioProductoSinIA({ texto: dichoP");
   const trio = s.indexOf("// El Trío (o el combo del anuncio) con precio y link");
   assert.ok(precio > 0 && trio > 0 && precio < trio);
   assert.match(s, /\[\(reacci\[oó\]n\|sticker\)/);
