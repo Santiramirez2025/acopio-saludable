@@ -1074,6 +1074,9 @@ export function anuncioDelTrio(texto: string): boolean {
   // 9/12 (Martín): los anuncios nuevos de Santiago «3 kilos para todo el mes, en la puerta de tu casa» y «3 kilos a tu
   // casa: $34.900» (Córdoba, con envío) no dicen $24.000: sin IA, 10 clientes recibieron «En un rato te escribimos»
   // en vez del Trío, y la IA no sabía qué era «esto» en «¿Puedo obtener más información sobre esto?».
+  // 1/1/2027: el anuncio que más vende («Para el desayuno, el mate o picar… 1 kg de dátiles, 1 kg de mix con cajú y 1 kg de
+  // pasas») dice «desayuno» y no se reconocía: «Hola, precio?» quedaba en espera. Si nombra los tres productos, es el Trío.
+  if (/\bdatiles\b/.test(t) && /\bmix\b/.test(t) && /\bpasas\b/.test(t) && !/avena|granola|semillas/.test(t)) return true;
   if (/\b3 (kilos|kg)\b/.test(t) && /(de la manana|desayuno|avena|granola)/.test(t)) return false;
   return /\b3 (kilos|kg)\b/.test(t) && /(24[.,]?000|29[.,]?900|34[.,]?900|\b3 recetas\b|todo el mes|tu casa|tu puerta|la puerta)/.test(t);
 }

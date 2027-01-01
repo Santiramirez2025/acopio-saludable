@@ -92,3 +92,9 @@ test("9/12: los anuncios nuevos del Trío sin «$29.900» también son el Trío"
   assert.equal(anuncioDelTrio("Trío de la mañana: 3 kilos para todo el mes con avena y granola"), true); // nombra «trío»: lo decide comboDelAnuncio antes
   assert.equal(anuncioDelTrio("3 kilos para el desayuno de todo el mes"), false);
 });
+
+test("1/1/2027: los dos anuncios de la campaña del 2/1 se reconocen como el Trío", () => {
+  assert.equal(anuncioDelTrio("Dátiles, mix y pasas: 3 kilos a tu casa — Para el desayuno, el mate o picar en casa 🧉 Te llevamos 1 kg de dátiles, 1 kg de mix con cajú y 1 kg de pasas: $29.900 + $5.000 de envío a tu casa en Córdoba o Carlos Paz."), true);
+  assert.equal(anuncioDelTrio("Dátiles, mix y pasas: 3 kilos a tu casa"), true);
+  assert.equal(anuncioDelTrio("3 kilos a tu casa: $34.900 — Mix con cajú 1 kg + Dátiles 1 kg + Pasas 1 kg"), true);
+});
