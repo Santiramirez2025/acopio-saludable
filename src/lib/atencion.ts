@@ -13,6 +13,7 @@ import { barrioPagoAntes, detalleEnvioCordoba, envioCordobaPara, ENVIO_CORDOBA_A
 import { PAGO_AL_RECIBIR } from "./politica";
 import { botPasaAlRecibir } from "./cobro-permiso";
 import { avisoDelEquipo } from "./dicho-equipo";
+import { esSpamConLink } from "./spam-link";
 import { conFirma, conPresentacion } from "./whatsapp-saludo";
 import { hablaDeFueraDeZona, zonaDeLugar } from "./envio-zona";
 import { detectar, esAutorespuestaEnRedes, esRespuestaAutomatica, pideAsesorSeco, pidePersona, pideSuspender, preguntaSiEsHumano, RESPUESTA_NO_SOY_HUMANO, yaDijoAvisoSalud } from "./asistente";
@@ -87,7 +88,7 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
-import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
+import { NO_LO_ENCONTRE, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
 import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
@@ -1143,6 +1144,11 @@ export async function atender(e: Entrada): Promise<void> {
 
   // Del otro lado contestó un bot (el «gracias por comunicarte» de un hotel): no se le contesta y
   // no se avisa a nadie. La charla sigue en manos del vendedor: cuando escriba una persona, la atiende.
+  // 30/12 («Lara»): «Ya recibí $150.000, ¡probalo! https://…buzz» recibió el Kit con foto. Un link ajeno con promesa de plata no se contesta.
+  if (esSpamConLink(texto)) {
+    console.log("chat: spam con link, no se contesta", cola(e.clave));
+    return;
+  }
   if (esRespuestaAutomatica(texto)) {
     console.log("chat: respuesta automática, no se contesta", cola(e.clave));
     return;
@@ -1565,13 +1571,18 @@ export async function atender(e: Entrada): Promise<void> {
     const preguntaConPedidoCerrado = esEspera && PEDIDO_CERRADO.includes(ordenPrevia?.estado ?? "") && /[?¿]/.test(texto);
     const conPedido = Boolean(guardado?.startsWith("orden:")) && !preguntaConPedidoCerrado && !(!esEspera && vuelveAComprar(texto, ordenPrevia?.estado));
     // 28/12: si la respuesta trae foto o botones (el Trío con sus zonas), sale tal cual; antes sin IA solo salía el texto.
+    // 1/1: sin IA, «¿qué otros frutos tienen?» o «pasame la lista» recibía una espera o dos mixes: va la lista con fotos.
+    if (mandaLista && !(vistos?.persona ?? 0)) {
+      await responderWhatsapp(e.clave, planListaDePrecios());
+      return;
+    }
     if (p.respuesta.texto && !atendida?.n && !conPedido) {
       if (canal === "whatsapp" && p.salientes.some((x) => x.tipo !== "texto")) await responderWhatsapp(e.clave, p.salientes);
       else await responder(e.clave, p.respuesta.texto);
     }
     // A Santiago, un aviso por charla por día (no uno por mensaje).
     // 29/12: aviso solo cuando el bot no supo o piden una persona (antes, uno por cada charla nueva).
-    if ((!p.respuesta.texto || esEspera || /^(Ya lo busco|Dale, te escribe una persona)/.test(p.respuesta.texto)) && (await primeraVezHoy(`sin-ia-${e.clave}`))) {
+    if ((!p.respuesta.texto || esEspera || /^(Ya lo busco|Dale, te escribe una persona|Ese no lo encontré)/.test(p.respuesta.texto)) && (await primeraVezHoy(`sin-ia-${e.clave}`))) {
       await avisarSantiago("Charla sin IA para vos", `⏳ ${e.nombre ?? "Alguien"} (${e.clave}) escribió y el bot está sin IA.\nÚltimo mensaje: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`, { mail: false });
     }
     return;
@@ -2052,6 +2063,9 @@ export async function pensar(c: {
     }
     if (!c.negocio && saludoSuelto(c.texto) && !c.historial.some((h) => h.de === "acopio")) {
       return { salientes: [{ tipo: "texto" as const, texto: RESPUESTA_SALUDO }], respuesta: { texto: RESPUESTA_SALUDO }, derivar: true, conIA: false, sinIA: true };
+    }
+    if (!c.negocio && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.startsWith(NO_LO_ENCONTRE)) && productoQueNoEsta(c.texto, c.historial, await catalogo())) {
+      return { salientes: [{ tipo: "botones" as const, cuerpo: NO_LO_ENCONTRE, botones: [{ id: "op|Ver las góndolas", titulo: "Ver las góndolas" }] }], respuesta: { texto: NO_LO_ENCONTRE }, derivar: true, conIA: false, sinIA: true };
     }
     const yaEspera = c.historial.slice(-4).some((h) => h.de === "acopio" && ES_ESPERA_SIN_IA.test(h.texto));
     const texto = c.negocio

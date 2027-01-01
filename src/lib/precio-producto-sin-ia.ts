@@ -22,7 +22,7 @@ const comoSeEscribe = (t: string) =>
 export function productoPreguntado(texto: string, historial: { de: string; texto: string }[] = []): string[] | null {
   const t = comoSeEscribe(norm(texto)).replace(/\b(me|nos) pas(as|an|a|arias)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 90 || AJENO.test(t)) return null;
-  const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay|quiero|quisiera|queria|busco|necesito|preguntar|interesan?|gustaria|comprar)\b/.test(t);
+  const pregunta = /\b(cuanto|cuantos|precio|precios|sale|salen|cuesta|cuestan|vale|valen|tienen|tenes|tiene|tendran|tendras|tendria|tendrias|venden|vende|vendes|manejas|manejan|trabajas|trabajan|ofreces|ofrecen|hay|quiero|quisiera|queria|busco|necesito|preguntar|interesan?|gustaria|comprar)\b/.test(t);
   // 29/12 (Rosa): «Nueces ?» es la pregunta entera.
   const suelta = /\?\s*$/.test(texto) && t.split(" ").length <= 3;
   // «Fruta abrillantada» suelto vale solo si el cliente venía preguntando precios (uno de sus dos mensajes anteriores).
@@ -66,6 +66,18 @@ export function productoPendiente(historial: { de: string; texto: string }[], ac
     } else if (!/En un rato te escribimos|Ya te contesto por acá/.test(h.texto)) return null;
   }
   return null;
+}
+
+/** 1/1: «¿Tenés cítricos deshidratados?», «Nuez de Brasil. Tenés»: no está en la lista. Se dice, sin inventar, y se lo lleva a las góndolas. */
+export const NO_LO_ENCONTRE = "Ese no lo encontré en nuestra lista. Si querés, mirá lo que tenemos, o decímelo de otra forma y lo busco.";
+const GENERICAS = new Set(["otro", "otra", "fruto", "fruta", "seco", "seca", "producto", "cosa", "variedad", "tipo", "oferta", "promo", "promocion", "ese", "esa", "eso", "fina", "mix"]);
+export function productoQueNoEsta(texto: string, historial: { de: string; texto: string }[], productos: ProductoLista[]): boolean {
+  if (!/\b(ten[eé]s|tiene[ns]?|tendr[aá]\w*|venden|vend[eé]s|hay|precio|cu[aá]nto|necesito|busco|mesesito)\b/i.test(texto)) return false;
+  const p = productoPreguntado(texto, historial);
+  if (!p || p.every((w) => GENERICAS.has(w))) return false;
+  // Alcanza con que una palabra coincida para no decir que no: puede ser el mismo producto dicho de otra manera.
+  const fuertes = p.filter((w) => !GENERICAS.has(w));
+  return productosQueCoinciden(p, productos).length === 0 && !fuertes.some((w) => w.length >= 4 && productosQueCoinciden([w], productos).length > 0);
 }
 
 export function textoPrecioProductoSinIA(o: {
