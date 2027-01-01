@@ -27,9 +27,11 @@ export function productoPreguntado(texto: string, historial: { de: string; texto
   const suelta = /\?\s*$/.test(texto) && t.split(" ").length <= 3;
   // «Fruta abrillantada» suelto vale solo si el cliente venía preguntando precios (uno de sus dos mensajes anteriores).
   const venia = historial.filter((h) => h.de === "yo").slice(-2).some((h) => productoPreguntado(h.texto) !== null);
+  // 31/12 (Silvestre: «hongos de pino»): le preguntamos «¿Qué querés llevar?» y el producto suelto quedó en espera.
+  const lePreguntamos = /(¿Qué querés llevar\?|qué estás buscando|Decime qué querés llevar)/.test([...historial].reverse().find((h) => h.de === "acopio")?.texto ?? "");
   const palabras = t.split(" ").filter((p) => p.length > 2 && !VACIAS.has(p) && !/^\d+$/.test(p));
   if (!palabras.length || palabras.length > 4) return null;
-  if (!pregunta && !suelta && !(venia && t.split(" ").length <= 4)) return null;
+  if (!pregunta && !suelta && !lePreguntamos && !(venia && t.split(" ").length <= 4)) return null;
   return palabras.map(raiz);
 }
 

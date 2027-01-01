@@ -88,7 +88,8 @@ import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { preguntaCorta, productoPendiente, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
-import { vuelveAComprar } from "./vuelve-a-comprar";
+import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
+import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
 import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
@@ -460,6 +461,73 @@ async function cuandoLlegaElPedido(orden: number, texto: string): Promise<string
   const otros = await prisma.order.findMany({ where: { id: { not: orden }, estado: { notIn: ["ENTREGADO", "CANCELADO"] }, medioPago: "AL_RECIBIR" }, select: { notas: true, ciudad: true, provincia: true }, take: 100 });
   const quedan = otros.filter((x: { notas: string | null; ciudad: string; provincia: string }) => zonaDeLugar(x.ciudad, x.provincia)?.tipo === "capital" && dia(x) === "hoy").length;
   return respuestaCuandoLlega({ texto, dia: dia(o), hora: new Date(ahora.getTime() - 3 * 3_600_000).getUTCHours(), esCordoba, quedanEnCordoba: quedan });
+}
+
+/** Lo que lleva, el total de hoy y la dirección del pedido anterior. null: no se puede repetir solo. */
+async function repeticion(orden: number, clave: string) {
+  const o = await prisma.order.findUnique({ where: { id: orden }, include: { items: { orderBy: { id: "asc" } } } });
+  if (!o || telefonoFin(o.telefono) !== telefonoFin(clave)) return null;
+  const lineas = lineasParaRepetir(o.items.map((i: { codigo: string; cantidad: number; comboSlug: string | null }) => ({ codigo: i.codigo, cantidad: i.cantidad, comboSlug: i.comboSlug })));
+  const direccion = [o.calle, o.ciudad].filter(Boolean).join(", ");
+  if (!lineas || !o.calle || !/\d/.test(o.calle) || nombraOtraProvincia(direccion)) return null;
+  const zona = zonaDeLugar(o.ciudad, o.provincia)?.tipo ?? zonaDeLugar(direccion, null)?.tipo;
+  if (zona !== "propia" && zona !== "capital") return null;
+  const cot = await cotizarCarrito(lineas, 0);
+  if (!cot.lineas.length || cot.lineas.length < lineas.length || cot.lineas.some((l) => !l.disponible)) return null;
+  const chat = lineasConPrecioChat(cot.lineas);
+  const subtotal = cot.subtotal - Math.max(0, chat.rebaja);
+  const costo = zona === "capital" ? envioCordobaPara(direccion) : envioPropiaSinIA(await leerConfig(), o.ciudad, subtotal);
+  return { o, direccion, subtotal, envio: { lugar: o.ciudad, costo }, camino: enlacePedido(lineas), renglones: chat.lineas.map((l) => `${l.cantidad > 1 ? `${l.cantidad} x ` : ""}${l.nombre}`) };
+}
+
+export type PlanPosventa = { salientes: Saliente[]; aviso?: string; aPersona?: boolean; cerrar?: { camino: string; envio: { costo: number | null; lugar: string }; direccion: string } };
+
+/** Qué se contesta a la postventa, la recompra o la promo. Lo usa también el simulador. null: no es para esto. */
+export async function planPosventa(o: { clave: string; texto: string; toque: string | null | undefined; historial: Turno[] }): Promise<PlanPosventa | null> {
+  const t = leerToqueRepetir(o.toque);
+  const solo = (texto: string): Saliente[] => [{ tipo: "texto" as const, texto }];
+  const ofrecer = async (orden: number | null): Promise<PlanPosventa> => {
+    const r = orden ? await repeticion(orden, o.clave).catch((x) => (console.error("posventa: no se pudo armar la repetición", x), null)) : null;
+    if (!r) return { salientes: solo(TEXTO_REPETIR_A_MANO), aviso: "quiere comprar de nuevo y el bot no lo pudo armar solo: pasale el total", aPersona: true };
+    return {
+      salientes: [{
+        tipo: "botones" as const,
+        cuerpo: textoRepetir({ renglones: r.renglones, subtotal: r.subtotal, envio: r.envio.costo, calle: r.o.calle, ciudad: r.o.ciudad, pesos }),
+        botones: [{ id: `${ID_REPITE}${r.o.id}`, titulo: "Sí, ahí mismo" }, { id: `${ID_REPITE_OTRA}${r.o.id}`, titulo: "A otra dirección" }, { id: "op|Quiero cambiar algo", titulo: "Quiero cambiar algo" }],
+      }],
+    };
+  };
+  if (t?.paso === "ofrecer") return ofrecer(t.orden);
+  if (t?.paso === "otra-direccion") return { salientes: solo(TEXTO_OTRA_DIRECCION), aviso: "repite el pedido pero a otra dirección: la va a mandar ahora", aPersona: true };
+  if (t?.paso === "confirmar") {
+    const r = await repeticion(t.orden, o.clave).catch(() => null);
+    if (!r) return ofrecer(null);
+    return { salientes: [], cerrar: { camino: r.camino, envio: r.envio, direccion: r.direccion } };
+  }
+  const ultimo = [...o.historial].reverse().find((h) => h.de === "acopio")?.texto ?? "";
+  if (/^quiero cambiar algo$/i.test(o.texto.trim()) && /Te llevamos lo mismo:/.test(ultimo)) return { salientes: solo(TEXTO_CAMBIAR), aviso: "quiere repetir el pedido con cambios" };
+  const auto = ultimoAutomatico(o.historial);
+  if (!auto) return null;
+  const que = leerRespuesta(o.texto, auto.tipo);
+  if (!que) return null;
+  if (que === "mal") return { salientes: solo(TEXTO_MAL), aviso: "no le gustó algo del pedido", aPersona: true };
+  if (que === "mal-detalle") return { salientes: solo(TEXTO_MAL_DETALLE), aviso: "se queja del pedido", aPersona: true };
+  if (que === "cambiar") return { salientes: solo(TEXTO_CAMBIAR), aviso: "quiere repetir el pedido con cambios" };
+  if (que === "bien") return { salientes: [{ tipo: "botones" as const, cuerpo: TEXTO_BIEN, botones: [{ id: `${ID_REPETIR}${auto.orden}`, titulo: "Quiero repetir" }] }] };
+  // «Sí, quiero» a la promo lleva regalo o precio propio: la confirma una persona (Chochi, 24/12, esperó seis días).
+  return ofrecer(auto.tipo === "promo" ? null : auto.orden);
+}
+
+async function atenderPosventa(e: Entrada, texto: string): Promise<boolean> {
+  if (!leerToqueRepetir(e.toque) && e.toque && leerToque(e.toque) && leerToque(e.toque)?.tipo !== "opcion") return false;
+  const p = await planPosventa({ clave: e.clave, texto, toque: e.toque, historial: (await historialDe(e.clave, 6).catch(() => [])) as Turno[] });
+  if (!p) return false;
+  console.log("chat: posventa", { de: cola(e.clave), aviso: p.aviso ?? null, cerrar: Boolean(p.cerrar) });
+  if (p.cerrar) await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", p.cerrar.camino, p.cerrar.envio, p.cerrar.direccion);
+  else await responderWhatsapp(e.clave, p.salientes);
+  if (p.aviso) await avisarSantiago("Posventa para vos", `🛒 ${e.nombre ?? e.clave} ${p.aviso}.\nDijo: «${texto.slice(0, 200)}»\n${urlSitio()}/admin/whatsapp?c=${e.clave}`, { mail: false }).catch(() => false);
+  if (p.aPersona) await cambiarEstado(e.clave, "persona");
+  return true;
 }
 
 /** 28/12: dirección después de «¿Me pasás calle, número y barrio?» del bot sin IA → pedido del Trío al recibir. true si cerró. */
@@ -1209,6 +1277,9 @@ export async function atender(e: Entrada): Promise<void> {
   // Un botón viejo de «Pago al recibir» fuera de Carlos Paz y alrededores se cierra por transferencia: se cobra antes de salir.
   if (toque?.tipo === "recibir") return cerrarVenta(e.clave, e.nombre, PAGO_AL_RECIBIR && recibeEnZonaPropia(toque.envio?.lugar) ? "AL_RECIBIR" : "TRANSFERENCIA", toque.camino, toque.envio);
 
+  // 1/1: la respuesta a la postventa, la recompra o la promo, fija y corta (posventa-chat.ts).
+  if (canal === "whatsapp" && (e.toque || e.texto !== null) && (await atenderPosventa(e, texto))) return;
+
   // 12/12: el súper con góndolas y botones, sin modelo (super-chat.ts). Solo entra quien lo toca o escribe «súper».
   if (canal === "whatsapp" && (await atenderSuper(e, texto))) return;
 
@@ -1490,7 +1561,9 @@ export async function atender(e: Entrada): Promise<void> {
     const atendida = { n: (vistos?.persona ?? 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
     // 30/12 (Eva): el pedido anterior ya entregado no la deja sin respuesta cuando pregunta para comprar de nuevo.
     const ordenPrevia = guardado?.startsWith("orden:") ? await prisma.order.findUnique({ where: { id: Number(guardado.slice(6)) || 0 }, select: { estado: true } }).catch(() => null) : null;
-    const conPedido = Boolean(guardado?.startsWith("orden:")) && !(!esEspera && vuelveAComprar(texto, ordenPrevia?.estado));
+    // 1/1: con el pedido ya cerrado, una pregunta tampoco queda muda aunque no la sepamos: recibe la espera y el aviso a Santiago.
+    const preguntaConPedidoCerrado = esEspera && PEDIDO_CERRADO.includes(ordenPrevia?.estado ?? "") && /[?¿]/.test(texto);
+    const conPedido = Boolean(guardado?.startsWith("orden:")) && !preguntaConPedidoCerrado && !(!esEspera && vuelveAComprar(texto, ordenPrevia?.estado));
     // 28/12: si la respuesta trae foto o botones (el Trío con sus zonas), sale tal cual; antes sin IA solo salía el texto.
     if (p.respuesta.texto && !atendida?.n && !conPedido) {
       if (canal === "whatsapp" && p.salientes.some((x) => x.tipo !== "texto")) await responderWhatsapp(e.clave, p.salientes);

@@ -189,7 +189,7 @@ export async function correrPromo(opts: { solo?: string; simular?: boolean; lead
   for (const c of lista) {
     // 14/12: el mismo freno que todos los automáticos (Santiago atendiendo, pedido sin entregar, uno sin respuesta).
     if (!automaticoActivo("promo-semanal") || (await bloqueoAutomatico(c.telefono))) continue;
-    const nombre = primerNombre(c.nombre) || "¿cómo estás?";
+    const nombre = primerNombre(c.nombre) || "qué tal";
     const r = await enviarPlantilla(c.telefono, nombre, p, leads);
     if (r.ok) {
       const prisma = await db();

@@ -10,7 +10,7 @@ import { prisma } from "./prisma";
 import { primerNombre } from "./whatsapp-interactivo";
 import { numeroPedido } from "./pedido-calculos";
 import { pesos } from "./precios";
-import { textoRecompra, resumenPedido, recompraEnEspera, type ItemRecompra } from "./recompra-reglas";
+import { fueraDeTemporada, textoRecompra, resumenPedido, recompraEnEspera, type ItemRecompra } from "./recompra-reglas";
 import { telefonoWa } from "./telefono";
 
 // v2 (29/10): la v1 decía «pagás al recibir»; se cobra antes de entregar.
@@ -66,12 +66,12 @@ export async function correrRecompra(): Promise<{ enviados: string[]; fallidos: 
     const tel = telefonoWhatsapp(o.telefono);
     if (!tel) { fallidos++; continue; }
     const items = await prisma.$queryRaw<ItemRecompra[]>`SELECT "codigo", "producto", "presentacion", "cantidad", "comboSlug" FROM "OrderItem" WHERE "orderId" = ${o.id} ORDER BY "id"`;
-    if (!items.length) continue;
+    if (!items.length || fueraDeTemporada(items, Date.now())) continue;
     // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
     if (!automaticoActivo("recompra") || (await bloqueoAutomatico(tel))) { continue; }
     // Lleva mixes con cajú, Despensa o Alacena y no aseguramos la almendra: queda para cuando entre (ver recompra-reglas).
     if (recompraEnEspera(items)) { enEspera.push(`${o.nombre} (${numeroPedido(o.id)})`); continue; }
-    const nombre = primerNombre(o.nombre) || "¿cómo estás?";
+    const nombre = primerNombre(o.nombre) || "qué tal";
     if (await plantilla(tel, nombre, resumenPedido(items))) {
       const texto = textoRecompra({ numero: numeroPedido(o.id), id: o.id, nombre, items, direccion: `${o.calle}, ${o.ciudad}`, total: pesos(Number(o.total)) });
       await prisma.$executeRaw`

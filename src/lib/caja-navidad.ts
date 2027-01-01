@@ -91,7 +91,7 @@ export function placaCaja(c: Caja, ahoraMs = Date.now()): string | null {
 }
 
 export function textoCaja(c: Caja): string {
-  const nombre = primerNombre(c.nombre) || "¿cómo estás?";
+  const nombre = primerNombre(c.nombre) || "qué tal";
   return (
     `[Promo semanal] ¡Hola ${nombre}! Te escribimos de Acopio Saludable: esta semana tenemos ${tituloCaja(c)}. Te lo llevamos a tu casa como la vez pasada. ¿Te guardo uno? ` +
     `[Botones: ${BOTON_SI} · ${BOTON_AHORA_NO} · ${BOTON_NO_PROMOS}] ` +
@@ -191,7 +191,7 @@ async function enviar(c: Caja, imagen: string): Promise<{ ok: boolean; error?: s
         language: { code: "es_AR" },
         components: [
           { type: "header", parameters: [{ type: "image", image: { link: imagen } }] },
-          { type: "body", parameters: [{ type: "text", text: primerNombre(c.nombre) || "¿cómo estás?" }, { type: "text", text: tituloCaja(c) }] },
+          { type: "body", parameters: [{ type: "text", text: primerNombre(c.nombre) || "qué tal" }, { type: "text", text: tituloCaja(c) }] },
         ],
       },
     }),

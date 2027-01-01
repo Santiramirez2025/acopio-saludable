@@ -8,12 +8,13 @@
 
 import { resumenPedido, nombreVigente, type ItemRecompra } from "./recompra-reglas";
 
-export const PLANTILLA_POSTVENTA = "acopio_postventa_v1";
-export const BOTON_BIEN = "Todo bárbaro";
+/** v2 (1/1/2027, Santiago: «es muy largo… puede molestar»): una línea, sin nombre ni lista de productos, y como aviso de pedido. */
+export const PLANTILLA_POSTVENTA = "acopio_postventa_v2";
+export const BOTON_BIEN = "Todo bien";
 export const BOTON_MAL = "Algo no me gustó";
 export const BOTON_REPETIR = "Quiero repetir";
 export const CUERPO_POSTVENTA =
-  "Hola {{1}}, ¿cómo estás? Te escribimos de Acopio Saludable. ¿Qué tal te llegó {{2}}? ¿Qué fue lo que más te gustó?";
+  "¡Hola! Te escribimos de Acopio por tu pedido {{1}}. ¿Llegó todo bien?";
 
 /** Días después de entregado en que sale la pregunta (antes es muy pronto; después ya entra la recompra, 20–35). */
 export const VENTANA_POSTVENTA = { desde: 3, hasta: 10 } as const;
@@ -37,14 +38,11 @@ export function ofertaPostventa(items: ItemRecompra[], hoyMs: number): string {
   return "repetir lo mismo que llevó y sumarle 1 kg de dátiles con carozo (buscar_productos), con el argumento de que va en el mismo reparto y no paga otro envío";
 }
 
-/** Lo que queda en la charla: lo que vio el cliente + la nota para el vendedor (el cliente no la ve). */
-export function textoPostventa(o: { id: number; numero: string; nombre: string; items: ItemRecompra[]; hoyMs: number }): string {
+/** Lo que queda en la charla: lo que vio el cliente + una nota corta para el vendedor (el panel no la muestra). */
+export function textoPostventa(o: { id: number; numero: string; items: ItemRecompra[]; hoyMs: number }): string {
   return (
-    `[Postventa pedido ${o.numero} (id ${o.id})] Hola ${o.nombre}, ¿cómo estás? Te escribimos de Acopio Saludable. ¿Qué tal te llegó ${resumenPedido(o.items)}? ¿Qué fue lo que más te gustó? ` +
-    `[Botones: ${BOTON_BIEN} · ${BOTON_MAL} · ${BOTON_REPETIR}] ` +
-    `[Para el vendedor: si contesta bien, agradecé en una frase, preguntale UNA cosa para conocerlo (para quién compra o cuánto le dura) y en el mensaje siguiente ofrecé ${ofertaPostventa(o.items, o.hoyMs)}. ` +
-    `Si dice «${BOTON_MAL}» o se queja, preguntá qué pasó, pedí disculpas en una frase y decí que lo revisamos hoy: no ofrezcas nada hasta resolverlo. ` +
-    `Si dice «${BOTON_REPETIR}», tratalo como «Sí, lo mismo» de la recompra con el pedido ${o.numero}. Si dice que no o «ahora no», agradecé y no insistas.]`
+    `[Postventa pedido ${o.numero} (id ${o.id})] ${CUERPO_POSTVENTA.replace("{{1}}", o.numero)} [Botones: ${BOTON_BIEN} · ${BOTON_MAL}] ` +
+    `[Para el vendedor: llevó ${resumenPedido(o.items)}. Si está conforme, agradecé en una frase y ofrecé ${ofertaPostventa(o.items, o.hoyMs)}. Si se queja, no ofrezcas nada hasta resolverlo.]`
   );
 }
 
