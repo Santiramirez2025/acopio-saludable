@@ -72,7 +72,10 @@ export function productoPendiente(historial: { de: string; texto: string }[], ac
 export const NO_LO_ENCONTRE = "Ese no lo encontré en nuestra lista. Si querés, mirá lo que tenemos, o decímelo de otra forma y lo busco.";
 const GENERICAS = new Set(["otro", "otra", "fruto", "fruta", "seco", "seca", "producto", "cosa", "variedad", "tipo", "oferta", "promo", "promocion", "ese", "esa", "eso", "fina", "mix"]);
 export function productoQueNoEsta(texto: string, historial: { de: string; texto: string }[], productos: ProductoLista[]): boolean {
-  if (!/\b(ten[eé]s|tiene[ns]?|tendr[aá]\w*|venden|vend[eé]s|hay|precio|cu[aá]nto|necesito|busco|mesesito)\b/i.test(texto)) return false;
+  const n = norm(texto);
+  if (!/\b(tenes|tienen?|tendra\w*|venden|vendes|precio (de|del)|busco|necesito)\b/.test(n)) return false;
+  // «Y si no las tenés para hoy», «si hay alguien más»: no preguntan por un producto.
+  if (/\b(si|que) no (la|lo|las|los) |\b(hoy|manana|semana|tiempo|alguien|codigo|postal|total|negocio|problema|apuro|idea|numero|telefono|cambio|vuelto|oferta|tarjeta|gente|turno|lugar)\b/.test(n)) return false;
   const p = productoPreguntado(texto, historial);
   if (!p || p.every((w) => GENERICAS.has(w))) return false;
   // Alcanza con que una palabra coincida para no decir que no: puede ser el mismo producto dicho de otra manera.

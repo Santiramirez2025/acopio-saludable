@@ -53,3 +53,10 @@ test("spam con link", () => {
   assert.equal(esSpamConLink("Te pago $29.900, mirá https://maps.google.com/x"), false);
   assert.equal(esSpamConLink("https://www.acopiosaludable.com/pedido/x"), false);
 });
+
+test("ajustes de la segunda pasada", () => {
+  for (const t of ["Y si no las tenés para hoy", "Bueno Pero pregunto si hay alguien más que quiera comprar", "Cuánto seria", "Por cuánto tiempo es la oferta?????", "Mi codigo postal es 5986...cuanto seria el total"]) assert.equal(productoQueNoEsta(t, [], []), false, t);
+  assert.equal(despedida("A no soy de capital"), false);
+  const r = respuestaSinIA({ texto: "Hola soy de Nogoyá, entre ríos, quería saber qué costo tiene el envío", historial: [{ de: "acopio", texto: "Ahí te llegó el catálogo" }], pesos: String })?.texto ?? "";
+  assert.match(r, /A Entre Ríos te lo mandamos.*16\.400/); assert.doesNotMatch(r, /De qué ciudad/);
+});

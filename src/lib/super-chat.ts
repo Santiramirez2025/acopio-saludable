@@ -97,6 +97,7 @@ export function abreSuper(texto: string | null | undefined): boolean {
   if (!t || t.length > 60) return false;
   // 29/12 (Cris): «Buenas tardes, ¿tienen algún catálogo disponible?» recibía solo la oferta del Trío. El catálogo son las góndolas.
   // 29/12 (Jorge): «Pásame góndola así vemos bien», «espero que me pases el ver las góndolas»: esperó 25 minutos.
+  if (/\b(termino|sigo|estoy|ya) (de )?(ver|viendo|vi|mire|mirando)\b|\bte aviso\b/.test(t)) return false; // 1/1: «ahí termino de ver el catálogo y te aviso» volvía a abrirlo
   if (/\bgondolas?\b/.test(t)) return true;
   if (/\bcatalogos?\b/.test(t) && !/\b(mayorista|por mayor|revend\w*)\b/.test(t)) return true;
   return /^(hola )?(buenas )?(buen dia )?(quiero |quisiera |me gustaria )?(ver |entrar a(l)? |comprar en )?(el |las |al )?(super( saludable)?|gondolas?)( de acopio)?( por favor)?$/.test(t);
