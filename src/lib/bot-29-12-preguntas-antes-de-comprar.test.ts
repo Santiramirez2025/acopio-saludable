@@ -197,7 +197,7 @@ test("29/12 (Daniel, Carlos Paz): «Ya se lo había enviado» usa la dirección 
 
 test("29/12 (Chichina, General Deheza): el costo del envío afuera nunca queda sin respuesta", () => {
   const afuera = charla("General Deheza pcia Córdoba");
-  for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /entre \$ 16\.400 y \$ 23\.000/, t);
+  for (const t of ["Ah no ah mi cargo no", "No se lo que me cobrarian  para enviarlos", "Cuánto sale el flete"]) assert.match(r(t, afuera)?.texto ?? "", /unos \$ 16\.400/, t);
   assert.doesNotMatch(r("Cuándo me llega?", afuera)?.texto ?? "", /19\.700/);
 });
 

@@ -4,6 +4,7 @@
 // con la ciudad se sabe si lo llevamos nosotros (y cuánto sale el envío) o si va por Vía Cargo con pago antes.
 // Puro: se prueba sin base.
 import { textoEnvioCorreo } from "./costo-correo";
+import { ciudadDeAfuera, cpEscrito, provinciaDeCp } from "./ciudades-afuera";
 import { zonaDeLugar } from "./envio-zona";
 import { envioCordobaPara } from "./cordoba-viaje";
 import { PRECIO_CHAT } from "./precio-chat";
@@ -61,7 +62,10 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
   // 29/12 (Pedro, Capilla del Monte): más localidades del interior que quedaban sin respuesta. Las que están a mano
   // (Cosquín, La Falda, Huerta Grande, Valle Hermoso, Río Segundo, Monte Cristo) no van acá: el envío lo decide una persona.
   if (!/\d/.test(t) && INTERIOR_LEJOS.test(t)) return { tipo: "correo", provincia: "Córdoba" };
-  return null;
+  // 1/1/2027: «Monte Grande», «soy de la ciudad de Perico», «4600 código postal», «Soi de savedra capital».
+  const porCp = cpEscrito(texto);
+  const provincia = porCp ? provinciaDeCp(porCp) : /\d/.test(t) ? null : ciudadDeAfuera(t);
+  return provincia ? { tipo: "correo", provincia } : null;
 }
 
 /** ¿Le acabamos de preguntar la ciudad (o de ofrecer el Trío con el link)? */
@@ -119,6 +123,8 @@ export function textoCiudadSinIA(c: {
   if (/^\s*otra (ciudad|localidad|provincia)\s*$/i.test(c.texto)) {
     return "Al resto del país lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo.\n¿De qué ciudad y provincia sos?";
   }
+  // 1/1 (Daniel): «En qué parte de Córdoba están» pregunta por nosotros; se le contestaba como si él fuera del interior.
+  if (/\b(que|cual) (parte|lugar|zona|barrio|lado)\b.*\b(estan|son|quedan?|se encuentran|es)\b/.test(limpio(c.texto))) return null;
   // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
   if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
   const z = ciudadDicha(c.texto, c.envioPropia);

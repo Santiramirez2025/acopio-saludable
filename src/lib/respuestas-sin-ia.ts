@@ -3,7 +3,8 @@
 // recibía «En un rato te escribimos». Respuestas fijas y cortas, que terminan en el paso siguiente de la venta.
 // Solo cosas ciertas y vigentes: pago al recibir en Córdoba y Carlos Paz, pago antes afuera, reparto lunes a sábado.
 
-import { textoCorreo5kg } from "./costo-correo";
+import { ciudadDicha } from "./ciudad-sin-ia";
+import { textoCorreo5kg, textoEnvioCorreo } from "./costo-correo";
 import { PRECIO_CHAT } from "./precio-chat";
 import type { Boton } from "./whatsapp-interactivo";
 
@@ -38,6 +39,19 @@ export function etapaDeVenta(historial: Turno[]): Etapa {
 /** Sale de la tarifa de MiCorreo (ver costo-correo.ts). */
 export const ENVIO_AFUERA_APROX = `El envío va a tu cargo: ${textoCorreo5kg()}. Es por paquete, así que conviene juntar varias cosas.`;
 
+/** «Aceptás Mercado Pago», «Trabajás con transferencia», «Abono cuando lo recibo?». */
+const PAGO = /\b(acept\w*|trabaj\w*|tom(as|an)|reciben|pag\w*|abon\w*)\b.*\b(mercado ?pago|m ?p|transferencias?|tarjetas?|efectivo|debito|credito|cuotas|al recibir|(cuando|al) (me |lo )?(llega|llegue|recib\w*|entreg\w*))\b|\b(formas?|medios?) de pago\b/;
+
+/** 1/1: la gente que se despide recibía «Ya te contesto por acá» y quedaba esperando. Un cierre amable y nada más. */
+export function despedida(texto: string): boolean {
+  const t = limpio(texto);
+  if (!t || t.length > 140 || /[?¿]/.test(texto) || /\bcargo\b/.test(t)) return false;
+  return (
+    /^(no (quiero nada|compro|por ahora|gracias)|ah?h? no|ha no|dejalo|dejelo|dejala|nada|adios|chau|sera en otro momento|en otro momento|otra vez sera|me encantaria pero no+|por ahora no)\b.*$/.test(t) && !/\b(pero|quiero (el|la|un|una|los|las))\b(?! no+\b)/.test(t) ||
+    /\b(te|le|les) agradezco\b.*\b(no|menor|menos|mas barat\w*|precio)\b|\bgracias\b.*\b(no me (con|com)(viene|bine)|no me sirve|mas barato)\b|\b(consigo|consegui|compro|sale|salen) (a |mas |por )?(menor|menos|mas barat\w*|mas car\w*)\b.*|^(uh*|huy|uy)?\s*(uhuh )?lejisimos$/.test(t) && !/\b(cuanto|quiero)\b/.test(t)
+  );
+}
+
 export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boolean };
 
 export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n: number) => string }): RespuestaSinIA | null {
@@ -59,7 +73,13 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 29/12 (Dani, Río Tercero): «¿Cobran envío?» sin nada antes.
   if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
 
+  if (despedida(c.texto)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
+  // 1/1: cómo se paga y cuánto sale el envío se contesta aunque no se haya hablado del Trío («Aceptas mercado pago?» quedó mudo).
+  if (nuestros.length && !nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) {
+    if (PAGO.test(t)) return { texto: "En Córdoba y Carlos Paz lo pagás cuando te llega, en efectivo o por transferencia (también desde Mercado Pago). Al resto del país, por transferencia antes de despachar. ¿De qué ciudad sos?" };
+    if (/\b(cuanto|cuesta|sale|precio|costo|valor|cobran)\b/.test(t) && /\b(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
+  }
   // El resto, solo si ya le ofrecimos el Trío: al primer mensaje le contesta la oferta con foto y botones.
   if (!nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) return null;
   // Si lo último fue una lista por kilo, se habla de otra cosa.
@@ -68,6 +88,9 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   const e = etapaDeVenta(c.historial);
   const precio = PRECIO_CHAT["trio-de-frutos-secos"] ?? 0;
   if (!precio) return null;
+  // Si ya dijo de dónde es, el precio de su provincia y no el rango del país.
+  const dicha = e.tipo === "afuera" ? ciudadDicha(e.lugar, () => 0) : null;
+  const AFUERA_APROX = dicha?.tipo === "correo" ? `El envío va a tu cargo: por Correo Argentino, ${textoEnvioCorreo(dicha.provincia)}. Es por paquete, así que conviene juntar varias cosas.` : ENVIO_AFUERA_APROX;
   const sigue = e.tipo === "local" ? SIGUE_DIRECCION : e.tipo === "afuera" ? "¿Te lo preparo?" : "¿De qué ciudad sos?";
   const datos: Boton[] | undefined =
     e.tipo === "afuera" ? [{ id: `transf|/carrito?p=c-trio-de-frutos-secos*1~~${e.lugar}`, titulo: "Quiero, pasame datos" }] : undefined;
@@ -81,9 +104,9 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // «El envío cuánto estará hasta aquí»: afuera, el valor aproximado, para que decida sabiendo.
   // 29/12 (Chichina, General Deheza): «Ah no, a mi cargo no», «No sé lo que me cobrarían para enviarlos»: el bot quedó mudo.
   // 29/12 (Armando, San Luis): «tenés idea del flete, cuánto sale?» antes de tocar la zona quedaba esperando.
-  if (e.tipo !== "local" && /\bfletes?\b/.test(t) && /\b(cuanto|sale|cuesta|precio|costo|valor|idea)\b/.test(t)) return r(e.tipo === "afuera" ? ENVIO_AFUERA_APROX : `En Córdoba y Carlos Paz son $ 5.000. Fuera de ahí, ${textoCorreo5kg()}.`);
-  if (e.tipo === "afuera" && (/\b(no\b.*\ba?h? ?mi cargo|a?h? ?mi cargo no)\b/.test(t) || /\b(cobr(an|arian|aran|a|aria)|sal(e|dria)|cuesta|costaria)\b.*\b(envi(ar|arlos?|arlas?|armelos?|o)|mandar(los?|las?|melos?)?|flete)\b/.test(t))) return r(ENVIO_AFUERA_APROX);
-  if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(ENVIO_AFUERA_APROX);
+  if (e.tipo !== "local" && /\bfletes?\b/.test(t) && /\b(cuanto|sale|cuesta|precio|costo|valor|idea)\b/.test(t)) return r(e.tipo === "afuera" ? AFUERA_APROX : `En Córdoba y Carlos Paz son $ 5.000. Fuera de ahí, ${textoCorreo5kg()}.`);
+  if (e.tipo === "afuera" && (/\b(no\b.*\ba?h? ?mi cargo|a?h? ?mi cargo no)\b/.test(t) || /\b(cobr(an|arian|aran|a|aria)|sal(e|dria)|cuesta|costaria)\b.*\b(envi(ar|arlos?|arlas?|armelos?|o)|mandar(los?|las?|melos?)?|flete)\b/.test(t))) return r(AFUERA_APROX);
+  if (e.tipo === "afuera" && /\benvio\b/.test(t) && /\b(cuanto|cuesta|sale|precio|costo|valor|estara|seria)\b/.test(t) && !/\bcar[oa]\b/.test(t)) return r(AFUERA_APROX);
   // «Estoy de viaje, llego y me comunico», «me fijo y te aviso».
   if (/\b(me comunico|(te|les|los) (aviso|escribo|confirmo|hablo|llamo)|me fijo y|lo pienso|lo voy a pensar)\b/.test(t) && !/[?¿]/.test(c.texto)) return { texto: "¡Dale! Cuando quieras nos escribís por acá 🙌" };
 
@@ -177,5 +200,5 @@ export function esperaSinIA(historial: Turno[], generica: string): string {
 }
 /** «Ok», «Bueno», «Ah», «Dale»: no pregunta nada, no se le contesta con una espera. */
 export function asentimientoSuelto(texto: string): boolean {
-  return /^(ok|oka|okey|okay|bueno|ah|aha|dale|listo|bien|perfecto|genial|ya veo|entiendo|entendido)( (ok|bueno|dale|bien))?$/.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim()) && !/[?¿]/.test(texto);
+  return /^((ok|oka|okey|okay|okok|bueno|ah?h?|aha|dale|listo|bien|perfecto|genial|vale|buenisimo|barbaro|ya veo|entiendo|entendido|me fijo|espera me fijo|ya consulto|igualmente( para (vos|ustedes|ti))?|gracias( a (ustedes|vos))?|saludos|nico|muy amable( como siempre)?)\s?)+$/.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim()) && !/[?¿]/.test(texto);
 }

@@ -42,9 +42,12 @@ export const TEXTO_OTRA_DIRECCION = "¡Dale! ¿A qué calle, número y barrio te
 /** No se puede armar solo (producto que no está, otra provincia): lo cierra una persona. */
 export const TEXTO_REPETIR_A_MANO = "¡Genial! Te confirmo el total y el día por acá.";
 
+/** «Libertad 370» se nombra; «Es a 5 cuadras de la ruta 38 ya que el negocio…» no. */
+const calleClara = (calle: string) => calle.length <= 45 && /\d/.test(calle) && !/^(es|est[aá]|a|al|frente|entre|por|cerca)\b/i.test(calle.trim());
+
 /** La oferta de repetir: qué lleva, total con envío y a dónde. Un toque y queda el pedido. */
 export function textoRepetir(o: { renglones: string[]; subtotal: number; envio: number; calle: string; ciudad: string; pesos: (n: number) => string }): string {
-  return `¡Genial! Te llevamos lo mismo:\n${o.renglones.map((r) => `• ${r}`).join("\n")}\n\nCon ${o.pesos(o.envio)} de envío son ${o.pesos(o.subtotal + o.envio)}, y lo pagás cuando te llega.\n¿Va a ${o.calle}${o.ciudad && !limpio(o.calle).includes(limpio(o.ciudad)) ? `, ${o.ciudad}` : ""}?`;
+  return `¡Genial! Te llevamos lo mismo:\n${o.renglones.map((r) => `• ${r}`).join("\n")}\n\nCon ${o.pesos(o.envio)} de envío son ${o.pesos(o.subtotal + o.envio)}, y lo pagás cuando te llega.\n${calleClara(o.calle) ? `¿Va a ${o.calle}${o.ciudad && !limpio(o.calle).includes(limpio(o.ciudad)) ? `, ${o.ciudad}` : ""}?` : "¿Va a la misma dirección de la otra vez?"}`;
 }
 
 /** El carrito de un pedido anterior, para cotizarlo con los precios de hoy. null si algo no se puede repetir solo. */

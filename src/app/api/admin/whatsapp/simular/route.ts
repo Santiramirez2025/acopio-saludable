@@ -15,6 +15,9 @@ import { leerToque, textoParaPanel } from "@/lib/whatsapp-interactivo";
 import { contextoProspecto } from "@/lib/whatsapp-plantillas";
 import type { Turno } from "@/lib/vendedor";
 import { cierreTrioPorDireccion } from "@/lib/direccion-sin-ia";
+import { pideListaDePrecios, planListaDePrecios } from "@/lib/lista-precios";
+import { esSpamConLink } from "@/lib/spam-link";
+import { abreSuper, saludoDeNuevo } from "@/lib/super-chat";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -63,6 +66,11 @@ export async function POST(req: Request) {
       salida.push({ entrada: texto, cierre: "al-recibir", ...cierre, vio });
       break;
     }
+    // Igual que en la atención real: las góndolas, el saludo nuevo y la lista con fotos salen sin pasar por pensar().
+    if (!toque && abreSuper(texto)) { salida.push({ entrada: texto, super: true, vio: ["[Menú de góndolas]"] }); historial.push({ de: "yo", texto }, { de: "acopio", texto: "Bienvenido al súper" }); continue; }
+    if (!toque && !historial.length && !cuerpo.anuncio && saludoDeNuevo(texto)) { salida.push({ entrada: texto, super: true, vio: ["[Saludo con el súper]"] }); continue; }
+    if (!toque && esSpamConLink(texto)) { salida.push({ entrada: texto, vio: [] }); continue; }
+    if (!toque && pideListaDePrecios(texto) && !historial.some((h) => h.de === "acopio" && h.texto.includes("Lista de precios ·"))) { salida.push({ entrada: texto, lista: true, vio: planListaDePrecios().map(textoParaPanel) }); continue; }
     const r = await pensar({
       canal: "whatsapp",
       texto,
