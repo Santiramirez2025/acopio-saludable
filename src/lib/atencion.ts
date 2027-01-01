@@ -1696,7 +1696,7 @@ export async function pensar(c: {
     // 23/12 (Mariela, AS-00379): «Ya lo estoy viendo con el equipo» salió dos veces seguidas y se enojó («Ya 3 vez me
     // mandas lo mismo»). Si ya se lo dijimos en las últimas horas, no se repite: queda para una persona y se avisa.
     if (yaLeDijimos(c.historial, "Ya lo estoy viendo con el equipo")) {
-      await avisarSantiago("URGENTE: cliente reclama otra vez", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a reclamar: «${c.texto.slice(0, 160)}». El bot ya le pidió disculpas: escribile vos.`).catch(() => null);
+      if (c.telefono) await avisarSantiago("URGENTE: cliente reclama otra vez", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a reclamar: «${c.texto.slice(0, 160)}». El bot ya le pidió disculpas: escribile vos.`).catch(() => null);
       return { salientes: [], respuesta: { texto: "" }, derivar: true, conIA: false, reclamo: true };
     }
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, textoDerivado: texto, reclamo: true };
@@ -1720,16 +1720,19 @@ export async function pensar(c: {
       return { salientes, respuesta: { texto }, derivar: false, conIA: false };
     }
   }
-  if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto)) {
+  // 1/1: «¿cuánto tarda?» de quien todavía no compró es una pregunta de antes de comprar: le salía «Perdón por la espera, ya
+  // le aviso al cadete». Si no tiene pedido y el bot sabe contestarla, la contesta más abajo.
+  const preguntaAntesDeComprar = !c.pedidoGuardado?.startsWith("orden:") && etapaDeVenta(c.historial).tipo !== "sin-ciudad" && respuestaSinIA({ texto: c.texto, historial: c.historial, pesos }) !== null;
+  if (!c.toque && c.canal === "whatsapp" && esperaElPedido(c.texto) && !preguntaAntesDeComprar) {
     const pn = primerNombre(c.nombre);
     // 23/12 (Mariela, AS-00379): le salió tres veces «Ya le aviso al cadete» en dos horas y nadie le escribió. La segunda
     // vez no se repite la promesa: pasa a una persona con aviso urgente.
     if (yaLeDijimos(c.historial, "Ya le aviso al cadete")) {
-      await avisarSantiago("URGENTE: cliente sigue esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a escribir: «${c.texto.slice(0, 160)}». Ya le dijimos que le avisábamos al cadete: escribile vos ahora.`).catch(() => null);
+      if (c.telefono) await avisarSantiago("URGENTE: cliente sigue esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) volvió a escribir: «${c.texto.slice(0, 160)}». Ya le dijimos que le avisábamos al cadete: escribile vos ahora.`).catch(() => null);
       return { salientes: [], respuesta: { texto: "" }, derivar: true, conIA: false };
     }
     const texto = `¡Perdón por la espera${pn ? `, ${pn}` : ""}! Ya le aviso al cadete y te escribimos enseguida por acá 🙏`;
-    await avisarSantiago("Cliente esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) escribió: «${c.texto.slice(0, 160)}». Escribile o avisale cuánto falta.`).catch(() => null);
+    if (c.telefono) await avisarSantiago("Cliente esperando el pedido", `${c.nombre ?? c.telefono ?? ""} (${c.telefono ?? ""}) escribió: «${c.texto.slice(0, 160)}». Escribile o avisale cuánto falta.`).catch(() => null);
     return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: false, conIA: false };
   }
   // 19/11 (Móni): «Dale», «Si dale», «Bueno dale» después de un mensaje nuestro que no pregunta nada: no se contesta.
@@ -2007,7 +2010,14 @@ export async function pensar(c: {
     if (!c.negocio && !nombraElTrio(c.texto)) {
       const texto = textoPrecioProductoSinIA({ texto: c.texto, historial: c.historial, productos: await catalogo(), pesos });
       const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
-      if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+      if (texto && !recientes.includes(texto)) {
+        // 1/1: el precio en texto no llevaba a ningún lado («1 kilo» y la dirección quedaban sin respuesta). Con la ficha y sus
+        // botones el cliente arma el pedido solo: suma, pasa la dirección y queda hecho.
+        const filas = c.canal === "whatsapp" && !niegaProducto(c.texto) ? await productosTienda({ take: 800 }).catch(() => []) : [];
+        const nombrados = filas.length ? productosNombrados(dichoPorElCliente(c.texto), filas, vendibleEnSuper) : [];
+        const fichas = nombrados.length === 1 ? planPresentaciones(nombrados[0], ((o) => (o.length ? o : [nombrados[0]]))(presentacionesDe(nombrados[0], filas))) : nombrados.length > 1 ? planCualDeEstos(nombrados) : null;
+        return { salientes: fichas ?? [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+      }
     }
     // El Trío (o el combo del anuncio) con precio y link, sin esperar a nadie (14/11). La charla igual pasa a Santiago.
     if (!c.negocio && !anuncioDatiles5kg(textoAnuncio) && (combo || nombraElTrio(c.texto) || anuncioDelTrio(textoAnuncio))) {

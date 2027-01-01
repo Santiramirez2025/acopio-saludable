@@ -54,7 +54,7 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
     const z = ciudadDicha(h.texto, envioPropia);
     if (!z || z.tipo === "correo") continue;
     const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim().replace(/ y zona$/, "");
-    lugar = z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : titulo(dicho).slice(0, 60);
+    lugar = /\bcarlos paz\b|\bvcp\b/.test(dicho) ? "Carlos Paz" : z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : titulo(dicho).slice(0, 60);
     break;
   }
   return { direccion, costo, lugar: lugar || "Córdoba Capital", cantidad: Number(m[1] ?? 1) };
