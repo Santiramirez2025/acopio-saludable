@@ -91,7 +91,7 @@ import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
-import { asentimientoSuelto, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
+import { asentimientoSuelto, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto, SIGUE_DIRECCION } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio, trioCotizado } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -551,6 +551,27 @@ async function atenderDireccionTrioSinIA(e: Entrada, texto: string): Promise<boo
 }
 
 /**
+ * 1/1/2027: sumar un producto al pedido. Si ya se le había cotizado el Trío y todavía no estaba en el carrito, entra primero (antes
+ * el pedido quedaba solo con las nueces) y, como ya sabemos la zona y el envío, va el total final y se pide la dirección.
+ * No guarda ni manda nada: lo usa también el simulador.
+ */
+export async function armarSuma(o: { producto: Parameters<typeof planSumado>[0]; camino: string | null; hist: Turno[] }): Promise<{ salientes: Saliente[]; guardar: string | null }> {
+  const lineas = o.camino ? lineasDeCamino(o.camino) : [];
+  const cfg = await leerConfig();
+  const cotizado = trioCotizado(o.hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
+  const conTrio = lineas.some((l) => l.tipo === "combo" && l.id === "trio-de-frutos-secos");
+  const agregaTrio = Boolean(cotizado) && !conTrio && !lineas.length;
+  const base = agregaTrio ? [{ tipo: "combo" as const, id: "trio-de-frutos-secos", cantidad: cotizado!.cantidad }] : lineas;
+  const pd = await pedidoDe(sumarAlCamino(base, o.producto.codigo));
+  if (!pd) return { salientes: planNoEsta(), guardar: null };
+  const carrito = { renglones: pd.renglones, total: pd.total, falta: pd.falta, subtotal: Number(pd.total.replace(/[^\d,]/g, "").replace(",", ".")), camino: pd.camino };
+  if (cotizado && cotizado.costo > 0 && !carrito.falta && (conTrio || agregaTrio)) {
+    return { salientes: planSumadoAlTrio(o.producto, carrito, cotizado.costo, pesos), guardar: guardadoSuper({ zona: cotizado.zona, costo: cotizado.costo, camino: carrito.camino }) };
+  }
+  return { salientes: planSumado(o.producto, carrito), guardar: carrito.camino };
+}
+
+/**
  * El súper por WhatsApp (12/12): góndolas → producto → presentación → pedido a la vista → terminar → zona.
  * Todo con toques y sin modelo (super-chat.ts). Devuelve true si contestó; false, y sigue el camino de siempre.
  */
@@ -682,27 +703,10 @@ async function atenderSuper(e: Entrada, texto: string): Promise<boolean> {
         return true;
       }
     }
-    // 1/1/2027: ya se le había cotizado el Trío y suma nueces: el pedido quedaba solo con las nueces. El Trío entra primero.
-    const hist = (await historialDe(e.clave, 16).catch(() => [])) as Turno[];
-    const cfgT = await leerConfig();
-    const cotizado = trioCotizado(hist, (lugar) => envioPropiaSinIA(cfgT, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
-    const conTrio = lineas.some((l) => l.tipo === "combo" && l.id === "trio-de-frutos-secos");
-    const base = cotizado && !conTrio && !lineas.length ? [{ tipo: "combo" as const, id: "trio-de-frutos-secos", cantidad: cotizado.cantidad }] : lineas;
-    const carrito = await carritoDe(sumarAlCamino(base, p.codigo));
-    if (!carrito) {
-      await responderWhatsapp(e.clave, planNoEsta());
-      return true;
-    }
-    // Ya sabemos a dónde va y cuánto sale el envío: el total final y la dirección, sin volver a preguntar la zona.
-    if (cotizado && cotizado.costo > 0 && !carrito.falta && (conTrio || base !== lineas)) {
-      await guardarPedido(e.clave, guardadoSuper({ zona: cotizado.zona, costo: cotizado.costo, camino: carrito.camino }));
-      console.log("súper: sumó al Trío cotizado", cola(e.clave), p.codigo, carrito.subtotal + cotizado.costo);
-      await responderWhatsapp(e.clave, planSumadoAlTrio(p, carrito, cotizado.costo, pesos));
-      return true;
-    }
-    await guardarPedido(e.clave, carrito.camino);
-    console.log("súper: sumó", cola(e.clave), p.codigo, carrito.total);
-    await responderWhatsapp(e.clave, planSumado(p, carrito));
+    const suma = await armarSuma({ producto: p, camino, hist: (await historialDe(e.clave, 16).catch(() => [])) as Turno[] });
+    await responderWhatsapp(e.clave, suma.salientes);
+    if (suma.guardar) await guardarPedido(e.clave, suma.guardar);
+    console.log("súper: sumó", cola(e.clave), p.codigo, suma.guardar ?? "no se pudo");
     return true;
   }
   if (t.paso === "vaciar") {
@@ -1991,6 +1995,16 @@ export async function pensar(c: {
     }
     // 29/12: las preguntas de antes de comprar (pago, cuándo llega, es caro, 2 Tríos, alergia), fijas y sin IA.
     if (!c.negocio && !c.toque) {
+      // 1/1/2027: «¿Me mandás foto?» quedaba en «Ya te contesto». Va la del Trío, que es lo que se está hablando.
+      if (/\b(fotos?|imagen(es)?|videos?)\b/i.test(c.texto) && !/^\s*\[/.test(c.texto) && !/\b(mand[eé]|envi[eé]|te (paso|mando))\b/i.test(c.texto) && c.texto.length < 90 && c.historial.slice(-8).some((h) => h.de === "acopio" && /\bTr[ií]o\b/.test(h.texto))) {
+        const foto = fotoComboSinIA({ slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos", precioTexto: pesos(PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0), historial: [] });
+        if (foto) {
+          const et = etapaDeVenta(c.historial).tipo;
+          const texto = `Así es el Trío: los 3 kilos, cada producto en su bolsa. ${et === "local" ? SIGUE_DIRECCION : et === "afuera" ? "¿Te lo preparo?" : "¿De qué ciudad sos?"}`;
+          const imagen: Saliente = { tipo: "imagen" as const, url: `${urlSitio()}${foto.url}`, pie: foto.pie };
+          return { salientes: [imagen, et === "sin-ciudad" ? { tipo: "botones" as const, cuerpo: texto, botones: BOTONES_ZONA_SIN_IA } : { tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
+        }
+      }
       const f = respuestaSinIA({ texto: c.texto, historial: c.historial, pesos });
       if (f && !c.historial.slice(-4).some((h) => h.de === "acopio" && h.texto.startsWith(f.texto))) {
         const botonesF = f.botones?.length ? f.botones : f.texto.endsWith("¿De qué ciudad sos?") ? BOTONES_ZONA_SIN_IA : null; // 1/1: la ciudad, a un toque

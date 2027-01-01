@@ -10,14 +10,15 @@ import { esAdmin } from "@/lib/admin-acceso";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { pensar, planCobroLink, planPosventa } from "@/lib/atencion";
-import { leerToque, textoParaPanel } from "@/lib/whatsapp-interactivo";
+import { armarSuma, pensar, planCobroLink, planPosventa } from "@/lib/atencion";
+import { leerToque, textoParaPanel, tieneDireccion } from "@/lib/whatsapp-interactivo";
 import { contextoProspecto } from "@/lib/whatsapp-plantillas";
 import type { Turno } from "@/lib/vendedor";
 import { cierreTrioPorDireccion } from "@/lib/direccion-sin-ia";
 import { pideListaDePrecios, planListaDePrecios } from "@/lib/lista-precios";
 import { esSpamConLink } from "@/lib/spam-link";
-import { abreSuper, saludoDeNuevo } from "@/lib/super-chat";
+import { productosTienda } from "@/lib/tienda";
+import { abreSuper, leerGuardadoSuper, leerToqueSuper, saludoDeNuevo } from "@/lib/super-chat";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -50,6 +51,24 @@ export async function POST(req: Request) {
     }
     if (toque?.tipo === "transferencia") {
       salida.push({ entrada: texto || p.toque, cierre: "transferencia", camino: toque.camino, vio: ["[Total con descuento + datos para transferir; la charla pasa a una persona]"] });
+      break;
+    }
+    // 1/1/2027: sumar un producto con el botón y después la dirección, con el catálogo de verdad y sin guardar nada.
+    const sup = leerToqueSuper(typeof p.toque === "string" ? p.toque : null);
+    if (sup?.paso === "suma" || sup?.paso === "elige") {
+      const prod = (await productosTienda({ where: { codigo: sup.codigo }, take: 1 }))[0];
+      if (prod) {
+        const s = await armarSuma({ producto: prod, camino: leerGuardadoSuper(pedido)?.camino ?? (pedido?.startsWith("/carrito?p=") ? pedido : null), hist: historial });
+        pedido = s.guardar ?? pedido;
+        const vio = s.salientes.map(textoParaPanel);
+        salida.push({ entrada: texto || p.toque, suma: true, guardado: pedido, vio });
+        historial.push({ de: "yo", texto }, { de: "acopio", texto: vio.join("\n") });
+        continue;
+      }
+    }
+    const estadoSup = leerGuardadoSuper(pedido);
+    if (!toque && estadoSup && tieneDireccion(texto)) {
+      salida.push({ entrada: texto, cierre: "al-recibir", vio: [`[Crea pedido al recibir: ${estadoSup.camino} a ${texto}, ${estadoSup.zona}, envío ${estadoSup.costo}]`] });
       break;
     }
     const pv = await planPosventa({ clave: String(cuerpo.telefono ?? ""), texto, toque: typeof p.toque === "string" ? p.toque : null, historial });
