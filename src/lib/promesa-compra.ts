@@ -168,7 +168,7 @@ export async function correrVueltas(opts: { simular?: boolean } = {}): Promise<{
   for (const c of lista.slice(0, 40)) {
     // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
     if (!automaticoActivo("vueltas") || (await bloqueoAutomatico(c.telefono))) { continue; }
-    const nombre = primerNombre(c.nombre) || "¿cómo estás?";
+    const nombre = primerNombre(c.nombre) || "qué tal";
     const o = ofertaVuelta(c.kit);
     const r = await enviar(c.telefono, nombre, c.compro, o);
     if (r.ok) {

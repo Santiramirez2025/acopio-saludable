@@ -58,6 +58,11 @@ export function automaticoActivo(nombre: Automatico, env: Record<string, string 
   return !APAGADOS_POR_DEFECTO.has(nombre);
 }
 
+/** 1/1/2027: la postventa y la recompra salieron el 1 de enero a la mañana. Esos días no sale ningún automático. */
+export function esFeriadoGrande(ms: number): boolean {
+  return ["01-01", "05-01", "12-25"].includes(new Date(ms - 3 * 3600_000).toISOString().slice(5, 10));
+}
+
 /** Ids de los mensajes automáticos que venden (así se guardan en WhatsappMensaje). */
 export const PREFIJOS_AUTOMATICOS = ["promo.", "recompra.", "regalo.", "react.", "seg.", "graf.", "post."] as const;
 
@@ -94,6 +99,7 @@ export function motivoBloqueo(e: EstadoCliente): string | null {
  * perder un mensaje que mandar uno de más).
  */
 export async function bloqueoAutomatico(telefono: string, opts: { permitirCharlaReciente?: boolean } = {}): Promise<string | null> {
+  if (esFeriadoGrande(Date.now())) return "hoy es feriado";
   try {
     const { prisma } = await import("./prisma");
     const ult10 = telefono.replace(/\D/g, "").slice(-10);

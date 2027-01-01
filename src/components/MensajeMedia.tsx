@@ -1,9 +1,9 @@
-import { partirMarca } from "@/lib/whatsapp-media";
+import { partirMarca, sinNotaInterna } from "@/lib/whatsapp-media";
 
 /** El texto de un mensaje del panel, con el audio o la foto a la vista si los hay. */
 export function MensajeMedia({ texto }: { texto: string }) {
   const m = partirMarca(texto);
-  if (!m) return <>{texto}</>;
+  if (!m) return <>{sinNotaInterna(texto)}</>;
   const src = `/api/admin/whatsapp/media/${m.id}`;
   return (
     <>

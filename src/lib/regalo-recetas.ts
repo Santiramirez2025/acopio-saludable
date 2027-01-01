@@ -65,7 +65,7 @@ export async function correrRegalo(simular: boolean, tope: number = REGALO_TOPE_
   for (const c of lista) {
     const tel = telefonoWa(c.telefono);
     if (!tel) { fallidos++; continue; }
-    const nombre = primerNombre(c.nombre) || "¿cómo estás?";
+    const nombre = primerNombre(c.nombre) || "qué tal";
     // 14/12: un automático sin respuesta y no sale otro; nunca a quien atiende Santiago o tiene un pedido sin entregar.
     if (!automaticoActivo("regalo") || (await bloqueoAutomatico(tel))) { continue; }
     if (await plantilla(tel, nombre)) {

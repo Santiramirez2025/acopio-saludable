@@ -31,7 +31,7 @@ export async function avisarViajeCordoba(telefonos: string[], cuando: string, pr
       SELECT c."nombre", c."baja", EXISTS (SELECT 1 FROM "WhatsappMensaje" m WHERE m."telefono" = c."telefono" AND m."id" LIKE 'viaje.%') AS ya
       FROM "WhatsappConversacion" c WHERE c."telefono" = ${tel}`;
     if (!fila || fila.baja || fila.ya) { salteados.push(tel); continue; }
-    const nombre = primerNombre(fila.nombre) || "¿cómo estás?";
+    const nombre = primerNombre(fila.nombre) || "qué tal";
     const res = await fetch(`${GRAPH}/${id}/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },

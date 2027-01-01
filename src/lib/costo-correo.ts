@@ -25,3 +25,9 @@ export function textoCorreo5kg(provincia?: string | null): string {
   const a = correo5kg("centro"), b = correo5kg("patagonia");
   return `por Correo Argentino, un paquete de hasta 5 kg sale entre ${plata(a.sucursal)} y ${plata(b.sucursal)} si lo retirás en la sucursal, o entre ${plata(a.domicilio)} y ${plata(b.domicilio)} a tu casa, según la provincia`;
 }
+
+/** Corto, para cuando ya dijo de dónde es (31/12, José, Tucumán: le dijimos «va a tu cargo» sin decir cuánto y no siguió). */
+export function textoEnvioCorreo(provincia: string): string {
+  const c = correo5kg(zonaDeProvincia(provincia) ?? "norte");
+  return `unos ${plata(c.sucursal)} si lo retirás en la sucursal del Correo, o ${plata(c.domicilio)} a tu casa`;
+}

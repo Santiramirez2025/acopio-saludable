@@ -6,10 +6,9 @@
 
 import { automaticoActivo, bloqueoAutomatico } from "./automaticos";
 import { prisma } from "./prisma";
-import { primerNombre } from "./whatsapp-interactivo";
 import { numeroPedido } from "./pedido-calculos";
-import { resumenPedido, type ItemRecompra } from "./recompra-reglas";
-import { puedeSalirPostventa, PLANTILLA_POSTVENTA, CUERPO_POSTVENTA, BOTON_BIEN, BOTON_MAL, BOTON_REPETIR, VENTANA_POSTVENTA, textoPostventa } from "./postventa-reglas";
+import { type ItemRecompra } from "./recompra-reglas";
+import { puedeSalirPostventa, PLANTILLA_POSTVENTA, CUERPO_POSTVENTA, BOTON_BIEN, BOTON_MAL, VENTANA_POSTVENTA, textoPostventa } from "./postventa-reglas";
 import { telefonoWa } from "./telefono";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -49,7 +48,7 @@ export async function estadoPlantillaPostventa(): Promise<string | null> {
   return j?.data?.find((t) => t.name === PLANTILLA_POSTVENTA)?.status ?? null;
 }
 
-async function plantilla(tel: string, nombre: string, resumen: string): Promise<boolean> {
+async function plantilla(tel: string, numero: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const id = process.env.WHATSAPP_PHONE_ID;
   if (!token || !id) return false;
@@ -57,7 +56,7 @@ async function plantilla(tel: string, nombre: string, resumen: string): Promise<
   const res = await fetch(`${GRAPH}/${id}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ messaging_product: "whatsapp", to: tel, type: "template", template: { name: PLANTILLA_POSTVENTA, language: { code: "es_AR" }, components: [{ type: "body", parameters: [p(nombre), p(resumen)] }] } }),
+    body: JSON.stringify({ messaging_product: "whatsapp", to: tel, type: "template", template: { name: PLANTILLA_POSTVENTA, language: { code: "es_AR" }, components: [{ type: "body", parameters: [p(numero)] }] } }),
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);
   if (!res?.ok) console.error("postventa: plantilla rechazada", res?.status, res ? (await res.text()).slice(0, 300) : "");
@@ -82,9 +81,8 @@ export async function correrPostventa(opts: { simular?: boolean } = {}): Promise
     const bloqueo = await bloqueoAutomatico(tel);
     if (bloqueo) { salteados.push(`${quien}: ${bloqueo}`); continue; }
     if (opts.simular) { saldrian.push(quien); continue; }
-    const nombre = primerNombre(o.nombre) || "¿cómo estás?";
-    if (await plantilla(tel, nombre, resumenPedido(items))) {
-      const texto = textoPostventa({ id: o.id, numero: numeroPedido(o.id), nombre, items, hoyMs: Date.now() });
+    if (await plantilla(tel, numeroPedido(o.id))) {
+      const texto = textoPostventa({ id: o.id, numero: numeroPedido(o.id), items, hoyMs: Date.now() });
       await prisma.$executeRaw`
         INSERT INTO "WhatsappConversacion" ("telefono", "nombre", "ultimoMensaje") VALUES (${tel}, ${o.nombre}, now())
         ON CONFLICT ("telefono") DO UPDATE SET "ultimoMensaje" = now()`;
@@ -106,7 +104,7 @@ export async function medirPostventa(dias = 30): Promise<{ enviadas: number; con
   return { enviadas: Number(r?.enviadas ?? 0), contestaron: Number(r?.contestaron ?? 0), compraron: Number(r?.compraron ?? 0) };
 }
 
-/** Pide a Meta la plantilla (categoría marketing). Solo cuando Santiago dé el sí: Meta la revisa antes de dejarla usar. */
+/** Pide a Meta la plantilla (categoría utilidad). Solo cuando Santiago dé el sí: Meta la revisa antes de dejarla usar. */
 export async function crearPlantillaPostventa(): Promise<unknown> {
   const token = process.env.WHATSAPP_TOKEN;
   const waba = process.env.WHATSAPP_WABA_ID;
@@ -117,10 +115,10 @@ export async function crearPlantillaPostventa(): Promise<unknown> {
     body: JSON.stringify({
       name: PLANTILLA_POSTVENTA,
       language: "es_AR",
-      category: "MARKETING",
+      category: "UTILITY",
       components: [
-        { type: "BODY", text: CUERPO_POSTVENTA, example: { body_text: [["Ana", "la Alacena de frutos secos"]] } },
-        { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: BOTON_BIEN }, { type: "QUICK_REPLY", text: BOTON_MAL }, { type: "QUICK_REPLY", text: BOTON_REPETIR }] },
+        { type: "BODY", text: CUERPO_POSTVENTA, example: { body_text: [["AS-00012"]] } },
+        { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: BOTON_BIEN }, { type: "QUICK_REPLY", text: BOTON_MAL }] },
       ],
     }),
   });

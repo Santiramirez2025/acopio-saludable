@@ -10,7 +10,7 @@ import { esAdmin } from "@/lib/admin-acceso";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { pensar, planCobroLink } from "@/lib/atencion";
+import { pensar, planCobroLink, planPosventa } from "@/lib/atencion";
 import { leerToque, textoParaPanel } from "@/lib/whatsapp-interactivo";
 import { contextoProspecto } from "@/lib/whatsapp-plantillas";
 import type { Turno } from "@/lib/vendedor";
@@ -23,7 +23,7 @@ type Paso = { texto?: unknown; toque?: unknown };
 
 export async function POST(req: Request) {
   if (!(await esAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  let cuerpo: { pasos?: unknown; anuncio?: { titulo?: string; texto?: string } | null; nombre?: string; prospecto?: { rubro?: string; negocio?: string } | null };
+  let cuerpo: { pasos?: unknown; anuncio?: { titulo?: string; texto?: string } | null; nombre?: string; prospecto?: { rubro?: string; negocio?: string } | null; historial?: { de?: string; texto?: string }[]; telefono?: string };
   try {
     cuerpo = await req.json();
   } catch {
@@ -32,7 +32,8 @@ export async function POST(req: Request) {
   const pasos = (Array.isArray(cuerpo.pasos) ? cuerpo.pasos : []).slice(0, 8) as Paso[];
   if (!pasos.length) return NextResponse.json({ error: "Faltan pasos" }, { status: 400 });
 
-  const historial: Turno[] = [];
+  // 1/1: se puede arrancar con una charla real ya empezada, para ver qué contestaría hoy el bot.
+  const historial: Turno[] = (Array.isArray(cuerpo.historial) ? cuerpo.historial : []).slice(-12).map((h) => ({ de: h.de === "yo" ? "yo" : "acopio", texto: String(h.texto ?? "").slice(0, 2000) }));
   let pedido: string | null = null;
   const salida = [];
   for (const [i, p] of pasos.entries()) {
@@ -47,6 +48,13 @@ export async function POST(req: Request) {
     if (toque?.tipo === "transferencia") {
       salida.push({ entrada: texto || p.toque, cierre: "transferencia", camino: toque.camino, vio: ["[Total con descuento + datos para transferir; la charla pasa a una persona]"] });
       break;
+    }
+    const pv = await planPosventa({ clave: String(cuerpo.telefono ?? ""), texto, toque: typeof p.toque === "string" ? p.toque : null, historial });
+    if (pv) {
+      const vio = pv.cerrar ? [`[Crea pedido al recibir: ${pv.cerrar.camino} a ${pv.cerrar.direccion}, envío ${pv.cerrar.envio.costo}]`] : pv.salientes.map(textoParaPanel);
+      salida.push({ entrada: texto, posventa: true, aviso: pv.aviso ?? null, aPersona: pv.aPersona ?? false, salientes: pv.salientes, vio });
+      historial.push({ de: "yo", texto }, { de: "acopio", texto: vio.join("\n") });
+      continue;
     }
     // 29/12: la dirección crea el pedido antes de pensar(); acá se muestra qué pedido saldría, sin crearlo.
     const cierre = toque ? null : cierreTrioPorDireccion(texto, historial, () => 0);

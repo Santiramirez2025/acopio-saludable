@@ -83,3 +83,6 @@ export function respuestaMedio(tipo: string): string {
   if (tipo === "audio") return "Por acá no podemos escuchar audios 🙏 ¿Me lo podés escribir, por favor? Así te respondo enseguida.";
   return "¡Recibido! Contame en un mensajito qué estás buscando y te paso precio al toque.";
 }
+
+/** 1/1 (captura de Santiago): la nota interna «[Para el vendedor: …]» se leía en el panel como si le hubiera llegado al cliente. */
+export const sinNotaInterna = (texto: string): string => texto.replace(/\s*\[Para el vendedor:[\s\S]*\]\s*$/, "").replace(/^\[(Postventa|Recompra) pedido (AS-\d+) \(id \d+\)\]\s*/, "[$1 $2] ");

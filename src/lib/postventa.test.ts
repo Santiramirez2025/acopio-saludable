@@ -32,11 +32,11 @@ test("la oferta sigue a lo que compró y al momento", () => {
   assert.match(ofertaPostventa([trio], ene10), /repetir/);
 });
 
-test("el texto rompe el hielo primero y no inventa precios", () => {
-  const t = textoPostventa({ id: 279, numero: "AS-00279", nombre: "Cristina", items: [mix], hoyMs: ene10 });
-  assert.match(t, /\[Postventa pedido AS-00279 \(id 279\)\]/);
-  assert.match(t, /¿Qué fue lo que más te gustó\?/);
-  assert.match(t, /no ofrezcas nada hasta resolverlo/);
+test("1/1: la postventa es una línea, sin lista de productos ni saludo doble", () => {
+  const t = textoPostventa({ id: 279, numero: "AS-00279", items: [mix], hoyMs: ene10 });
+  assert.match(t, /^\[Postventa pedido AS-00279 \(id 279\)\] ¡Hola! Te escribimos de Acopio por tu pedido AS-00279\. ¿Llegó todo bien\?/);
+  const visible = t.replace(/\[[^\]]*\]/g, "").trim();
+  assert.ok(visible.length < 90, visible);
   assert.doesNotMatch(t, /\$\s?\d/);
   assert.ok(VENTANA_POSTVENTA.desde < VENTANA_POSTVENTA.hasta && VENTANA_POSTVENTA.hasta < 20);
 });

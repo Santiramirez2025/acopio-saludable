@@ -3,6 +3,7 @@
 export type ItemRecompra = { codigo: string; producto: string; presentacion: string; cantidad: number; comboSlug: string | null };
 
 const NOMBRE_COMBO: Record<string, string> = {
+  "trio-de-frutos-secos": "el Trío de frutos secos",
   "despensa-4-kilos": "la Despensa de 4 kilos",
   "despensa-chica": "la Despensa chica de 2 kilos",
   "alacena-de-frutos-secos": "la Alacena de frutos secos",
@@ -18,6 +19,12 @@ const NOMBRE_COMBO: Record<string, string> = {
  */
 export function nombreVigente(producto: string): string {
   return /deglet|argelia/i.test(producto) ? "Dátiles con carozo" : producto;
+}
+
+/** 1/1 (Roberto, AS-00228): el 1 de enero le salió «¿te armo lo mismo?» por un Kit Regalo de Navidad. Lo navideño solo en noviembre y diciembre. */
+export function fueraDeTemporada(items: ItemRecompra[], hoyMs: number): boolean {
+  const mes = new Date(hoyMs - 3 * 3600_000).getUTCMonth();
+  return mes < 10 && items.some((i) => /navid|regalo|pan dulce/i.test(`${i.producto} ${i.comboSlug ?? ""}`));
 }
 
 /** Lo que va en la plantilla: corto. Si fue un combo, el nombre del combo; si no, los 2 primeros productos. */
