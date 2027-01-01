@@ -3,7 +3,7 @@
 // recibía «En un rato te escribimos». Respuestas fijas y cortas, que terminan en el paso siguiente de la venta.
 // Solo cosas ciertas y vigentes: pago al recibir en Córdoba y Carlos Paz, pago antes afuera, reparto lunes a sábado.
 
-import { ciudadDicha } from "./ciudad-sin-ia";
+import { ciudadDicha, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { textoCorreo5kg, textoEnvioCorreo } from "./costo-correo";
 import { PRECIO_CHAT } from "./precio-chat";
 import type { Boton } from "./whatsapp-interactivo";
@@ -45,7 +45,7 @@ const PAGO = /\b(acept\w*|trabaj\w*|tom(as|an)|reciben|pag\w*|abon\w*)\b.*\b(mer
 /** 1/1: la gente que se despide recibía «Ya te contesto por acá» y quedaba esperando. Un cierre amable y nada más. */
 export function despedida(texto: string): boolean {
   const t = limpio(texto);
-  if (!t || t.length > 140 || /[?¿]/.test(texto) || /\bcargo\b/.test(t)) return false;
+  if (!t || t.length > 140 || /[?¿]/.test(texto) || /\b(cargo|soy|somos|vivo|estoy)\b/.test(t)) return false;
   return (
     /^(no (quiero nada|compro|por ahora|gracias)|ah?h? no|ha no|dejalo|dejelo|dejala|nada|adios|chau|sera en otro momento|en otro momento|otra vez sera|me encantaria pero no+|por ahora no)\b.*$/.test(t) && !/\b(pero|quiero (el|la|un|una|los|las))\b(?! no+\b)/.test(t) ||
     /\b(te|le|les) agradezco\b.*\b(no|menor|menos|mas barat\w*|precio)\b|\bgracias\b.*\b(no me (con|com)(viene|bine)|no me sirve|mas barato)\b|\b(consigo|consegui|compro|sale|salen) (a |mas |por )?(menor|menos|mas barat\w*|mas car\w*)\b.*|^(uh*|huy|uy)?\s*(uhuh )?lejisimos$/.test(t) && !/\b(cuanto|quiero)\b/.test(t)
@@ -77,6 +77,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
   // 1/1: cómo se paga y cuánto sale el envío se contesta aunque no se haya hablado del Trío («Aceptas mercado pago?» quedó mudo).
   if (nuestros.length && !nuestros.some((h) => /\bTr[ií]o\b/.test(h.texto))) {
+    const suya = nombraOtraProvincia(c.texto);
+    if (suya && (PAGO.test(t) || /\b(envios?|enviar|flete|mandan?)\b/.test(t))) return { texto: `A ${suya} te lo mandamos por Vía Cargo o Correo Argentino, y se paga por transferencia antes de despachar. El envío va a tu cargo: ${textoEnvioCorreo(suya)}, hasta 5 kg. ¿Qué te gustaría llevar?` };
     if (PAGO.test(t)) return { texto: "En Córdoba y Carlos Paz lo pagás cuando te llega, en efectivo o por transferencia (también desde Mercado Pago). Al resto del país, por transferencia antes de despachar. ¿De qué ciudad sos?" };
     if (/\b(cuanto|cuesta|sale|precio|costo|valor|cobran)\b/.test(t) && /\b(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
   }
