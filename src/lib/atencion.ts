@@ -88,7 +88,7 @@ import { prisma } from "./prisma";
 import { MARCA_PROVEEDOR } from "./whatsapp-proveedores";
 import { telefonoFin } from "./telefono";
 import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
-import { NO_LO_ENCONTRE, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
+import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
 import { asentimientoSuelto, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto } from "./respuestas-sin-ia";
@@ -2014,7 +2014,9 @@ export async function pensar(c: {
         // 1/1: el precio en texto no llevaba a ningún lado («1 kilo» y la dirección quedaban sin respuesta). Con la ficha y sus
         // botones el cliente arma el pedido solo: suma, pasa la dirección y queda hecho.
         const filas = c.canal === "whatsapp" && !niegaProducto(c.texto) ? await productosTienda({ take: 800 }).catch(() => []) : [];
-        const nombrados = filas.length ? productosNombrados(dichoPorElCliente(c.texto), filas, vendibleEnSuper) : [];
+        const buscado = productoPreguntado(c.texto, c.historial);
+        const vistos = new Set<string>();
+        const nombrados = (buscado ? productosQueCoinciden(buscado, filas) : []).filter(vendibleEnSuper).filter((x) => !vistos.has(x.producto) && Boolean(vistos.add(x.producto))).slice(0, 10);
         const fichas = nombrados.length === 1 ? planPresentaciones(nombrados[0], ((o) => (o.length ? o : [nombrados[0]]))(presentacionesDe(nombrados[0], filas))) : nombrados.length > 1 ? planCualDeEstos(nombrados) : null;
         return { salientes: fichas ?? [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
       }

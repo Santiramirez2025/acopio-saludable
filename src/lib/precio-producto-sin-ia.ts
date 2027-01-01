@@ -36,7 +36,7 @@ export function productoPreguntado(texto: string, historial: { de: string; texto
 }
 
 /** Los productos de la lista que tienen todas las palabras en el nombre; primero los de 1 kg, después por precio. */
-export function productosQueCoinciden(palabras: string[], productos: ProductoLista[]): ProductoLista[] {
+export function productosQueCoinciden<T extends ProductoLista>(palabras: string[], productos: T[]): T[] {
   const esKilo = (p: ProductoLista) => (p.unidad === "kg" && p.contenido === 1) || (p.unidad === "g" && p.contenido === 1000) || /\b1 ?kg\b/i.test(p.presentacion);
   const empieza = (p: ProductoLista) => raiz(norm(p.producto).split(" ")[0] ?? "") === palabras[0];
   const todos = productos

@@ -272,6 +272,9 @@ export async function POST(req: Request) {
   // 31/12 (Santiago: «preguntarle si van a estar, el reparto sale a la 1»): aviso que pide confirmar, también con la
   // charla cerrada (plantilla aprobada con hora). Uno por pedido y por día, solo pedidos abiertos.
   if (b.accion === "confirmar-reparto") {
+    // Los avisos de reparto los manda solo Santiago con su sesión del panel, nunca un agente con la clave (AVISOS_SOLO_SANTIAGO).
+    const { esSesionAdmin } = await import("@/lib/admin-acceso");
+    if (!(await esSesionAdmin())) return NextResponse.json({ error: "Los avisos de reparto los manda Santiago con el botón del panel, no un agente." }, { status: 403 });
     const c = b as unknown as { id?: number; hora?: string; texto?: string };
     const hora = String(c.hora ?? "").trim();
     if (!Number.isInteger(c.id) || !/^\d{1,2}([:.]\d{2})?( h)?$/.test(hora)) return NextResponse.json({ error: "Faltan id u hora (ej. «13 h»)" }, { status: 400 });
