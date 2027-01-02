@@ -44,6 +44,6 @@ test("28/12: atencion.ts cierra la venta por dirección antes de pensar, y no co
   const s = fs.readFileSync(new URL("./atencion.ts", import.meta.url), "utf8");
   assert.match(s, /await atenderDireccionTrioSinIA\(e, texto\)\)\) return;/);
   const f = s.slice(s.indexOf("async function atenderDireccionTrioSinIA"));
-  assert.match(f.slice(0, 1500), /startsWith\("orden:"\)\) return false/);
-  assert.match(f.slice(0, 1500), /cerrarVenta\(e\.clave, e\.nombre, "AL_RECIBIR", caminoTrio\(c.cantidad\)/);
+  assert.match(f.slice(0, 2000), /startsWith\("orden:"\)[\s\S]{0,300}PEDIDO_CERRADO\.includes[\s\S]{0,40}return false/);
+  assert.match(f.slice(0, 2000), /cerrarVenta\(e\.clave, e\.nombre, "AL_RECIBIR", caminoTrio\(c.cantidad\)/);
 });

@@ -92,7 +92,7 @@ import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCort
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
 import { asentimientoSuelto, ciudadDelPrimerMensaje, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto, SIGUE_DIRECCION } from "./respuestas-sin-ia";
-import { cierreTrioPorDireccion, caminoTrio, trioCotizado } from "./direccion-sin-ia";
+import { cierreTrioDeLaTanda, caminoTrio, trioCotizado } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
 import { sinPerfecto } from "./sin-perfecto";
@@ -534,10 +534,14 @@ async function atenderPosventa(e: Entrada, texto: string): Promise<boolean> {
 /** 28/12: dirección después de «¿Me pasás calle, número y barrio?» del bot sin IA → pedido del Trío al recibir. true si cerró. */
 async function atenderDireccionTrioSinIA(e: Entrada, texto: string): Promise<boolean> {
   const guardado = await pedidoGuardado(e.clave).catch(() => null);
-  if (guardado?.startsWith("orden:")) return false;
+  // 2/1/2027: quien ya recibió (o canceló) un pedido anterior puede volver a comprar.
+  if (guardado?.startsWith("orden:")) {
+    const previa = await prisma.order.findUnique({ where: { id: Number(guardado.slice(6)) || 0 }, select: { estado: true } }).catch(() => null);
+    if (!PEDIDO_CERRADO.includes(previa?.estado ?? "")) return false;
+  }
   const hist = await historialDe(e.clave, 16).catch(() => []);
   const cfg = await leerConfig();
-  const c = cierreTrioPorDireccion(texto, hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
+  const c = cierreTrioDeLaTanda(texto, hist, (lugar) => envioPropiaSinIA(cfg, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0));
   if (!c) return false;
   console.log("trío sin IA: cierra por dirección", cola(e.clave), c.lugar, c.costo);
   await cerrarVenta(e.clave, e.nombre, "AL_RECIBIR", caminoTrio(c.cantidad), { costo: c.costo, lugar: c.lugar }, c.direccion);
@@ -2113,13 +2117,22 @@ export async function pensar(c: {
     // de dirección, o Vía Cargo con pago antes. Con la IA sin crédito eran 8 de cada 10 «En un rato te escribimos».
     if (!c.negocio) {
       const cfgCiudad = await leerConfig();
-      const texto = textoCiudadSinIA({
-        texto: c.texto,
-        historial: c.historial,
+      const enCiudad = (texto: string, historial: Turno[]) => textoCiudadSinIA({
+        texto,
+        historial,
         nombre: primerNombre(c.nombre) || null,
         envioPropia: (lugar) => envioPropiaSinIA(cfgCiudad, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0),
         pesos,
       });
+      let texto = enCiudad(c.texto, c.historial);
+      // 2/1/2027 (Marta): «Bialet Massé» y «Estoy en zona» en la misma tanda: la ciudad está en el mensaje anterior.
+      if (!texto) {
+        const corte = c.historial.map((h) => h.de).lastIndexOf("acopio");
+        for (const h of c.historial.slice(corte + 1).filter((x) => x.de === "yo" && x.texto.trim() !== c.texto.trim()).reverse()) {
+          texto = enCiudad(h.texto, c.historial.slice(0, corte + 1));
+          if (texto) break;
+        }
+      }
       const recientes = c.historial.slice(-4).filter((h) => h.de === "acopio").map((h) => h.texto);
       if (texto && !recientes.includes(texto)) return { salientes: [{ tipo: "texto" as const, texto }], respuesta: { texto }, derivar: true, conIA: false, sinIA: true };
     }

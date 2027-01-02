@@ -20,9 +20,9 @@ export function direccionYaDada(texto: string, previo: { de: string; texto: stri
 }
 
 /** La localidad dentro de un primer mensaje largo («…llegan a La Calera…»). */
-function lugarNombrado(t: string): string {
+function lugarNombrado(t: string, soloSiNombra = false): string {
   const m = t.match(/\b(calera|villa allende|saldan|mendiolaza|unquillo|rio ceballos|salsipuedes|malague[nñ]o|alta gracia|bialet mas{1,2}e|siquiman|tanti|icho cruz|cosquin|mayu sumaj)\b/)?.[1];
-  return m ? titulo(m === "calera" ? "la calera" : m) : titulo(t).slice(0, 60);
+  return m ? titulo(m === "calera" ? "la calera" : m) : soloSiNombra ? "" : titulo(t).slice(0, 60);
 }
 
 export type CierreTrio = { direccion: string; costo: number; lugar: string; cantidad: number };
@@ -102,8 +102,31 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
     const z = ciudadDicha(h.texto, envioPropia);
     if (!z || z.tipo === "correo") continue;
     const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim().replace(/ y zona$/, "");
+    // «Provincia de Córdoba» aclara, no dice la localidad (Viví, 2/1/2027).
+    if (/^provincia\b/.test(dicho)) continue;
+    const nombrado = lugarNombrado(dicho, true);
+    if (nombrado) { lugar = nombrado; break; }
     lugar = /\bcarlos paz\b|\bvcp\b/.test(dicho) ? "Carlos Paz" : z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : /\b(trio|quiero|kilos?)\b/.test(dicho) || dicho.length > 40 ? (z.tipo === "capital" && z.envio === 5000 ? "Córdoba Capital" : lugarNombrado(dicho)) : titulo(dicho).slice(0, 60);
     break;
   }
   return { direccion, costo, lugar: lugar || "Córdoba Capital", cantidad: Number(m[1] ?? 1) };
+}
+
+/**
+ * 2/1/2027 (Viví): «Jonás Salk 403 barrio Oro Verde» y, 11 segundos después, «Salsipuedes». El bot atiende el último mensaje de la
+ * tanda y perdía la dirección. Se busca en todo lo que escribió desde nuestro último mensaje, y el barrio o la referencia suelta se suma.
+ */
+export function cierreTrioDeLaTanda(texto: string, historial: { de: string; texto: string }[], envioPropia: (lugar: string) => number): CierreTrio | null {
+  const directo = cierreTrioPorDireccion(texto, historial, envioPropia);
+  const ultimo = historial.map((h) => h.de).lastIndexOf("acopio");
+  const tanda = historial.slice(ultimo + 1).filter((h) => h.de === "yo").map((h) => h.texto.trim());
+  if (!tanda.includes(texto.trim())) tanda.push(texto.trim());
+  if (directo) return directo;
+  for (const [i, t] of tanda.entries()) {
+    const c = t === texto.trim() ? null : cierreTrioPorDireccion(t, [...historial.slice(0, ultimo + 1), { de: "yo", texto: t }], envioPropia);
+    if (!c) continue;
+    const barrio = tanda.slice(i + 1).find((x) => /^(barrio|b°|bº)\s+\S/i.test(x) && x.length < 50);
+    return barrio && !/\bbarrio\b/i.test(c.direccion) ? { ...c, direccion: `${c.direccion}, ${barrio}` } : c;
+  }
+  return null;
 }
