@@ -123,6 +123,12 @@ export function textoCiudadSinIA(c: {
   if (!esperaCiudad(c.historial, c.texto)) return null;
   // 28/12: el botón «Otra ciudad» del primer mensaje. Se dice cómo se manda y se pregunta cuál, una sola vez.
   if (/^\s*otra (ciudad|localidad|provincia)\s*$/i.test(c.texto)) {
+    // 2/1/2027 (Kary): ya había dicho «soy de Villa María» y, al tocar el botón, se le volvía a preguntar.
+    const dijo = c.historial.slice(-6).filter((h) => h.de === "yo" && !/otra (ciudad|localidad|provincia)/i.test(h.texto)).reverse().map((h) => ({ t: h.texto, z: ciudadDicha(h.texto.replace(/,?\s*(hacen|tienen|mandan)\b.*$/is, ""), c.envioPropia) })).find((x) => x.z?.tipo === "correo");
+    if (dijo) {
+      const p = dijo.z as { tipo: "correo"; provincia: string };
+      return `Entonces te lo mandamos por Correo Argentino o Vía Cargo: el Trío sale ${c.pesos(PRECIO_CHAT["trio-de-frutos-secos"] ?? 0)} y el envío va a tu cargo, ${textoEnvioCorreo(p.provincia)}. Se paga por transferencia antes de despachar. ¿Te lo preparo?`;
+    }
     return "Al resto del país lo mandamos por Vía Cargo o Correo Argentino: se paga por transferencia antes de despachar y el envío va a tu cargo.\n¿De qué ciudad y provincia sos?";
   }
   // 1/1 (Daniel): «En qué parte de Córdoba están» pregunta por nosotros; se le contestaba como si él fuera del interior.

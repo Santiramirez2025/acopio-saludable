@@ -85,3 +85,10 @@ test("cambiar los dátiles por mix: se ofrece suelto", () => {
 test("tocó sin querer", () => {
   assert.match(r("perdón toque sin querer ,,no por el momento,,,", trio), /No hay problema/);
 });
+
+test("«Otra ciudad» cuando ya la había dicho", () => {
+  const c = (h: any[]) => textoCiudadSinIA({ texto: "Otra ciudad", historial: h, nombre: null, envioPropia: () => 5000, pesos }) ?? "";
+  const of = { de: "acopio", texto: "El Trío: ¿De qué ciudad sos? Tocá tu zona" };
+  assert.match(c([{ de: "yo", texto: "Soy de villa María,hacen envios ?" }, of]), /16\.400.*¿Te lo preparo/);
+  assert.match(c([{ de: "yo", texto: "¡Hola! Quiero el Trío de 3 kilos" }, of]), /De qué ciudad y provincia/);
+});
