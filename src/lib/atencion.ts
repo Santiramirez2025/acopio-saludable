@@ -1587,7 +1587,9 @@ export async function atender(e: Entrada): Promise<void> {
     // La charla NO pasa a «persona»: cuando vuelve la IA, el vendedor sigue solo.
     // Si llegaron dos mensajes juntos, contesta solo el último (sin esto salían dos esperas iguales).
     const ultimo = await ultimoDelCliente(e.clave).catch(() => null);
-    if (ultimo && ultimo !== e.idMensaje) return;
+    // 2/1/2027 (Marta): «Bialet Massé» y «Estoy en zona» casi juntos: se descartó el primero, que tenía respuesta (el total con envío),
+    // y el segundo no la tenía. Solo se descarta la espera; una respuesta concreta sale igual (si es idéntica a la anterior, no se repite).
+    if (ultimo && ultimo !== e.idMensaje && ES_ESPERA_SIN_IA.test(p.respuesta.texto ?? "")) return;
     // 28/12: la espera ya mandada frena otra espera, no una respuesta concreta (precio, ciudad): Fany preguntó el kilo de nuez
     // después de la espera y no le contestó nadie.
     const esEspera = ES_ESPERA_SIN_IA.test(p.respuesta.texto ?? "");
@@ -1611,7 +1613,9 @@ export async function atender(e: Entrada): Promise<void> {
       await responderWhatsapp(e.clave, planListaDePrecios());
       return;
     }
-    if (p.respuesta.texto && !atendida?.n && !conPedido) {
+    // «Salsipuedes, Córdoba» → total; y enseguida «Provincia de Córdoba»: no es una pregunta, y ya le contestamos recién. Sin espera.
+    const recienContestado = esEspera && !/[?¿]/.test(texto) && !/^\s*\[/.test(e.guardar ?? "") && Boolean(await prisma.whatsappMensaje.findFirst({ where: { telefono: e.clave, de: "bot", fecha: { gte: new Date(Date.now() - 60_000) } }, select: { id: true } }).catch(() => null));
+    if (p.respuesta.texto && !atendida?.n && !conPedido && !recienContestado) {
       if (canal === "whatsapp" && p.salientes.some((x) => x.tipo !== "texto")) await responderWhatsapp(e.clave, p.salientes);
       else await responder(e.clave, p.respuesta.texto);
     }

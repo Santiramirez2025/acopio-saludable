@@ -1192,6 +1192,8 @@ export function preguntaDondeEstan(texto: string): boolean {
     /\b(tu|su) direccion\b|\bdame (la|tu) direccion\b|\bdireccion del (local|negocio)\b/.test(t) ||
     /\b(me )?(pasa|pasas|pasame|pasan|mandame|mandas|decime|me das|me decis|cual es|me podes pasar|me pasarias) (la |el |tu |su )?(direccion|ubicacion|domicilio)\b/.test(t) ||
     /\bvoy yo\b|\bvamos nosotros\b/.test(t) ||
+    // 2/1/2027 (Marta): «Donde compro ?» recibía la espera con el link.
+    (/\bdonde (lo |la |los |las |se )?(compro|compra|compran|consigo|puedo (comprar|conseguir)\w*)\b/.test(t) && t.length < 60) ||
     // 28/12 (Talita, La Plata): «Hola de donde son?», «D donde son», «De que provincia», «Adonde estan ustedes», «tenes un lugar físico»
     // recibían la espera genérica con la IA sin crédito.
     /\b(de|d|desde) ?donde (son|sos|es|venden|envian|despachan|mandan|me escriben)\b|\bde que (provincia|ciudad|localidad|lugar|parte|zona) (son|sos)\b|^\W*de que provincia\W*$/.test(t) ||

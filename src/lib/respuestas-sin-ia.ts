@@ -187,8 +187,10 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\b(es|esta|son|muy|re|medio|mas) (muy |re |medio |un poco )?(caro|cara)\b|^caro$|\bmucha plata\b/.test(t)) {
     return r(`Son 3 kilos: te queda a menos de ${c.pesos(Math.ceil(precio / 3 / 1000) * 1000)} el kilo, y tenés frutos secos para varias semanas.`);
   }
-  if (/\b(cuando|cuanto (tarda|demora)|en cuanto(s)? dias?|que dia|que horario|en que horario|a que hora|que hora)\b/.test(t) && /\b(llega|llegaria|tarda|demora|entregan?|entregarian|pasan?|tra(en?|erian?|eran?)|lleva(n|rian?)|mandan?|envian?|reparten|horario|hora|dias?)\b/.test(t)) {
+  if (/\b(cuando|cuanto (tarda|demora)|en cuanto(s)? dias?|que dia|que horario|en que horario|a que hora|que hora)\b/.test(t) && /\b(llega|llegaria|llegando|tarda|demora|entregan?|entregarian|pasan?|tra(en?|erian?|eran?)|lleva(n|rian?)|mandan?|envian?|reparten|horario|hora|dias?)\b/.test(t)) {
     if (e.tipo === "afuera") return r("Lo despachamos apenas se acredita la transferencia y te pasamos el número de guía. Los días de viaje dependen del transporte.");
+    // 2/1/2027 (Viví, Salsipuedes): a las localidades con viaje aparte no se les dice «intentamos hoy».
+    if (e.tipo === "local" && e.costo > 5000) return r("A tu zona vamos juntando los pedidos: te confirmamos el día por acá antes de salir.");
     if (e.tipo === "local") return r("Repartimos de lunes a sábado desde el mediodía. Si nos pasás la dirección antes de las 11, intentamos llevártelo hoy; si no, el próximo día de reparto. El cadete te avisa cuando va llegando.");
     return r("En Córdoba y Carlos Paz repartimos de lunes a sábado desde el mediodía. Al resto del país despachamos apenas se acredita la transferencia.");
   }
