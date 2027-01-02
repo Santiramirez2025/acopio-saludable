@@ -92,3 +92,9 @@ test("«Otra ciudad» cuando ya la había dicho", () => {
   assert.match(c([{ de: "yo", texto: "Soy de villa María,hacen envios ?" }, of]), /16\.400.*¿Te lo preparo/);
   assert.match(c([{ de: "yo", texto: "¡Hola! Quiero el Trío de 3 kilos" }, of]), /De qué ciudad y provincia/);
 });
+
+test("«yo compro en Chilecito» no es dónde vive; «¿cuándo vendrían?»", () => {
+  const h = [...trio, { de: "yo" as const, texto: "Córdoba Capital" }, { de: "acopio" as const, texto: "Son $ 29.900 + $ 5.000 de envío = $ 34.900, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?" }];
+  assert.equal(textoCiudadSinIA({ texto: ". Si tiene fecha d vencimiento y son útiles si, yo compro en Chilecito", historial: h, nombre: null, envioPropia: () => 5000, pesos }), null);
+  assert.match(r("Cuando vendrían?", h), /lunes a sábado/);
+});
