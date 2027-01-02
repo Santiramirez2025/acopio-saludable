@@ -1596,7 +1596,10 @@ export async function atender(e: Entrada): Promise<void> {
              count(*) FILTER (WHERE "de" = 'bot' AND ("texto" ILIKE '%en un rato te escrib%' OR "texto" ILIKE '%ya te contesto por ac%'))::int AS espera
       FROM "WhatsappMensaje"
       WHERE "telefono" = ${e.clave} AND "fecha" > now() - interval '24 hours'`.catch(() => [{ persona: 1, espera: 1 }]);
-    const atendida = { n: (vistos?.persona ?? 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
+    // 2/1/2027 (María Teresa): le contestó un agente y el bot quedó mudo 24 h: ni «¿lo entregan hoy?» ni su dirección tuvieron
+    // respuesta. Solo calla del todo si el que escribió fue Santiago; si fue un agente, calla la espera y no la respuesta concreta.
+    const callaPorPersona = (vistos?.persona ?? 0) > 0 && (esEspera || (await import("./automaticos").then((m) => m.santiagoLoAtiende(e.clave)).catch(() => true)));
+    const atendida = { n: (callaPorPersona ? 1 : 0) + (esEspera ? (vistos?.espera ?? 0) : 0) };
     // 30/12 (Eva): el pedido anterior ya entregado no la deja sin respuesta cuando pregunta para comprar de nuevo.
     const ordenPrevia = guardado?.startsWith("orden:") ? await prisma.order.findUnique({ where: { id: Number(guardado.slice(6)) || 0 }, select: { estado: true } }).catch(() => null) : null;
     // 1/1: con el pedido ya cerrado, una pregunta tampoco queda muda aunque no la sepamos: recibe la espera y el aviso a Santiago.
@@ -1604,7 +1607,7 @@ export async function atender(e: Entrada): Promise<void> {
     const conPedido = Boolean(guardado?.startsWith("orden:")) && !preguntaConPedidoCerrado && !(!esEspera && vuelveAComprar(texto, ordenPrevia?.estado));
     // 28/12: si la respuesta trae foto o botones (el Trío con sus zonas), sale tal cual; antes sin IA solo salía el texto.
     // 1/1: sin IA, «¿qué otros frutos tienen?» o «pasame la lista» recibía una espera o dos mixes: va la lista con fotos.
-    if (mandaLista && !(vistos?.persona ?? 0)) {
+    if (mandaLista && !callaPorPersona) {
       await responderWhatsapp(e.clave, planListaDePrecios());
       return;
     }

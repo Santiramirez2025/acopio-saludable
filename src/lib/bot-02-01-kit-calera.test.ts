@@ -25,3 +25,23 @@ test("cuánta gente son no es una dirección", () => {
   assert.equal(tieneDireccion("Vivo en Ecolstico Magán número 175"), true);
   assert.equal(tieneDireccion("9 de Julio 850"), true);
 });
+
+import { cierreTrioPorDireccion } from "./direccion-sin-ia";
+const cot = (e: string, t: string) => `Son $ 29.900 + $ ${e} de envío = $ ${t}, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?`;
+test("dirección y otro mensaje en el mismo minuto: crea el pedido", () => {
+  const h = [
+    { de: "yo", texto: "¡Hola! Quiero el Trío de 3 kilos.\nVivo en Patricios oeste." },
+    { de: "acopio", texto: cot("5.000", "34.900") },
+    { de: "yo", texto: "Gral Guillermo Miller 3723." },
+    { de: "yo", texto: "Está bien hoy" },
+  ];
+  const c = cierreTrioPorDireccion("Gral Guillermo Miller 3723.", h, () => 5000);
+  assert.equal(c?.direccion, "Gral Guillermo Miller 3723");
+  assert.equal(c?.lugar, "Córdoba Capital");
+  assert.equal(cierreTrioPorDireccion("Está bien hoy", h, () => 5000), null);
+});
+test("La Calera en el primer mensaje queda como ciudad del pedido", () => {
+  const c = cierreTrioPorDireccion("Los Álamos 200", [{ de: "yo", texto: "¡Hola! Quiero el Trío de 3 kilos...llegan a LA CALERA HAY COSTO ADICIONAL ?? GRACIAS" }, { de: "acopio", texto: cot("10.000", "39.900") }], () => 5000);
+  assert.equal(c?.lugar, "La Calera");
+  assert.equal(c?.costo, 10000);
+});
