@@ -30,6 +30,9 @@ const milesAr = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 export const DIAS_VIAJE_CORDOBA = "de lunes a sábado";
 /** 13/12 (Santiago: «hasta el mediodía pueden agregar pedidos para esa misma tarde»): antes de esta hora, sale hoy. */
 export const CORTE_MISMO_DIA_CORDOBA = 12;
+/** Días con otro corte. 2/1/2027 (Santiago sale a las 14 con mercadería de más y suma pedidos mientras maneja): hasta las 16. */
+const CORTE_ESPECIAL: Record<string, number> = { "2027-01-02": 16 };
+export const corteMismoDia = (ahora = new Date()): number => CORTE_ESPECIAL[new Date(ahora.getTime() - 3 * 3600_000).toISOString().slice(0, 10)] ?? CORTE_MISMO_DIA_CORDOBA;
 
 /**
  * Martes o viernes SIN viaje a Córdoba (AAAA-MM-DD, hora de Argentina). 8/12/2026: feriado; Santiago pasó los pedidos de
@@ -77,7 +80,7 @@ export function proximoViajeCordoba(ahora = new Date()): { dia: string; fecha: D
   const ar = new Date(ahora.getTime() - 3 * 3600_000); // hora Argentina en campos UTC
   // Desde el 10/12: el día siguiente con viaje (lunes a sábado). 13/12 (Santiago): lo que se cierra antes de las 12
   // sale ese mismo día a la tarde, si ese día hay viaje.
-  const mismoDia = ar.getUTCHours() < CORTE_MISMO_DIA_CORDOBA;
+  const mismoDia = ar.getUTCHours() < corteMismoDia(ahora);
   for (let d = mismoDia ? 0 : 1; d <= 15; d++) {
     const f = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate() + d));
     if (hayViajeCordoba(f, ahora)) return { dia: NOMBRE_DIA[f.getUTCDay()], fecha: f };

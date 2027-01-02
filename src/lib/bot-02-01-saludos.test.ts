@@ -52,7 +52,9 @@ test("la oferta de los tres kilos en Carlos Paz, y el que avisa cuando vuelva", 
 import { textoSiEntraHoy } from "./respuestas-sin-ia";
 test("hasta el mediodía entra hoy", () => {
   assert.match(textoSiEntraHoy(new Date("2027-01-02T14:50:00Z")), /hoy; si no/);
-  assert.match(textoSiEntraHoy(new Date("2027-01-02T15:10:00Z")), /lunes/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-02T17:10:00Z")), /antes de las 16.*hoy/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-02T19:10:00Z")), /lunes/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-09T15:10:00Z")), /lunes/);
   assert.match(textoSiEntraHoy(new Date("2027-01-03T13:00:00Z")), /lunes/);
   assert.match(textoSiEntraHoy(new Date("2027-01-05T18:00:00Z")), /próximo/);
 });
