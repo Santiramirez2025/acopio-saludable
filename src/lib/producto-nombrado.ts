@@ -18,6 +18,8 @@ const VACIAS = new Set(
     // Lo que rodea el pedido («hola, quería saber el precio del…»): no nombra ningún producto.
     "hola buen buena buenas dia dias tarde noche gracias gracia dale okay listo bueno porfa favor quiero queria quisiera necesito busco",
     "tene tenes tienen hay precio cuanto sale salen vale valen saber consulta consultar envio mando audio dice ahi aca bien",
+    // 2/1/2027 (Wigberto): «Nueces peladas» daba «Avellanas peladas», $ 53.500, por la palabra repetida.
+    "pelado pelada pelados peladas",
   ].join(" ").split(" "),
 );
 

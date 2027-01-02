@@ -23,3 +23,12 @@ test("nueces peladas", () => {
   assert.match(r("Peladas", [...trio, { de: "acopio" as const, texto: "Nuez Mariposa blanca light. $ 24.500. ¿Cuál preferís?" }]), /sin cáscara.*ciudad/);
   assert.equal(/sin cáscara/.test(r("vienen con cáscara?", [...trio, { de: "acopio" as const, texto: "Pistachos tostados. $ 14.600" }])), false);
 });
+
+import { productosNombrados } from "./producto-nombrado";
+test("«nueces peladas» es la nuez, no la avellana", () => {
+  const f = ["Avellanas peladas", "Nuez Mariposa blanca light", "Semillas de girasol peladas", "Nuez moscada en grano tamaño surtido"].map((producto) => ({ producto, precio: 1000, encargo: false }) as any);
+  assert.deepEqual(productosNombrados("Nueces peladas", f).map((p: any) => p.producto), productosNombrados("nueces", f).map((p: any) => p.producto));
+  assert.equal(productosNombrados("avellanas", f)[0].producto, "Avellanas peladas");
+  assert.equal(productosNombrados("girasol pelado", f)[0].producto, "Semillas de girasol peladas");
+  assert.equal(productosNombrados("Peladas", f).length, 0);
+});
