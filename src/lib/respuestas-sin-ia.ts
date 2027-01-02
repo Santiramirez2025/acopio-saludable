@@ -110,6 +110,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\bmed(j|y|ll?)ou?(l|ol)\b|\bmedjou?l\b/.test(t)) return r("No, no son Medjool: son dátiles importados con carozo, un poco más chicos.");
   // 1/1/2027 (Franck, Salta): «los datile son como en el vídeo o son las seca chiquita».
   if (/\bdatile?s?\b/.test(t) && /\b(como (en )?el (video|anuncio|aviso)|como (en )?la (foto|imagen)|chic\w*|chiquit\w*|grandes?|tamano|sec[oa]s?|bland\w*|fresc\w*|tiern\w*)\b/.test(t)) return r("Son dátiles importados con carozo, un poco más chicos que los Medjool.");
+  // 2/1/2027 (Wigberto): «Peladas», después de la ficha de la nuez. El pistacho es el único que va con cáscara.
+  if (/\bpelad[oa]s?\b|\b(con|sin|tienen?) cascara\b/.test(t) && !/pistacho/i.test(`${t} ${nuestros[nuestros.length - 1]?.texto ?? ""}`)) return r("Sí, vienen peladas, sin cáscara y listas para comer.");
   if (/\bcarozos?\b/.test(t)) return r("Los dátiles vienen con carozo.");
   if (/\bdiabet\w*|\bcolesterol\b|\bhipertens\w*|\bembaraz\w*/.test(t)) return r("Eso conviene preguntárselo al médico: los dátiles y las pasas tienen azúcar natural de la fruta, y el mix lleva maní y castañas de cajú.");
   if (/\b(bolsas?|separad\w*|por separado|todo junto|mezclad\w*|embolsad\w*)\b/.test(t) && /\b(vien\w*|van|va|son|esta\w*|lleg\w*|cada)\b/.test(t)) return r("Vienen en tres bolsas separadas: una de dátiles, una de mix y una de pasas, de 1 kilo cada una.");

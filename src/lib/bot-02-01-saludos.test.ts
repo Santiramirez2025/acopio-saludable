@@ -18,3 +18,8 @@ test("Patricios oeste es Córdoba Capital", () => {
   assert.equal(ciudadDicha("¡Hola! Quiero el Trío de 3 kilos.\nVivo en Patricios oeste.", () => 5000)?.tipo, "capital");
   assert.equal(ciudadDicha("Patricios", () => 5000), null);
 });
+
+test("nueces peladas", () => {
+  assert.match(r("Peladas", [...trio, { de: "acopio" as const, texto: "Nuez Mariposa blanca light. $ 24.500. ¿Cuál preferís?" }]), /sin cáscara.*ciudad/);
+  assert.equal(/sin cáscara/.test(r("vienen con cáscara?", [...trio, { de: "acopio" as const, texto: "Pistachos tostados. $ 14.600" }])), false);
+});
