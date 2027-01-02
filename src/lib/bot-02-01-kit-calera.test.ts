@@ -64,3 +64,22 @@ test("día de entrega según la zona, y «¿dónde compro?»", () => {
   assert.match(d("5.000", "34.900", "Córdoba Capital"), /lunes a sábado/);
   assert.equal(preguntaDondeEstan("Donde compro ?"), true);
 });
+
+import { cierreTrioDeLaTanda } from "./direccion-sin-ia";
+test("la dirección en el mensaje anterior de la tanda", () => {
+  const h = [
+    { de: "yo", texto: "Soy de salsipuedes Córdoba capital" },
+    { de: "acopio", texto: cot("15.000", "44.900") },
+    { de: "yo", texto: "Provincia de Córdoba" },
+    { de: "acopio", texto: cot("15.000", "44.900") },
+    { de: "yo", texto: "Jonás salk 403 barrio oro verde" },
+    { de: "yo", texto: "Salsipuedes" },
+  ];
+  const c = cierreTrioDeLaTanda("Salsipuedes", h, () => 5000);
+  assert.equal(c?.direccion, "Jonás salk 403 barrio oro verde");
+  assert.equal(c?.lugar, "Salsipuedes");
+  const k = cierreTrioDeLaTanda("Barrio general Savio", [{ de: "yo", texto: "Córdoba Capital" }, { de: "acopio", texto: cot("5.000", "34.900") }, { de: "yo", texto: "Escolástico Magán 175" }, { de: "yo", texto: "Barrio general Savio" }], () => 5000);
+  assert.equal(k?.direccion, "Escolástico Magán 175, Barrio general Savio");
+  assert.equal(k?.lugar, "Córdoba Capital");
+  assert.equal(cierreTrioDeLaTanda("hola", [{ de: "acopio", texto: cot("5.000", "34.900") }, { de: "yo", texto: "hola" }], () => 5000), null);
+});
