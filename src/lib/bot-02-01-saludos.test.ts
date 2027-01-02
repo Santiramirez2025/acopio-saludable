@@ -12,3 +12,9 @@ test("tamaño de los dátiles", () => {
   assert.match(r("Y tengo otra pregunta los datile son como en el vídeo o son las seca chiquita", trio), /importados con carozo/);
   assert.match(r("los dátiles son grandes?", trio), /Medjool/);
 });
+
+import { ciudadDicha } from "./ciudad-sin-ia";
+test("Patricios oeste es Córdoba Capital", () => {
+  assert.equal(ciudadDicha("¡Hola! Quiero el Trío de 3 kilos.\nVivo en Patricios oeste.", () => 5000)?.tipo, "capital");
+  assert.equal(ciudadDicha("Patricios", () => 5000), null);
+});
