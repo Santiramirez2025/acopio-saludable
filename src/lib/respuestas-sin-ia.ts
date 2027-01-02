@@ -198,6 +198,13 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 2/1/2027 (Angeles, Deán Funes): «16.400 el envío?» después de la cotización.
   if (e.tipo === "afuera" && /\d/.test(t) && /\b(envios?|flete|correo|sucursal)\b/.test(t) && t.length < 60) return r(`Sí. ${AFUERA_APROX}`);
   if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
+    // 2/1/2027: «No conozco los dátiles, ¿me lo podés cambiar por mix clásico?» recibió un no y se fue. Suelto se puede, y sale menos.
+    // persona: lo arma alguien, porque la dirección que mande después no es para un Trío.
+    if (/\bdatil(es)?\b/.test(t) && /\bmix\b/.test(t) && e.tipo !== "afuera") {
+      const suelto = 2 * 11500 + 5900;
+      const envio = e.tipo === "local" ? e.costo : 5000;
+      return { texto: `Sí, te lo armamos sin dátiles: 2 kg de mix con cajú y girasol y 1 kg de pasas salen ${c.pesos(suelto)}${e.tipo === "local" ? `, más ${c.pesos(envio)} de envío: ${c.pesos(suelto + envio)}` : ", más el envío"}, y lo pagás cuando te llega. Si te sirve así, pasame ${e.tipo === "local" ? "tu calle, número y barrio" : "tu ciudad y tu dirección"}.`, persona: true };
+    }
     return r("El Trío viene armado y no le podemos cambiar los productos, por eso sale este precio. Si querés sumar otro producto aparte, decime cuál y te paso el precio.");
   }
   if (/\b(solo|nada mas|unicamente)\b.*\b(tenes|tienen|tienes|venden)\b|^(y )?(solo|nada mas) (esos?|eso)$/.test(t)) return { texto: "Tenemos mucho más: semillas, cereales, granolas, harinas y legumbres. Decime qué estás buscando y te paso el precio." };

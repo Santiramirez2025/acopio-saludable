@@ -75,3 +75,9 @@ test("confirma el envío de afuera", () => {
   const h = [...trio, { de: "yo" as const, texto: "Dean Funes" }, { de: "acopio" as const, texto: "¡Genial! Al interior de Córdoba te lo mandamos por Vía Cargo o Correo Argentino: el Trío sale $ 29.900. Se paga por transferencia antes de despachar y el envío va a tu cargo: unos $ 16.400 si lo retirás en la sucursal del Correo, o $ 19.700 a tu casa.\n¿Cómo preferís?" }];
   assert.match(r("16.400 el envío?", h), /^Sí\. .*16\.400/);
 });
+
+test("cambiar los dátiles por mix: se ofrece suelto", () => {
+  const h = [...trio, { de: "yo" as const, texto: "Córdoba Capital" }, { de: "acopio" as const, texto: "Son $ 29.900 + $ 5.000 de envío = $ 34.900, y lo pagás cuando te llega. ¿Me pasás calle, número y barrio?" }];
+  assert.match(r("No conozco los dátiles me lo podes cambiar por mix clásico??", h), /33900/);
+  assert.match(r("me podés cambiar las pasas por nueces?", h), /viene armado/);
+});
