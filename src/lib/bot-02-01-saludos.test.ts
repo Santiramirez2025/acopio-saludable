@@ -32,3 +32,11 @@ test("«nueces peladas» es la nuez, no la avellana", () => {
   assert.equal(productosNombrados("girasol pelado", f)[0].producto, "Semillas de girasol peladas");
   assert.equal(productosNombrados("Peladas", f).length, 0);
 });
+
+import { pideListaDePrecios } from "./lista-precios";
+test("lista para reventa", () => {
+  const t = "¿ Me pasan por favor unos lista de precios para la reventa ?. ¿ Dónde están ubicados ?.Gracias.";
+  assert.equal(pideListaDePrecios(t), false);
+  assert.match(r(t, trio), /60\.000/);
+  assert.equal(pideListaDePrecios("me pasas lista de precios"), true);
+});

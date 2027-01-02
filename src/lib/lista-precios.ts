@@ -25,6 +25,8 @@ const sinAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 export function pideListaDePrecios(texto: string): boolean {
   const t = sinAcento(texto ?? "");
   if (t.length > 300) return false;
+  // 2/1/2027 (Manuel): «lista de precios para la reventa» recibía la de venta al público, más cara.
+  if (/\b(reventa|revender|por mayor)\b/.test(t)) return false;
   return /\b(lista|listado|listita)\b.{0,25}\b(precio|producto|completa|mayorista)|\b(precios?|lista) de (los |las |sus )?(otros|otras|demas|todos|todo) |\b(otros|demas) productos\b|\b(precios? de (cada|todos?)|cada producto)\b|\bque (mas|otros|otras|otra cosa|productos)( [a-z]+){0,2} (tienen|tenes|venden|vendes|hay|ofrecen|trabajan)\b|\bcatalogo\b|\btodos (los|sus) (productos|precios)\b|\b(pasame|pasan|mandame|mandan|envia\w*|tenes|tienen)\b.{0,20}\b(la )?lista\b|\b(quiero|queria|necesito|pido)\b.{0,12}\b(la|una|tu|su) lista\b|\bprecios? por kilo\b/.test(t);
 }
 
