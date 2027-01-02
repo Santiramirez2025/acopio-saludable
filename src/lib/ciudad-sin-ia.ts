@@ -135,6 +135,8 @@ export function textoCiudadSinIA(c: {
   if (/\b(que|cual) (parte|lugar|zona|barrio|lado)\b.*\b(estan|son|quedan?|se encuentran|es)\b/.test(limpio(c.texto))) return null;
   // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
   if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
+  // 2/1/2027 (Teresa): «yo compro en Chilecito», con la dirección de Córdoba ya pedida, se tomó como que vive ahí.
+  if (/\b(compro|compraba|compre|venden|conseguia|consigo|traigo|traia) (siempre )?(en|de|desde)\b/.test(limpio(c.texto)) && !/\b(soy|vivo|estoy)\b/.test(limpio(c.texto))) return null;
   // 2/1/2027 (Marcos): «cuando esté en Córdoba te escribo, estoy de vacaciones» recibió además el precio por Vía Cargo.
   if (/\bcuando (este|vuelva|vaya|regrese|llegue) (a|en|de|por)\b|\bde vacaciones\b.*\b(te )?(escribo|aviso|hablo)\b/.test(limpio(c.texto))) return null;
   // 1/1/2027: «5000» después de «¿De qué ciudad sos?» es el código postal.
