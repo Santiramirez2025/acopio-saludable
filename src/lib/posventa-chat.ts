@@ -28,6 +28,8 @@ export function leerRespuesta(texto: string, tipo: MensajePropio["tipo"]): Inten
   if (/^quiero cambiar algo$/.test(t)) return "cambiar";
   if (!/\bnada mal\b/.test(t) && MAL.test(t)) return "mal-detalle";
   if (/[?¿]/.test(texto)) return null;
+  // 2/1/2027 (Higinia): «Sí llegó bien pero me cobraron mucho por traerme» recibió «¡Qué bueno!». Con un pero o una queja de precio, no es «bien».
+  if (/\bpero\b|\b(muy|mas|tan|re) car[oa]s?\b|\bcobra(n|ron|ste)? (mucho|de mas|demasiado|caro)\b/.test(t) && !/\bpero (muy )?(ric|buen|bien)/.test(t)) return "mal-detalle";
   if (/^(si )?(quiero repetir|lo mismo|si lo mismo|repetir|repito|quiero lo mismo|si quiero lo mismo)$/.test(t)) return "repetir";
   if (tipo !== "postventa") return /^(si|dale|bueno|si dale|si quiero|quiero|si por favor|ok si|si gracias|dale si|ok dale)$/.test(t) ? "repetir" : null;
   if (t.length <= 120 && /\b(barbaro|bien|ric[oa]s?|riquisim[oa]s?|excelentes?|buen[oa]s?|buenisim[oa]s?|ok|perfecto|gusto|gustaron|encanto|encantaron|genial|espectacular|impecable|diez|10|gracias|conforme|contenta?|contento|si)\b/.test(t)) return "bien";
