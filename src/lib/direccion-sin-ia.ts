@@ -19,6 +19,12 @@ export function direccionYaDada(texto: string, previo: { de: string; texto: stri
   return previo.slice().reverse().find((h) => h.de === "yo" && !h.texto.includes("?") && tieneDireccion(h.texto))?.texto ?? null;
 }
 
+/** La localidad dentro de un primer mensaje largo («…llegan a La Calera…»). */
+function lugarNombrado(t: string): string {
+  const m = t.match(/\b(calera|villa allende|saldan|mendiolaza|unquillo|rio ceballos|salsipuedes|malague[nñ]o|alta gracia|bialet mas{1,2}e|siquiman|tanti|icho cruz|cosquin|mayu sumaj)\b/)?.[1];
+  return m ? titulo(m === "calera" ? "la calera" : m) : titulo(t).slice(0, 60);
+}
+
 export type CierreTrio = { direccion: string; costo: number; lugar: string; cantidad: number };
 
 /**
@@ -60,7 +66,11 @@ export function trioCotizado(historial: { de: string; texto: string }[], envioPr
 /** Si el bot acaba de pedir la dirección del Trío y esto es una dirección: qué pedido crear. null, y sigue el camino de siempre. */
 export function cierreTrioPorDireccion(texto: string, historial: { de: string; texto: string }[], envioPropia: (lugar: string) => number): CierreTrio | null {
   // El mensaje que llega puede estar ya guardado como último del historial: se mira lo anterior.
-  const previo = historial.length && historial[historial.length - 1].de === "yo" && historial[historial.length - 1].texto.trim() === texto.trim() ? historial.slice(0, -1) : historial;
+  // 2/1/2027 (María Teresa): «Gral Guillermo Miller 3723.» y «Está bien hoy» en el mismo minuto: el segundo ya estaba guardado
+  // cuando se atendía la dirección y el pedido no se creó. Se corta el historial donde está este mensaje.
+  let corte = historial.length;
+  for (let k = historial.length - 1; k >= 0 && historial[k].de === "yo"; k--) if (historial[k].texto.trim() === texto.trim()) { corte = k; break; }
+  const previo = historial.slice(0, corte);
   const ultimo = previo.map((h) => h.de).lastIndexOf("acopio");
   if (ultimo < 0) return null;
   const junta = ciudadYDireccion(texto, previo[ultimo].texto, envioPropia);
@@ -92,7 +102,7 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
     const z = ciudadDicha(h.texto, envioPropia);
     if (!z || z.tipo === "correo") continue;
     const dicho = h.texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\b(hola|buenas|buen dia|tardes|noches|soy|somos|de|del|vivo|estoy|en|yo|gracias|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim().replace(/ y zona$/, "");
-    lugar = /\bcarlos paz\b|\bvcp\b/.test(dicho) ? "Carlos Paz" : z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : titulo(dicho).slice(0, 60);
+    lugar = /\bcarlos paz\b|\bvcp\b/.test(dicho) ? "Carlos Paz" : z.tipo === "capital" && /^(cordoba|cba)( capital| cptal| ciudad)?$/.test(dicho) ? "Córdoba Capital" : /\b(trio|quiero|kilos?)\b/.test(dicho) || dicho.length > 40 ? (z.tipo === "capital" && z.envio === 5000 ? "Córdoba Capital" : lugarNombrado(dicho)) : titulo(dicho).slice(0, 60);
     break;
   }
   return { direccion, costo, lugar: lugar || "Córdoba Capital", cantidad: Number(m[1] ?? 1) };
