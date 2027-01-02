@@ -3,6 +3,7 @@
 // recibía «En un rato te escribimos». Respuestas fijas y cortas, que terminan en el paso siguiente de la venta.
 // Solo cosas ciertas y vigentes: pago al recibir en Córdoba y Carlos Paz, pago antes afuera, reparto lunes a sábado.
 
+import { corteMismoDia } from "./cordoba-viaje";
 import { ciudadDicha, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { textoCorreo5kg, textoEnvioCorreo } from "./costo-correo";
 import { PRECIO_CHAT } from "./precio-chat";
@@ -287,6 +288,7 @@ export function ciudadDelPrimerMensaje(texto: string, enSuCiudad: (t: string) =>
 export function textoSiEntraHoy(ahora = new Date()): string {
   const ar = new Date(ahora.getTime() - 3 * 3600_000);
   const dia = ar.getUTCDay();
-  if (dia !== 0 && ar.getUTCHours() < 12) return "Si nos pasás la dirección antes de las 12, intentamos llevártelo hoy; si no, el próximo día de reparto.";
+  const corte = corteMismoDia(ahora);
+  if (dia !== 0 && ar.getUTCHours() < corte) return `Si nos pasás la dirección antes de las ${corte}, intentamos llevártelo hoy; si no, el próximo día de reparto.`;
   return dia === 6 || dia === 0 ? "El próximo reparto es el lunes." : "El de hoy ya está cerrado: va en el próximo.";
 }
