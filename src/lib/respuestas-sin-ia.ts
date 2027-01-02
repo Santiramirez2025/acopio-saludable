@@ -191,7 +191,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
     if (e.tipo === "afuera") return r("Lo despachamos apenas se acredita la transferencia y te pasamos el número de guía. Los días de viaje dependen del transporte.");
     // 2/1/2027 (Viví, Salsipuedes): a las localidades con viaje aparte no se les dice «intentamos hoy».
     if (e.tipo === "local" && e.costo > 5000) return r("A tu zona vamos juntando los pedidos: te confirmamos el día por acá antes de salir.");
-    if (e.tipo === "local") return r("Repartimos de lunes a sábado desde el mediodía. Si nos pasás la dirección antes de las 11, intentamos llevártelo hoy; si no, el próximo día de reparto. El cadete te avisa cuando va llegando.");
+    if (e.tipo === "local") return r(`Repartimos de lunes a sábado desde el mediodía. ${textoSiEntraHoy()} El cadete te avisa cuando va llegando.`);
     return r("En Córdoba y Carlos Paz repartimos de lunes a sábado desde el mediodía. Al resto del país despachamos apenas se acredita la transferencia.");
   }
   if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
@@ -279,4 +279,14 @@ export function ciudadDelPrimerMensaje(texto: string, enSuCiudad: (t: string) =>
   const m = /\b(?:lleg(?:an|as|[aá]s)|llev(?:an|as|[aá]s)|entreg(?:an|as|[aá]s)|mand(?:an|as|[aá]s)|env[ií](?:an|as|[aá]s|os?)|repart(?:en|es|[ií]s))\s+(?:a|en|hasta|para)\s+([^?¿!,.\n]{3,60})/i.exec(texto);
   const lugar = m?.[1].replace(/\b(hay|tiene|con|cu[aá]nto|qu[eé]|y|o|sin|por|gracias)\b.*$/i, "").trim();
   return lugar ? enSuCiudad(lugar) : null;
+}
+
+/**
+ * 2/1/2027 (Santiago: «no cerramos el reparto hasta el mediodía»): hasta las 12 se ofrece hoy; después, el próximo día de reparto.
+ */
+export function textoSiEntraHoy(ahora = new Date()): string {
+  const ar = new Date(ahora.getTime() - 3 * 3600_000);
+  const dia = ar.getUTCDay();
+  if (dia !== 0 && ar.getUTCHours() < 12) return "Si nos pasás la dirección antes de las 12, intentamos llevártelo hoy; si no, el próximo día de reparto.";
+  return dia === 6 || dia === 0 ? "El próximo reparto es el lunes." : "El de hoy ya está cerrado: va en el próximo.";
 }

@@ -48,3 +48,11 @@ test("la oferta de los tres kilos en Carlos Paz, y el que avisa cuando vuelva", 
   assert.equal(c("Bueno cuando esté en Córdoba te escribo así me lo llevas estoy de vacaciones", "El Trío: ¿De qué ciudad sos?"), null);
   assert.match(c("estoy de vacaciones en Carlos Paz", "El Trío: ¿De qué ciudad sos?") ?? "", /34900/);
 });
+
+import { textoSiEntraHoy } from "./respuestas-sin-ia";
+test("hasta el mediodía entra hoy", () => {
+  assert.match(textoSiEntraHoy(new Date("2027-01-02T14:50:00Z")), /hoy; si no/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-02T15:10:00Z")), /lunes/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-03T13:00:00Z")), /lunes/);
+  assert.match(textoSiEntraHoy(new Date("2027-01-05T18:00:00Z")), /próximo/);
+});
