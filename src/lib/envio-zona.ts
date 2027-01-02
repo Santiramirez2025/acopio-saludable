@@ -30,6 +30,8 @@ export function zonaDeLugar(lugar: string, provincia?: string | null): Zona {
   const t = sinTildes(lugar);
   if (PROPIA.test(t)) return { tipo: "propia" };
   if (CAPITAL.test(t)) return { tipo: "capital" };
+  // 2/1/2027 (María Teresa): «Vivo en Patricios oeste». Con el punto cardinal es el barrio de Córdoba y no Parque Patricios.
+  if (/\bpatricios (oeste|este|norte)\b/.test(t)) return { tipo: "capital" };
   // 28/12 (Gloria, AS-00386, celular 11): «San Fernando» + «Carlos Casares 1945» se tomó como barrio de Córdoba y era San
   // Fernando, Buenos Aires: se le prometió pago al recibir y entró al reparto. Un barrio que también es ciudad de otra
   // provincia solo cuenta como Córdoba si el cliente nombra Córdoba; si no, queda sin zona y el bot pregunta la ciudad.
