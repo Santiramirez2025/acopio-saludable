@@ -2188,7 +2188,8 @@ export async function pensar(c: {
       : esperaSinIA(c.historial, `¡Gracias por escribirnos! En un rato te escribimos por acá con los precios. Mientras, podés ver todo en ${urlSitio()}`);
     return {
       salientes: yaEspera || (!c.negocio && asentimientoSuelto(c.texto)) ? [] : [{ tipo: "texto" as const, texto }],
-      respuesta: { texto: yaEspera ? "" : texto },
+      // 2/1/2027 (Olivia): «Perfecto.» recibía «Ya te contesto» aunque salientes iba vacío: el envío sin IA mira este texto.
+      respuesta: { texto: yaEspera || (!c.negocio && asentimientoSuelto(c.texto)) ? "" : texto },
       derivar: true,
       conIA: false,
       sinIA: true,

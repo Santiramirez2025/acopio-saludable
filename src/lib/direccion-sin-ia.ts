@@ -3,7 +3,7 @@
 // solo, al recibir. Antes, con la IA sin crédito, la dirección recibía «En un rato te escribimos» y la venta se enfriaba.
 
 import { ciudadDicha, nombraOtraProvincia } from "./ciudad-sin-ia";
-import { COTIZO, SIGUE_DIRECCION } from "./respuestas-sin-ia";
+import { COTIZO, ES_ESPERA_SIN_IA, SIGUE_DIRECCION } from "./respuestas-sin-ia";
 import { soloDireccion, tieneDireccion } from "./whatsapp-interactivo";
 
 export const caminoTrio = (n: number) => `/carrito?p=c-trio-de-frutos-secos*${n}`;
@@ -80,7 +80,7 @@ export function cierreTrioPorDireccion(texto: string, historial: { de: string; t
   // 29/12: si entre la cotización y la dirección preguntó algo («¿cuándo llega?»), las respuestas fijas del bot vuelven a
   // pedir la dirección con SIGUE_DIRECCION. Cualquier otro mensaje nuestro (una persona, otro pedido) corta.
   let i = ultimo;
-  while (i >= 0 && (previo[i].de !== "acopio" || previo[i].texto.trim().endsWith(SIGUE_DIRECCION))) i--;
+  while (i >= 0 && (previo[i].de !== "acopio" || previo[i].texto.trim().endsWith(SIGUE_DIRECCION) || ES_ESPERA_SIN_IA.test(previo[i].texto))) i--; // la espera del bot no corta la venta (Olivia, 2/1/2027)
   if (i < 0) return null;
   const m = previo[i].texto.match(COTIZO);
   if (!m) return null;

@@ -90,3 +90,13 @@ test("«Viajo. Regreso después del 10» no es una dirección", () => {
   assert.equal(tieneDireccion("vuelvo el 15, San Martín 450"), true);
   assert.equal(tieneDireccion("25 de Mayo 450"), true);
 });
+
+test("«Ya te contesto» en el medio no corta el pedido", () => {
+  const c = cierreTrioDeLaTanda("Edison 1421. Barrio Yofre sud.", [
+    { de: "yo", texto: "Córdoba Capital" }, { de: "acopio", texto: cot("5.000", "34.900") },
+    { de: "yo", texto: "Puede ser para el lunes?" }, { de: "acopio", texto: "Repartimos de lunes a sábado. Para dejártelo agendado, ¿me pasás calle, número y barrio?" },
+    { de: "yo", texto: "Perfecto." }, { de: "acopio", texto: "¡Dale! Ya te contesto por acá." },
+    { de: "yo", texto: "Edison 1421. Barrio Yofre sud." }], () => 5000);
+  assert.equal(c?.lugar, "Córdoba Capital");
+  assert.match(c?.direccion ?? "", /Edison 1421/);
+});
