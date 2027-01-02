@@ -27,6 +27,8 @@ const VACIAS = new Set(
 export function raiz(palabra: string): string {
   const p = sinAcento(palabra);
   if (p === "nueces") return "nuez";
+  // 2/1/2027 (Eli): «el mix frutal» es el Mix Tropical.
+  if (/^(frutal(es)?|tropicales)$/.test(p)) return "tropical";
   if (p === "datil" || p === "datiles") return "datil";
   if (p === "maices") return "maiz";
   if (p.length > 4 && /[^aeiou]es$/.test(p) && !/(ces)$/.test(p)) return p.slice(0, -2);
