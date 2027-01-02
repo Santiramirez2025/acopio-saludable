@@ -56,3 +56,8 @@ test("hasta el mediodía entra hoy", () => {
   assert.match(textoSiEntraHoy(new Date("2027-01-03T13:00:00Z")), /lunes/);
   assert.match(textoSiEntraHoy(new Date("2027-01-05T18:00:00Z")), /próximo/);
 });
+
+test("el mix frutal es el tropical", () => {
+  const f = ["Mix Clásico con cajú", "Mix tropical", "Granola tradicional"].map((producto) => ({ producto, precio: 1000, encargo: false }) as any);
+  assert.equal(productosNombrados("Hola cuanto sale el mix frutal y granola", f)[0]?.producto, "Mix tropical");
+});
