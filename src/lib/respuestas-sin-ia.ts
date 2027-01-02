@@ -111,7 +111,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 1/1/2027 (Franck, Salta): «los datile son como en el vídeo o son las seca chiquita».
   if (/\bdatile?s?\b/.test(t) && /\b(como (en )?el (video|anuncio|aviso)|como (en )?la (foto|imagen)|chic\w*|chiquit\w*|grandes?|tamano|sec[oa]s?|bland\w*|fresc\w*|tiern\w*)\b/.test(t)) return r("Son dátiles importados con carozo, un poco más chicos que los Medjool.");
   // 2/1/2027 (Wigberto): «Peladas», después de la ficha de la nuez. El pistacho es el único que va con cáscara.
-  if (/\bpelad[oa]s?\b|\b(con|sin|tienen?) cascara\b/.test(t) && !/pistacho/i.test(`${t} ${nuestros[nuestros.length - 1]?.texto ?? ""}`)) return r("Sí, vienen peladas, sin cáscara y listas para comer.");
+  if (/\bpelad[oa]s?\b|\b(con|sin|tienen?) cascara\b/.test(t) && !/\b(nuez|nueces|almendras?|avellanas?|mani|girasol)\b/.test(t) && !/pistacho/i.test(`${t} ${nuestros[nuestros.length - 1]?.texto ?? ""}`)) return r("Sí, vienen peladas, sin cáscara y listas para comer.");
   if (/\bcarozos?\b/.test(t)) return r("Los dátiles vienen con carozo.");
   if (/\bdiabet\w*|\bcolesterol\b|\bhipertens\w*|\bembaraz\w*/.test(t)) return r("Eso conviene preguntárselo al médico: los dátiles y las pasas tienen azúcar natural de la fruta, y el mix lleva maní y castañas de cajú.");
   if (/\b(bolsas?|separad\w*|por separado|todo junto|mezclad\w*|embolsad\w*)\b/.test(t) && /\b(vien\w*|van|va|son|esta\w*|lleg\w*|cada)\b/.test(t)) return r("Vienen en tres bolsas separadas: una de dátiles, una de mix y una de pasas, de 1 kilo cada una.");
@@ -274,7 +274,7 @@ export function respuestaPrimera(texto: string, pesos: (n: number) => string): s
 export function ciudadDelPrimerMensaje(texto: string, enSuCiudad: (t: string) => string | null): string | null {
   const antes = enSuCiudad(texto.replace(/[?¿].*$/s, "").replace(/,?\s*(hacen|tienen|mandan|llegan|hay|cuanto|cuánto|precio|quiero|me interesa)\b.*$/is, ""));
   if (antes) return antes;
-  const m = /\b(?:llegan|llevan|entregan|mandan|env[ií]an|env[ií]os?|reparten)\s+(?:a|en|hasta|para)\s+([^?¿!,.\n]{3,60})/i.exec(texto);
+  const m = /\b(?:lleg(?:an|as|[aá]s)|llev(?:an|as|[aá]s)|entreg(?:an|as|[aá]s)|mand(?:an|as|[aá]s)|env[ií](?:an|as|[aá]s|os?)|repart(?:en|es|[ií]s))\s+(?:a|en|hasta|para)\s+([^?¿!,.\n]{3,60})/i.exec(texto);
   const lugar = m?.[1].replace(/\b(hay|tiene|con|cu[aá]nto|qu[eé]|y|o|sin|por|gracias)\b.*$/i, "").trim();
   return lugar ? enSuCiudad(lugar) : null;
 }
