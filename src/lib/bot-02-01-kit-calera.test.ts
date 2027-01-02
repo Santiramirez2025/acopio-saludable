@@ -16,3 +16,12 @@ test("nombra el lugar después del verbo en el primer mensaje", () => {
   assert.equal(ciudadDelPrimerMensaje("¡Hola! Quiero el Trío de 3 kilos", en), null);
   assert.equal(ciudadDelPrimerMensaje("hacen envíos a domicilio?", en), null);
 });
+
+import { tieneDireccion } from "./whatsapp-interactivo";
+test("cuánta gente son no es una dirección", () => {
+  assert.equal(tieneDireccion("Bueno somos 2 jubilados"), false);
+  assert.equal(tieneDireccion("tengo 3 hijos"), false);
+  assert.equal(tieneDireccion("somos 2, vivo en Escolástico Magán 175"), true);
+  assert.equal(tieneDireccion("Vivo en Ecolstico Magán número 175"), true);
+  assert.equal(tieneDireccion("9 de Julio 850"), true);
+});
