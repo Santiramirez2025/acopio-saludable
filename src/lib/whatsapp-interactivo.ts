@@ -616,6 +616,9 @@ export function tieneDireccion(texto: string): boolean {
     // 28/12 (Carlos, AS-00404): «Muchas gracias. Averiguo en Vía Cargo el valor y te aviso. Tengo la agencia en la esquina
     // de mi casa» se tomó como domicilio por «esquina». Un gracias / te aviso / averiguo sin ningún número no es una dirección.
     if (/\b(gracias|te aviso|averiguo|lo pienso|despues te|luego te|cualquier cosa)\b/.test(q) && !/\d/.test(q)) return false;
+    // 2/1/2027 (Marta, AS-00431): «Viajo.Regreso después del 10...» se tomó como domicilio y se creó el pedido.
+    const sinFecha = q.replace(/\b(despues del?|antes del?|hasta el|desde el|a partir del?|recien el|el dia|el|para el) \d{1,2}\b(?! de (julio|mayo|septiembre|octubre|noviembre|agosto|febrero|abril)\b)/g, " ");
+    if (/\b(viajo|viajamos|regreso|regresamos|vuelvo|volvemos|me voy|nos vamos|vacaciones)\b/.test(q) && !/\d/.test(sinFecha)) return false;
     // 2/1/2027 (Clau, AS-00425): «Bueno somos 2 jubilados» se tomó como domicilio y el pedido salió «Va a somos 2 jubilados».
     const sinGente = q.replace(/\b(somos|tengo|vivimos|estamos) (los |las )?\d{1,2}\b|\b\d{1,2} (jubilad|persona|adulto|hijo|nieto|abuel|chico|mayores|trio|kilo|kg|ano)\w*/g, " ");
     if (sinGente !== q && !/\d/.test(sinGente)) return false;

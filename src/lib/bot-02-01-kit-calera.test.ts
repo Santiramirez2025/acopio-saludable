@@ -83,3 +83,10 @@ test("la dirección en el mensaje anterior de la tanda", () => {
   assert.equal(k?.lugar, "Córdoba Capital");
   assert.equal(cierreTrioDeLaTanda("hola", [{ de: "acopio", texto: cot("5.000", "34.900") }, { de: "yo", texto: "hola" }], () => 5000), null);
 });
+
+test("«Viajo. Regreso después del 10» no es una dirección", () => {
+  assert.equal(tieneDireccion("Viajo.Regreso después del 10..."), false);
+  assert.equal(tieneDireccion("me voy de vacaciones, vuelvo el 15"), false);
+  assert.equal(tieneDireccion("vuelvo el 15, San Martín 450"), true);
+  assert.equal(tieneDireccion("25 de Mayo 450"), true);
+});
