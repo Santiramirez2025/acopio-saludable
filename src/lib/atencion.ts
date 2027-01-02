@@ -1697,6 +1697,18 @@ async function recibioHacePoco(telefono: string): Promise<boolean> {
  */
 const normalizar = (t: string) => t.toLowerCase().replace(/\[.*?\]/g, "").replace(/[^a-záéíóúñ0-9$]+/g, " ").trim();
 
+/**
+ * 2/1/2027 (Mercedes): «Quiero el Trío de 3 kilos» y enseguida «Precios»: el bot atendió «Precios» y le mandó los combos del mes. Si lo
+ * suelto viene detrás del pedido del Trío (o del anuncio del Trío, sin nada contestado), se atiende el Trío.
+ */
+export function textoConTrio(c: { texto: string; historial: Turno[]; anuncio?: { titulo: string | null; texto: string | null } | null; toque?: unknown }): string {
+  if (c.toque || !/^\W*(hola\W*)?(precios?|info|informacion|información|cu[aá]nto (sale|cuesta|es)|valor(es)?)\W*$/i.test(c.texto)) return c.texto;
+  const corte = c.historial.map((h) => h.de).lastIndexOf("acopio");
+  const pidio = c.historial.slice(corte + 1).find((h) => h.de === "yo" && /quiero el tr[ií]o/i.test(h.texto));
+  if (pidio) return pidio.texto;
+  return corte < 0 && anuncioDelTrio(`${c.anuncio?.titulo ?? ""} ${c.anuncio?.texto ?? ""}`) ? "¡Hola! Quiero el Trío de 3 kilos" : c.texto;
+}
+
 export async function pensar(c: {
   canal: ReturnType<typeof canalDe>;
   texto: string;
@@ -1710,6 +1722,7 @@ export async function pensar(c: {
   /** Aviso para el vendedor sobre lo que sale junto con su respuesta (p. ej. la lista de precios en imagen). */
   nota?: string;
 }): Promise<Pensado> {
+  c = { ...c, texto: textoConTrio(c) };
   // Tocó su zona (Carlos Paz, Córdoba Capital) con el pedido ya armado: envío y botones de pago, sin modelo.
   if (c.toque?.tipo === "zona" && c.pedidoGuardado) {
     const lineas = lineasDeCamino(c.pedidoGuardado);
