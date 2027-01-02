@@ -77,6 +77,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   // 29/12 (Dani, Río Tercero): «¿Cobran envío?» sin nada antes.
   if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
 
+  // 2/1/2027 (Sandra): «perdón toqué sin querer, no por el momento» recibía «Ya te contesto».
+  if (/\b(toque|apret\w+|mand\w+|fue|escrib\w+) (sin querer|por error|de casualidad)\b|\bsin querer\b|^(perdon )?(por el momento no|no por el momento|por ahora no)\b/.test(t) && !/[?¿]/.test(c.texto)) return { texto: "¡No hay problema! Cualquier cosa, acá estamos." };
   if (despedida(c.texto)) return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
   const nuestros = c.historial.filter((h) => h.de === "acopio").slice(-8);
   // 1/1: cómo se paga y cuánto sale el envío se contesta aunque no se haya hablado del Trío («Aceptas mercado pago?» quedó mudo).
