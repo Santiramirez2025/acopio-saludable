@@ -616,6 +616,9 @@ export function tieneDireccion(texto: string): boolean {
     // 28/12 (Carlos, AS-00404): «Muchas gracias. Averiguo en Vía Cargo el valor y te aviso. Tengo la agencia en la esquina
     // de mi casa» se tomó como domicilio por «esquina». Un gracias / te aviso / averiguo sin ningún número no es una dirección.
     if (/\b(gracias|te aviso|averiguo|lo pienso|despues te|luego te|cualquier cosa)\b/.test(q) && !/\d/.test(q)) return false;
+    // 2/1/2027 (Clau, AS-00425): «Bueno somos 2 jubilados» se tomó como domicilio y el pedido salió «Va a somos 2 jubilados».
+    const sinGente = q.replace(/\b(somos|tengo|vivimos|estamos) (los |las )?\d{1,2}\b|\b\d{1,2} (jubilad|persona|adulto|hijo|nieto|abuel|chico|mayores|trio|kilo|kg|ano)\w*/g, " ");
+    if (sinGente !== q && !/\d/.test(sinGente)) return false;
     if (/\b(me interesa|cuanto|que traen|que otras|puedo vender|emprendimiento|flete)\b/.test(q) && !/\b(calle|avenida|av\.|esquina|barrio|b°|manzana|lote|depto|departamento|piso|n°|nro)\b/.test(q)) return false;
   }
   // 17/11 (Al Meyui, AS-114): «Seguro estoy 18 :30» es un horario, no un domicilio. Contaba como «palabra + número»
