@@ -1225,6 +1225,19 @@ export async function atender(e: Entrada): Promise<void> {
     }
   }
 
+  // 2/1/2027 (Cristina): volvió después de dos meses con medio kilo de dátiles guardado en el carrito; pidió el Trío de $ 34.900, el total
+  // no coincidía y la charla quedó frenada. Si lo anterior de la charla tiene más de 4 días, el carrito viejo se descarta.
+  if (canal === "whatsapp") {
+    const g = await pedidoGuardado(e.clave).catch(() => null);
+    if (g && !g.startsWith("orden:")) {
+      const dos = await prisma.whatsappMensaje.findMany({ where: { telefono: e.clave, id: { not: e.idMensaje } }, orderBy: { fecha: "desc" }, take: 1, select: { fecha: true } }).catch(() => []);
+      if (dos[0] && Date.now() - new Date(dos[0].fecha).getTime() > 4 * 86_400_000) {
+        console.log("chat: carrito viejo descartado", cola(e.clave));
+        await guardarPedido(e.clave, null);
+      }
+    }
+  }
+
   // La gente escribe en ráfagas: «Hola», «¿hay almendras?», «para casa». Se espera un momento y,
   // si llegó otro mensaje después de este, se deja que conteste ese, que ya ve toda la ráfaga.
   // Antes se contestaba cada uno por separado: tres respuestas casi iguales seguidas, como un robot.
