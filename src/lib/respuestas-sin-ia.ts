@@ -55,6 +55,9 @@ export function despedida(texto: string): boolean {
 export type RespuestaSinIA = { texto: string; botones?: Boton[]; persona?: boolean };
 
 export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n: number) => string }): RespuestaSinIA | null {
+  // 1/1/2027 (Leoncito): la tarjeta de «¡Feliz año nuevo!» con foto y texto largo recibía «te escribimos con los precios» y un link.
+  const saludo = limpio(c.texto.replace(/^\s*\[(foto|video|sticker)[^\]]*\]/i, ""));
+  if (/^\W*(muy )?(feliz (ano|navidad)|felices fiestas|buen ano|prospero ano)\b/.test(saludo) && !/[?¿]/.test(c.texto) && !/\b(quiero|precio|trio|kilos?|envio|pedido)\b/.test(saludo)) return { texto: "¡Gracias, muy felices fiestas para vos también! 🥂" };
   const t = limpio(c.texto);
   if (!t || t.length > 220) return null;
   // «Mandame también el kilo de avena… ¿cuándo llega?»: es un pedido, no una pregunta suelta.
@@ -69,7 +72,7 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
     return { texto: "¡Gracias por escribirnos! Cualquier cosa, acá estamos." };
 
   // 29/12 (Cristina): «Ok. FELIZ AÑO NUEVO» recibía una espera.
-  if (/\b(feliz (ano|navidad)|felices fiestas|feliz 2027|buen ano|prospero ano)\b/.test(t) && t.length < 80 && !/[?¿\d]/.test(c.texto.replace(/2027/g, ""))) return { texto: "¡Gracias, muy felices fiestas para vos también! 🥂" };
+  if (/\b(feliz (ano|navidad)|felices fiestas|feliz 2027|buen ano|prospero ano)\b/.test(t) && t.length < 80 && !/\b(quiero|queria|precio|trio|kilos?|envios?|pedido|datiles|mix|nuez|nueces|cuanto)\b/.test(t) && !/[?¿\d]/.test(c.texto.replace(/2027/g, ""))) return { texto: "¡Gracias, muy felices fiestas para vos también! 🥂" };
   // 29/12 (Dani, Río Tercero): «¿Cobran envío?» sin nada antes.
   if (!c.historial.some((h) => h.de === "acopio") && /\b(cobran|cuanto (sale|cuesta|es|cobran)|cuanto) (el |de |por )?(envios?|flete)\b/.test(t)) return { texto: `En Córdoba y Carlos Paz el envío son $ 5.000 y pagás cuando te llega. Al resto del país, ${textoCorreo5kg()}. ¿De qué ciudad sos?` };
 
@@ -105,6 +108,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
   if (/\bdatil(es)?\b/.test(t) && /\b(de )?donde (son|vienen|los traen|salen)\b|\bque (origen|procedencia)\b|\bimportados?\b/.test(t)) return r("Los dátiles son importados, y el origen cambia según la partida.");
   // 1/1/2027: simulacro de la campaña del 2/1 (80 charlas). Todo esto quedaba en «Ya te contesto por acá».
   if (/\bmed(j|y|ll?)ou?(l|ol)\b|\bmedjou?l\b/.test(t)) return r("No, no son Medjool: son dátiles importados con carozo, un poco más chicos.");
+  // 1/1/2027 (Franck, Salta): «los datile son como en el vídeo o son las seca chiquita».
+  if (/\bdatile?s?\b/.test(t) && /\b(como (en )?el (video|anuncio|aviso)|como (en )?la (foto|imagen)|chic\w*|chiquit\w*|grandes?|tamano|sec[oa]s?|bland\w*|fresc\w*|tiern\w*)\b/.test(t)) return r("Son dátiles importados con carozo, un poco más chicos que los Medjool.");
   if (/\bcarozos?\b/.test(t)) return r("Los dátiles vienen con carozo.");
   if (/\bdiabet\w*|\bcolesterol\b|\bhipertens\w*|\bembaraz\w*/.test(t)) return r("Eso conviene preguntárselo al médico: los dátiles y las pasas tienen azúcar natural de la fruta, y el mix lleva maní y castañas de cajú.");
   if (/\b(bolsas?|separad\w*|por separado|todo junto|mezclad\w*|embolsad\w*)\b/.test(t) && /\b(vien\w*|van|va|son|esta\w*|lleg\w*|cada)\b/.test(t)) return r("Vienen en tres bolsas separadas: una de dátiles, una de mix y una de pasas, de 1 kilo cada una.");
