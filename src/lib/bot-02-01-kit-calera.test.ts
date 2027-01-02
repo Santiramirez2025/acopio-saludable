@@ -55,3 +55,12 @@ test("Salsipuedes, aunque diga Córdoba capital", () => {
   assert.equal(e("barrio Villa Allende Parque, Córdoba capital"), 5000);
   assert.match(ciudadDelPrimerMensaje("Buen día que precio y llegas a salsipuedes", en) ?? "", /\$ 15000 de envío/);
 });
+
+import { respuestaSinIA } from "./respuestas-sin-ia";
+import { preguntaDondeEstan } from "./whatsapp-interactivo";
+test("día de entrega según la zona, y «¿dónde compro?»", () => {
+  const d = (e: string, t: string, lugar: string) => respuestaSinIA({ texto: "Esto cuando estaría llegando", historial: [{ de: "acopio", texto: "El Trío: ¿De qué ciudad sos?" }, { de: "yo", texto: lugar }, { de: "acopio", texto: cot(e, t) }] as any, pesos: (n) => `$ ${n}` })?.texto ?? "";
+  assert.match(d("15.000", "44.900", "Salsipuedes"), /juntando los pedidos/);
+  assert.match(d("5.000", "34.900", "Córdoba Capital"), /lunes a sábado/);
+  assert.equal(preguntaDondeEstan("Donde compro ?"), true);
+});
