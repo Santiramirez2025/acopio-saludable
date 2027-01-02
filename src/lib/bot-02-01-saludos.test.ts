@@ -70,3 +70,8 @@ test("postventa con un pero no es «todo bien»", () => {
   assert.equal(leerRespuesta("Todo bien", "postventa"), "bien");
   assert.equal(leerRespuesta("Chiquitos pero ricos, todo bien", "postventa"), "bien");
 });
+
+test("confirma el envío de afuera", () => {
+  const h = [...trio, { de: "yo" as const, texto: "Dean Funes" }, { de: "acopio" as const, texto: "¡Genial! Al interior de Córdoba te lo mandamos por Vía Cargo o Correo Argentino: el Trío sale $ 29.900. Se paga por transferencia antes de despachar y el envío va a tu cargo: unos $ 16.400 si lo retirás en la sucursal del Correo, o $ 19.700 a tu casa.\n¿Cómo preferís?" }];
+  assert.match(r("16.400 el envío?", h), /^Sí\. .*16\.400/);
+});

@@ -195,6 +195,8 @@ export function respuestaSinIA(c: { texto: string; historial: Turno[]; pesos: (n
     if (e.tipo === "local") return r(`Repartimos de lunes a sábado desde el mediodía. ${textoSiEntraHoy()} El cadete te avisa cuando va llegando.`);
     return r("En Córdoba y Carlos Paz repartimos de lunes a sábado desde el mediodía. Al resto del país despachamos apenas se acredita la transferencia.");
   }
+  // 2/1/2027 (Angeles, Deán Funes): «16.400 el envío?» después de la cotización.
+  if (e.tipo === "afuera" && /\d/.test(t) && /\b(envios?|flete|correo|sucursal)\b/.test(t) && t.length < 60) return r(`Sí. ${AFUERA_APROX}`);
   if (/\b(cambiar|cambiarme|cambias|reemplazar|en vez de|en lugar de|sacar|sin las|sin los)\b/.test(t) && /\b(pasas|datiles|mix|caju|nuez|nueces|almendras?|girasol|mani|trio)\b/.test(t)) {
     return r("El Trío viene armado y no le podemos cambiar los productos, por eso sale este precio. Si querés sumar otro producto aparte, decime cuál y te paso el precio.");
   }
