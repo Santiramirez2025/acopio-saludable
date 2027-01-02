@@ -63,3 +63,10 @@ test("el mix frutal es el tropical", () => {
   const f = ["Mix Clásico con cajú", "Mix tropical", "Granola tradicional"].map((producto) => ({ producto, precio: 1000, encargo: false }) as any);
   assert.equal(productosNombrados("Hola cuanto sale el mix frutal y granola", f)[0]?.producto, "Mix tropical");
 });
+
+import { leerRespuesta } from "./posventa-chat";
+test("postventa con un pero no es «todo bien»", () => {
+  assert.equal(leerRespuesta("Si llego bien pero me cobraron mucho por traerme .", "postventa"), "mal-detalle");
+  assert.equal(leerRespuesta("Todo bien", "postventa"), "bien");
+  assert.equal(leerRespuesta("Chiquitos pero ricos, todo bien", "postventa"), "bien");
+});
