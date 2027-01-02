@@ -54,6 +54,8 @@ export function ciudadDicha(texto: string, envioPropia: (lugar: string) => numbe
   const sinRelleno = t.replace(/\b(hola|buenas|buen dia|soy|somos|de|del|la|el|vivo|estoy|en|yo|provincia|pcia|ciudad|capital federal|gracias|desde|aca|aqui)\b/g, " ").replace(/\s+/g, " ").trim();
   // 29/12 (Walter): «Soy del norte cordobés, en Simbolar pasando Las Peñas» quedaba esperando.
   if (!/\d/.test(t) && /\b(norte|sur|este|oeste|interior) (cordobes|de (la provincia de )?cordoba)\b/.test(t) && !/\b(zona|barrio|capital)\b/.test(t)) return { tipo: "correo", provincia: "Córdoba" };
+  // 2/1/2027 (Viví): «Soy de Salsipuedes Córdoba capital» se cotizó como Capital ($ 5.000) y el envío ahí es de $ 15.000.
+  if (!/\d/.test(t) && !/\b(barrio|bo|calle|av|avenida|parque)\b/.test(t) && envioCordobaPara(t) > envioCordobaPara("cordoba capital")) return { tipo: "capital", envio: envioCordobaPara(t) };
   if (/^(cordoba|cba)( capital| cptal| ciudad)?$/.test(sinRelleno) || /\b(cordoba|cba) (capital|cptal|ciudad)\b|\bcapital\b.*\b(cordoba|cba)\b/.test(t)) return { tipo: "capital", envio: envioCordobaPara("cordoba capital") };
   const z = zonaDeLugar(t);
   if (z?.tipo === "propia") return { tipo: "propia", envio: envioPropia(t) };

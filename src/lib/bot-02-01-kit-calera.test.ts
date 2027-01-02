@@ -45,3 +45,13 @@ test("La Calera en el primer mensaje queda como ciudad del pedido", () => {
   assert.equal(c?.lugar, "La Calera");
   assert.equal(c?.costo, 10000);
 });
+
+import { ciudadDicha } from "./ciudad-sin-ia";
+test("Salsipuedes, aunque diga Córdoba capital", () => {
+  const e = (t: string) => { const z = ciudadDicha(t, () => 5000); return z && z.tipo !== "correo" ? z.envio : null; };
+  assert.equal(e("Soy de salsipuedes Córdoba capital"), 15000);
+  assert.equal(e("Villa Allende, Córdoba"), 10000);
+  assert.equal(e("Córdoba capital"), 5000);
+  assert.equal(e("barrio Villa Allende Parque, Córdoba capital"), 5000);
+  assert.match(ciudadDelPrimerMensaje("Buen día que precio y llegas a salsipuedes", en) ?? "", /\$ 15000 de envío/);
+});
