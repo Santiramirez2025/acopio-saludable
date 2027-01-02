@@ -1996,7 +1996,7 @@ export async function pensar(c: {
     // 29/12: las preguntas de antes de comprar (pago, cuándo llega, es caro, 2 Tríos, alergia), fijas y sin IA.
     if (!c.negocio && !c.toque) {
       // 1/1/2027: «¿Me mandás foto?» quedaba en «Ya te contesto». Va la del Trío, que es lo que se está hablando.
-      if (/\b(fotos?|imagen(es)?|videos?)\b/i.test(c.texto) && !/^\s*\[/.test(c.texto) && !/\b(mand[eé]|envi[eé]|te (paso|mando))\b/i.test(c.texto) && c.texto.length < 90 && c.historial.slice(-8).some((h) => h.de === "acopio" && /\bTr[ií]o\b/.test(h.texto))) {
+      if (/\b(fotos?|imagen(es)?|videos?)\b/i.test(c.texto) && !/\bd[aá]tile?s?\b.*\bcomo\b/i.test(c.texto) && !/^\s*\[/.test(c.texto) && !/\b(mand[eé]|envi[eé]|te (paso|mando))\b/i.test(c.texto) && c.texto.length < 90 && c.historial.slice(-8).some((h) => h.de === "acopio" && /\bTr[ií]o\b/.test(h.texto))) {
         const foto = fotoComboSinIA({ slug: "trio-de-frutos-secos", nombre: "Trío de frutos secos", precioTexto: pesos(PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0), historial: [] });
         if (foto) {
           const et = etapaDeVenta(c.historial).tipo;
