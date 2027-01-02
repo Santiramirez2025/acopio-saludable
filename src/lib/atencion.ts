@@ -91,7 +91,7 @@ import { textoCiudadSinIA, nombraOtraProvincia } from "./ciudad-sin-ia";
 import { NO_LO_ENCONTRE, productoPreguntado, productosQueCoinciden, preguntaCorta, productoPendiente, productoQueNoEsta, textoPrecioProductoSinIA } from "./precio-producto-sin-ia";
 import { PEDIDO_CERRADO, vuelveAComprar } from "./vuelve-a-comprar";
 import { ID_REPETIR, ID_REPITE, ID_REPITE_OTRA, leerRespuesta, leerToqueRepetir, lineasParaRepetir, TEXTO_BIEN, TEXTO_CAMBIAR, TEXTO_MAL, TEXTO_MAL_DETALLE, TEXTO_OTRA_DIRECCION, TEXTO_REPETIR_A_MANO, textoRepetir, ultimoAutomatico } from "./posventa-chat";
-import { asentimientoSuelto, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto, SIGUE_DIRECCION } from "./respuestas-sin-ia";
+import { asentimientoSuelto, ciudadDelPrimerMensaje, diceQueSi, pideProductoSuelto, preguntaDelTrio, respuestaPrimera, ES_ESPERA_SIN_IA, esperaSinIA, etapaDeVenta, graciasSuelto, PIDE_ZONA, quierePedir, respuestaSinIA, RESPUESTA_SALUDO, saludoSuelto, SIGUE_DIRECCION } from "./respuestas-sin-ia";
 import { cierreTrioPorDireccion, caminoTrio, trioCotizado } from "./direccion-sin-ia";
 import { envioPedidoZonaPropia as envioPropiaSinIA } from "./envio-zona";
 import { PRECIO_CHAT as PRECIO_CHAT_SIN_IA } from "./precio-chat";
@@ -2086,7 +2086,8 @@ export async function pensar(c: {
           // 1/1/2027: «Soy de Rosario, ¿hacen envío?» en el primer mensaje: ya dijo la ciudad. La foto con lo que trae y la
           // respuesta para su ciudad, sin volver a preguntarla.
           const cfgC = cfg;
-          const deSuCiudad = elegido.slug === "trio-de-frutos-secos" ? textoCiudadSinIA({ texto: c.texto.replace(/[?¿].*$/s, "").replace(/,?\s*(hacen|tienen|mandan|llegan|hay|cuanto|cuánto|precio|quiero|me interesa)\b.*$/is, ""), historial: [{ de: "acopio", texto: "Trío. ¿De qué ciudad sos?" }], nombre: null, envioPropia: (lugar) => envioPropiaSinIA(cfgC, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0), pesos }) : null;
+          const enSuCiudad = (texto: string) => textoCiudadSinIA({ texto, historial: [{ de: "acopio", texto: "Trío. ¿De qué ciudad sos?" }], nombre: null, envioPropia: (lugar) => envioPropiaSinIA(cfgC, lugar, PRECIO_CHAT_SIN_IA["trio-de-frutos-secos"] ?? 0), pesos });
+          const deSuCiudad = elegido.slug === "trio-de-frutos-secos" ? ciudadDelPrimerMensaje(c.texto, enSuCiudad) : null;
           if (deSuCiudad && !/^Al resto del país/.test(deSuCiudad)) {
             const trae = texto.split("\n")[0];
             const primero: Saliente = foto ? { tipo: "imagen" as const, url: `${urlSitio()}${foto.url}`, pie: trae } : { tipo: "texto" as const, texto: trae };

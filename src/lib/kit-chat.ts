@@ -87,8 +87,9 @@ export function tocaPresentarKit(c: { texto: string; anuncio?: { titulo?: string
   // 5/12 (Santiago: «el lunes salimos fuerte con el kit a todos los clientes»): contestó la promo de la semana del kit
   // («Sí, quiero» o cualquier cosa que no sea un no): foto, precio y «¿A dónde te lo llevamos?».
   const ultimoNuestro = [...c.historial].reverse().find((h) => h.de !== "yo")?.texto ?? "";
+  // 2/1/2027 (Alfredo): tenía la promo del kit del 11/12, llegó por el anuncio del Trío, pidió «el Trío de 3 kilos» y recibió el kit de $ 99.000.
   if (/^\[Promo semanal\]/.test(ultimoNuestro) && /kit regalo/i.test(ultimoNuestro)) {
-    return !/\b(ahora no|no gracias|no, gracias|no me manden|no quiero|no me interesa)\b/i.test(sinAcento(c.texto)) && !/^\s*no\b/i.test(c.texto);
+    return !/\b(ahora no|no gracias|no, gracias|no me manden|no quiero|no me interesa)\b/i.test(sinAcento(c.texto)) && !/^\s*no\b/i.test(c.texto) && !nombraOtroProducto(c.texto);
   }
   // Del anuncio del kit con cualquier primer mensaje («info», «precio», «hola»). 15/12: si nombra otro producto
   // («quiero el trío»), no se le contesta el kit: lo atiende el vendedor con lo que pidió.

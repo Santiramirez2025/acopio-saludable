@@ -263,3 +263,16 @@ export function respuestaPrimera(texto: string, pesos: (n: number) => string): s
   const solo = f.texto.replace(/\s*¿De qué ciudad sos\?$/, "").trim();
   return solo.length > 220 ? null : solo;
 }
+
+/**
+ * La respuesta para su ciudad cuando la nombra en el primer mensaje («Soy de Rosario, ¿hacen envío?»).
+ * 2/1/2027 (Marta): «Quiero el Trío...llegan a LA CALERA HAY COSTO ADICIONAL ??» recibió los $ 34.900 de Capital: el lugar
+ * venía después del verbo y se cortaba. Ahora, si pregunta si llegamos a un lugar, se contesta con el envío de ahí.
+ */
+export function ciudadDelPrimerMensaje(texto: string, enSuCiudad: (t: string) => string | null): string | null {
+  const antes = enSuCiudad(texto.replace(/[?¿].*$/s, "").replace(/,?\s*(hacen|tienen|mandan|llegan|hay|cuanto|cuánto|precio|quiero|me interesa)\b.*$/is, ""));
+  if (antes) return antes;
+  const m = /\b(?:llegan|llevan|entregan|mandan|env[ií]an|env[ií]os?|reparten)\s+(?:a|en|hasta|para)\s+([^?¿!,.\n]{3,60})/i.exec(texto);
+  const lugar = m?.[1].replace(/\b(hay|tiene|con|cu[aá]nto|qu[eé]|y|o|sin|por|gracias)\b.*$/i, "").trim();
+  return lugar ? enSuCiudad(lugar) : null;
+}

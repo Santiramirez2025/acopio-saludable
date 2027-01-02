@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { tocaPresentarKit } from "./kit-chat";
+import { ciudadDelPrimerMensaje } from "./respuestas-sin-ia";
+import { textoCiudadSinIA } from "./ciudad-sin-ia";
+const promo = [{ de: "acopio", texto: "[Promo semanal] ¡Hola! esta semana tenemos el Kit Regalo de Navidad a $99.000. ¿Te guardo uno?" }];
+test("quien pide el Trío no recibe el kit por una promo vieja", () => {
+  assert.equal(tocaPresentarKit({ texto: "¡Hola! Quiero el Trío de 3 kilos", historial: promo }), false);
+  assert.equal(tocaPresentarKit({ texto: "Sí, quiero", historial: promo }), true);
+});
+const en = (texto: string) => textoCiudadSinIA({ texto, historial: [{ de: "acopio", texto: "Trío. ¿De qué ciudad sos?" }], nombre: null, envioPropia: () => 5000, pesos: (n) => `$ ${n}` });
+test("nombra el lugar después del verbo en el primer mensaje", () => {
+  assert.match(ciudadDelPrimerMensaje("¡Hola! Quiero el Trío de 3 kilos...llegan a LA CALERA HAY COSTO ADICIONAL ?? GRACIAS", en) ?? "", /\$ 10000 de envío = \$ 39900/);
+  assert.match(ciudadDelPrimerMensaje("¡Hola! Quiero el Trío de 3 kilos. hacen envíos a Rosario?", en) ?? "", /Santa Fe/);
+  assert.match(ciudadDelPrimerMensaje("Soy de Rosario, hacen envío?", en) ?? "", /Santa Fe/);
+  assert.equal(ciudadDelPrimerMensaje("¡Hola! Quiero el Trío de 3 kilos", en), null);
+  assert.equal(ciudadDelPrimerMensaje("hacen envíos a domicilio?", en), null);
+});
