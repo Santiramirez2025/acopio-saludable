@@ -129,6 +129,8 @@ export function textoCiudadSinIA(c: {
   if (/\b(que|cual) (parte|lugar|zona|barrio|lado)\b.*\b(estan|son|quedan?|se encuentran|es)\b/.test(limpio(c.texto))) return null;
   // 29/12 (Ana María, Rosario): «A Carlos Paz voy en febrero» no es decir dónde está: se le pidió la dirección como si viviera ahí.
   if (/\bvoy (en|el|para|a fin|recien)\b|\b(en|para) (enero|febrero|marzo|abril)\b|\bel mes que viene\b/.test(limpio(c.texto))) return null;
+  // 2/1/2027 (Marcos): «cuando esté en Córdoba te escribo, estoy de vacaciones» recibió además el precio por Vía Cargo.
+  if (/\bcuando (este|vuelva|vaya|regrese|llegue) (a|en|de|por)\b|\bde vacaciones\b.*\b(te )?(escribo|aviso|hablo)\b/.test(limpio(c.texto))) return null;
   // 1/1/2027: «5000» después de «¿De qué ciudad sos?» es el código postal.
   const cp = /^\s*(?:cp\s*)?(\d{4})\s*$/i.exec(c.texto)?.[1];
   const delCp = cp ? (Number(cp) >= 5000 && Number(cp) <= 5023 ? "Córdoba Capital" : cp === "5152" ? "Carlos Paz" : `código postal ${cp}`) : null;
@@ -136,7 +138,8 @@ export function textoCiudadSinIA(c: {
   // 29/12 (Gra Esmeralda, celular de Buenos Aires): «A no soy de capital». Puede ser cualquiera de las dos: se pregunta.
   if (!z && !/\d/.test(c.texto) && /\b(de|en|a) (la )?capital$|^capital$/.test(limpio(c.texto))) return "¿De cuál Capital sos: Córdoba Capital o Capital Federal?";
   if (!z) return null;
-  const trio = ofrecioTrio(c.historial) ? (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) : 0;
+  // 2/1/2027 (Cristina): «la oferta de los tres Kilos para llevar en Carlos Paz» recibió «¿Qué querés llevar?».
+  const trio = ofrecioTrio(c.historial) || /\btrio\b|\b(3|tres) ?(kilos?|kg)\b/.test(limpio(c.texto)) ? (PRECIO_CHAT["trio-de-frutos-secos"] ?? 0) : 0;
   const hola = c.nombre ? `${c.nombre}, ` : "";
   if (z.tipo === "correo") {
     return [

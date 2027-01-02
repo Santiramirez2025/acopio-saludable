@@ -40,3 +40,11 @@ test("lista para reventa", () => {
   assert.match(r(t, trio), /60\.000/);
   assert.equal(pideListaDePrecios("me pasas lista de precios"), true);
 });
+
+import { textoCiudadSinIA } from "./ciudad-sin-ia";
+test("la oferta de los tres kilos en Carlos Paz, y el que avisa cuando vuelva", () => {
+  const c = (texto: string, antes: string) => textoCiudadSinIA({ texto, historial: [{ de: "acopio", texto: antes }], nombre: null, envioPropia: () => 5000, pesos });
+  assert.match(c("Hola buen día \nTe puedo pedir la oferta de los tres Kilos para llevar en Carlos Paz?", "¿De qué ciudad sos?") ?? "", /34900/);
+  assert.equal(c("Bueno cuando esté en Córdoba te escribo así me lo llevas estoy de vacaciones", "El Trío: ¿De qué ciudad sos?"), null);
+  assert.match(c("estoy de vacaciones en Carlos Paz", "El Trío: ¿De qué ciudad sos?") ?? "", /34900/);
+});

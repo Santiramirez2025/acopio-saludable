@@ -2128,7 +2128,7 @@ export async function pensar(c: {
       // 2/1/2027 (Marta): «Bialet Massé» y «Estoy en zona» en la misma tanda: la ciudad está en el mensaje anterior.
       if (!texto) {
         const corte = c.historial.map((h) => h.de).lastIndexOf("acopio");
-        for (const h of c.historial.slice(corte + 1).filter((x) => x.de === "yo" && x.texto.trim() !== c.texto.trim()).reverse()) {
+        for (const h of c.historial.slice(corte + 1).filter((x) => x.de === "yo" && x.texto.trim() !== c.texto.trim() && x.texto.length <= 40).reverse()) {
           texto = enCiudad(h.texto, c.historial.slice(0, corte + 1));
           if (texto) break;
         }
