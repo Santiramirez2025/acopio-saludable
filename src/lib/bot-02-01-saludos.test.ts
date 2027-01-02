@@ -81,3 +81,7 @@ test("cambiar los dátiles por mix: se ofrece suelto", () => {
   assert.match(r("No conozco los dátiles me lo podes cambiar por mix clásico??", h), /33900/);
   assert.match(r("me podés cambiar las pasas por nueces?", h), /viene armado/);
 });
+
+test("tocó sin querer", () => {
+  assert.match(r("perdón toque sin querer ,,no por el momento,,,", trio), /No hay problema/);
+});
